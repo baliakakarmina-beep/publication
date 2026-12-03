@@ -50,6 +50,8 @@ header { position: sticky; top: 0; z-index: 5; display: flex; align-items: cente
 .maj { flex: 1; text-align: right; font-size: 12px; color: var(--gris); }
 .rafraichir { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); color: var(--texte);
   background: rgba(255, 255, 255, .1); font-size: 17px; }
+.salle-lien { display: grid; place-items: center; text-decoration: none; font-size: 16px; }
+.salle-lien[hidden] { display: none; }
 .rafraichir.tourne { animation: tourne 1s linear infinite; }
 @keyframes tourne { to { transform: rotate(1turn); } }
 .carte { position: relative; border-radius: 22px; padding: 16px; margin-bottom: 12px; background: var(--verre);
@@ -136,6 +138,7 @@ footer { text-align: center; font-size: 12px; color: var(--gris); margin-top: 8p
 <header>
   <div class="marque"><i></i>Koraki</div>
   <div class="maj" id="maj"></div>
+  <a class="rafraichir salle-lien" id="salle" href="../salle/" target="_blank" rel="noopener" aria-label="Ouvrir Objectif Salle" hidden>💪</a>
   <button class="rafraichir" id="rafraichir" aria-label="Mettre à jour">↻</button>
 </header>
 <main id="contenu"></main>
@@ -149,6 +152,12 @@ const lire = (cle) => { try { return localStorage.getItem(cle); } catch (e) { re
 const garder = (cle, valeur) => { try { localStorage.setItem(cle, valeur); } catch (e) { /* pas grave */ } };
 const GIST = params.get("g") || lire("gist"), CLE = params.get("k") || lire("cle");
 if (params.get("g")) { garder("gist", params.get("g")); garder("cle", params.get("k")); }
+// 💪 Objectif Salle : même copie chiffrée, donc on lui passe le gist et la clé (après le « # », jamais envoyés).
+if (GIST && CLE) {
+  const lienSalle = document.getElementById("salle");
+  lienSalle.href = `../salle/#g=${encodeURIComponent(GIST)}&k=${encodeURIComponent(CLE)}`;
+  lienSalle.hidden = false;
+}
 
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
