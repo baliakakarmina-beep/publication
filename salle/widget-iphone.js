@@ -5,6 +5,7 @@
 // Il lit la même copie chiffrée de ton agenda que l'app (gist de Koraki, AES-GCM),
 // ajoute tes séances (lun, mer, ven, sam) et tes tâches, puis affiche la première chose à faire
 // avec un compte à rebours. Toucher le widget ouvre l'app.
+// Il lit aussi la synchro (ce que tu coches sur PC ou iPhone) et programme tes rappels de séance.
 
 const LIEN = "__LIEN__";
 const REGLAGES = __REGLAGES__;
@@ -139,6 +140,28 @@ async function agenda() {
   }
 }
 
+// ---------- la synchro (gist secret, même clé) : ce que tu as coché, sur PC ou iPhone ----------
+const CACHE_SYNC = fm.joinPath(fm.documentsDirectory(), "objectif-salle-fait.json");
+async function faitSynchro() {
+  const k = (LIEN.match(/[#&]k=([^&]+)/) || [])[1];
+  try {
+    if (!REGLAGES.sync || !k) throw new Error("pas de synchro");
+    const rep = await new Request("https://api.github.com/gists/" + REGLAGES.sync).loadJSON();
+    const paquet = JSON.parse(rep.files["objectif-salle.json"].content);
+    const st = JSON.parse(utf8(dechiffrerGCM(b64(decodeURIComponent(k)), b64(paquet.iv), b64(paquet.donnees))));
+    const fait = [
+      ...Object.entries(st.status || {}).filter(([, v]) => v === "done" || v === "moved").map(([d]) => "s@" + d),
+      ...Object.keys(st.taskDone || {}),
+    ];
+    const plus = { fait, schedule: st.settings && st.settings.schedule, time: st.settings && st.settings.time,
+      tasks: st.tasks, rappels: st.settings ? st.settings.rappels !== false : true, overrides: st.overrides || {} };
+    fm.writeString(CACHE_SYNC, JSON.stringify(plus));
+    return plus;
+  } catch (e) {
+    return fm.fileExists(CACHE_SYNC) ? JSON.parse(fm.readString(CACHE_SYNC)) : null;
+  }
+}
+
 // ---------- même logique que l'app : la première chose pas finie ----------
 function etapes(jours) {
   const now = new Date(), auj = debutJour(now), out = [];
@@ -146,29 +169,58 @@ function etapes(jours) {
   for (const [jour, liste] of Object.entries(jours)) for (const e of liste) {
     if (e.journee) continue;
     const at = aHeure(parseYmd(jour), e.debut);
-    ext.push({ kind: "ext", date: jour, agenda: e.agenda, at, end: new Date(at.getTime() + (e.fin_min - e.debut_min) * 6e4),
+    ext.push({ kind: "ext", key: `g@${jour}@${e.debut}@${String(e.titre).slice(0, 40)}`, date: jour, agenda: e.agenda, at, end: new Date(at.getTime() + (e.fin_min - e.debut_min) * 6e4),
       title: titreCourt(e.titre), icon: ICONES[e.agenda] || "📅" });
   }
   const pris = new Set();
   for (let i = 0; i < 8; i++) {
     const d = ajouterJours(auj, i), k = ymd(d);
-    const t = k >= REGLAGES.startDate ? REGLAGES.schedule[dowLun(d)] : null;
+    const t = k in (REGLAGES.overrides || {}) ? REGLAGES.overrides[k] : k >= REGLAGES.startDate ? REGLAGES.schedule[dowLun(d)] : null;
     if (t && !(REGLAGES.fait || []).includes("s@" + k)) {
       const sport = ext.find(x => x.date === k && x.agenda === "Sport" && !pris.has(x));
       if (sport) pris.add(sport);
       const at = sport ? sport.at : aHeure(d, REGLAGES.time);
       const typ = REGLAGES.types[t] || { name: "Séance", emoji: "🏋️" };
-      out.push({ kind: "session", at, end: sport ? sport.end : new Date(at.getTime() + 90 * 6e4), title: typ.name, icon: typ.emoji });
+      out.push({ kind: "session", key: "s@" + k, at, end: sport ? sport.end : new Date(at.getTime() + 90 * 6e4), title: typ.name, icon: typ.emoji });
     }
     for (const tk of REGLAGES.tasks) {
       const ok = tk.kind === "once" ? tk.date === k : tk.kind === "daily" ? (!tk.from || k >= tk.from) : (dowLun(d) === Number(tk.day) && (!tk.from || k >= tk.from));
       if (!ok || (REGLAGES.fait || []).includes(tk.id + "@" + k)) continue;
       const at = aHeure(d, tk.time);
-      out.push({ kind: "task", at, end: new Date(at.getTime() + 60 * 6e4), title: tk.title, icon: tk.icon || "📌" });
+      out.push({ kind: "task", key: tk.id + "@" + k, at, end: new Date(at.getTime() + 60 * 6e4), title: tk.title, icon: tk.icon || "📌" });
     }
   }
   for (const e of ext) if (!pris.has(e)) out.push(e);
-  return out.filter(e => e.end > now).sort((a, b) => a.at - b.at);
+  const fait = new Set(REGLAGES.fait || []);
+  return out.filter(e => e.end > now && !fait.has(e.key)).sort((a, b) => a.at - b.at);
+}
+
+// ---------- rappels : notifications iPhone programmées à l'avance ----------
+async function programmerRappels(liste) {
+  try {
+    const avant = await Notification.allPending();
+    const miens = avant.filter(n => n.threadIdentifier === "objectif-salle").map(n => n.identifier);
+    if (miens.length) Notification.removePending(miens);
+    if (REGLAGES.rappels === false) return;
+    const now = Date.now();
+    for (const e of liste.slice(0, 12)) {
+      if (e.kind === "ext" && e.agenda !== "Sport") continue;
+      const pas = e.kind === "task"
+        ? [[0, `${e.icon} ${e.title}`, "C'est l'heure, 10 minutes et c'est fait."]]
+        : [[60, `Dans 1 h : ${e.icon} ${e.title}`, "Prépare ton sac et ta gourde 💧"],
+           [0, `C'est l'heure : ${e.icon} ${e.title}`, "Go, la séance ne se fera pas toute seule 🔥"],
+           [-20, `En retard : ${e.icon} ${e.title}`, "Pas de séance manquée aujourd'hui. Vas-y maintenant."]];
+      for (const [min, titre, texte] of pas) {
+        const quandN = new Date(e.at.getTime() - min * 6e4);
+        if (quandN.getTime() <= now) continue;
+        const n = new Notification();
+        n.identifier = `salle-${e.key}-${min}`; n.threadIdentifier = "objectif-salle";
+        n.title = titre; n.body = texte; n.openURL = LIEN; n.sound = "default";
+        n.setTriggerDate(quandN);
+        await n.schedule();
+      }
+    }
+  } catch (err) { console.log("Rappels : " + err); }
 }
 
 // ---------- dessin du cercle ----------
@@ -191,7 +243,16 @@ function anneau(p, couleur, taille) {
 
 // ---------- le widget ----------
 async function construire() {
-  const liste = etapes(await agenda()), e = liste[0];
+  const [jours, sync] = await Promise.all([agenda(), faitSynchro()]);
+  if (sync) {   // la synchro est plus fraîche que les réglages copiés dans ce script
+    REGLAGES.fait = [...new Set([...(REGLAGES.fait || []), ...sync.fait])];
+    if (sync.schedule) REGLAGES.schedule = sync.schedule;
+    if (sync.time) REGLAGES.time = sync.time;
+    if (sync.tasks) REGLAGES.tasks = sync.tasks;
+    REGLAGES.overrides = sync.overrides; REGLAGES.rappels = sync.rappels;
+  }
+  const liste = etapes(jours), e = liste[0];
+  await programmerRappels(liste);
   const w = new ListWidget();
   const g = new LinearGradient(); g.colors = [C.fond1, C.fond2]; g.locations = [0, 1]; w.backgroundGradient = g;
   w.url = LIEN;   // ouvre l'app (avec ton agenda)
