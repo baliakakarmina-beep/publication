@@ -1,0 +1,253 @@
+// Objectif Salle · widget iPhone « Ta prochaine étape » (app Scriptable, gratuite)
+// Ce code est copié par le bouton « Copier le code du widget » de l'app sur ton iPhone :
+// ton lien et tes réglages sont déjà remplis ci-dessous. Ne partage pas ce script (il contient ta clé).
+//
+// Il lit la même copie chiffrée de ton agenda que l'app (gist de Koraki, AES-GCM),
+// ajoute tes séances (lun, mer, ven, sam) et tes tâches, puis affiche la première chose à faire
+// avec un compte à rebours. Toucher le widget ouvre l'app.
+
+const LIEN = "__LIEN__";
+const REGLAGES = __REGLAGES__;
+
+// ---------- couleurs (thème clair « Apple sport ») ----------
+const C = {
+  fond1: new Color("#ffffff"), fond2: new Color("#f2f2f7"),
+  texte: new Color("#1c1c1e"), gris: new Color("#3c3c43", 0.6),
+  rouge: new Color("#ff3b30"), rose: new Color("#ff2d55"), orange: new Color("#ff9500"), bleu: new Color("#007aff"),
+};
+const URG = {
+  late: { c: C.rouge, msg: "En retard. Maintenant, pas dans 5 min." },
+  now: { c: C.rouge, msg: "Moins d'1 h. Lève-toi, prépare-toi." },
+  soon: { c: C.orange, msg: "Ça arrive vite. Enchaîne." },
+  ok: { c: null, msg: "Tu as le temps, mais c'est la suivante." },
+};
+const ICONES = { "École": "🎓", "Sport": "🏋️", "Famille": "👨‍👩‍👦", "Perso": "📅", "Live": "🔴" };
+const JOURS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
+
+// ---------- petits outils ----------
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const debutJour = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const ajouterJours = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const dowLun = d => (d.getDay() + 6) % 7;
+const aHeure = (d, hm) => { const [h, m] = String(hm || "00:00").split(":").map(Number); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m); };
+const parseYmd = k => { const [a, m, j] = k.split("-").map(Number); return new Date(a, m - 1, j); };
+function titreCourt(t) {
+  t = String(t || "").replace(/\s*\([^()]*\)\s*$/, "").trim();
+  if (t.includes(" - ")) {
+    const p = t.split(" - ").map(s => s.trim()).find(s => s.length >= 4 && /[a-zà-ÿ]/.test(s));
+    if (p) t = p;
+  }
+  return t.length > 40 ? t.slice(0, 38).trim() + "…" : t;
+}
+function quand(e) {
+  const auj = debutJour(new Date()), j = Math.round((debutJour(e.at) - auj) / 864e5);
+  const h = `${pad(e.at.getHours())}:${pad(e.at.getMinutes())}`;
+  return (j === 0 ? "Aujourd'hui" : j === 1 ? "Demain" : `${JOURS[dowLun(e.at)]} ${e.at.getDate()}`) + " · " + h;
+}
+
+// ---------- déchiffrement AES-256-GCM en JavaScript pur (Scriptable n'a pas crypto) ----------
+function b64(t) {
+  const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  t = t.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const out = new Uint8Array(Math.floor(t.length * 3 / 4));
+  let bits = 0, val = 0, i = 0;
+  for (const ch of t) {
+    val = (val << 6) | A.indexOf(ch); bits += 6;
+    if (bits >= 8) { bits -= 8; out[i++] = (val >> bits) & 255; }
+  }
+  return out;
+}
+function utf8(o) {
+  let s = "", i = 0;
+  while (i < o.length) {
+    const a = o[i++];
+    let cp;
+    if (a < 128) cp = a;
+    else if (a < 224) cp = ((a & 31) << 6) | (o[i++] & 63);
+    else if (a < 240) cp = ((a & 15) << 12) | ((o[i++] & 63) << 6) | (o[i++] & 63);
+    else cp = ((a & 7) << 18) | ((o[i++] & 63) << 12) | ((o[i++] & 63) << 6) | (o[i++] & 63);
+    s += String.fromCodePoint(cp);
+  }
+  return s;
+}
+const SBOX = (() => {
+  const s = new Uint8Array(256);
+  let p = 1, q = 1;
+  do {
+    p = p ^ ((p << 1) & 255) ^ (p & 128 ? 0x1b : 0);
+    q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255; if (q & 128) q ^= 0x09;
+    const x = q ^ ((q << 1 | q >> 7) & 255) ^ ((q << 2 | q >> 6) & 255) ^ ((q << 3 | q >> 5) & 255) ^ ((q << 4 | q >> 4) & 255);
+    s[p] = x ^ 0x63;
+  } while (p !== 1);
+  s[0] = 0x63;
+  return s;
+})();
+const xt = a => ((a << 1) ^ (a & 128 ? 0x1b : 0)) & 255;
+function cleEtendue(k) {            // AES-256 : 15 clés de tour
+  const w = new Uint8Array(240); w.set(k);
+  let rcon = 1;
+  for (let i = 32; i < 240; i += 4) {
+    let t = w.slice(i - 4, i);
+    if (i % 32 === 0) { t = [SBOX[t[1]] ^ rcon, SBOX[t[2]], SBOX[t[3]], SBOX[t[0]]]; rcon = xt(rcon); }
+    else if (i % 32 === 16) t = t.map(b => SBOX[b]);
+    for (let j = 0; j < 4; j++) w[i + j] = w[i - 32 + j] ^ t[j];
+  }
+  return w;
+}
+function chiffrerBloc(w, b) {
+  const s = Uint8Array.from(b);
+  for (let i = 0; i < 16; i++) s[i] ^= w[i];
+  for (let r = 1; r <= 14; r++) {
+    for (let i = 0; i < 16; i++) s[i] = SBOX[s[i]];
+    const t = Uint8Array.from(s);                       // décalage des lignes
+    for (let c = 0; c < 4; c++) for (let l = 0; l < 4; l++) s[c * 4 + l] = t[((c + l) % 4) * 4 + l];
+    if (r < 14) for (let c = 0; c < 4; c++) {           // mélange des colonnes
+      const [a0, a1, a2, a3] = s.slice(c * 4, c * 4 + 4), x = a0 ^ a1 ^ a2 ^ a3;
+      s[c * 4] ^= x ^ xt(a0 ^ a1); s[c * 4 + 1] ^= x ^ xt(a1 ^ a2); s[c * 4 + 2] ^= x ^ xt(a2 ^ a3); s[c * 4 + 3] ^= x ^ xt(a3 ^ a0);
+    }
+    for (let i = 0; i < 16; i++) s[i] ^= w[r * 16 + i];
+  }
+  return s;
+}
+function dechiffrerGCM(cle, iv, donnees) {   // GCM = AES en mode compteur (+ étiquette de 16 octets, ignorée ici)
+  const w = cleEtendue(cle), n = donnees.length - 16, out = new Uint8Array(n), ctr = new Uint8Array(16);
+  ctr.set(iv);
+  for (let i = 0, bloc = 2; i < n; i += 16, bloc++) {
+    ctr[12] = bloc >>> 24; ctr[13] = (bloc >>> 16) & 255; ctr[14] = (bloc >>> 8) & 255; ctr[15] = bloc & 255;
+    const k = chiffrerBloc(w, ctr);
+    for (let j = 0; j < 16 && i + j < n; j++) out[i + j] = donnees[i + j] ^ k[j];
+  }
+  return out;
+}
+
+// ---------- l'agenda (en ligne, sinon la dernière copie gardée sur le téléphone) ----------
+const fm = FileManager.local(), CACHE = fm.joinPath(fm.documentsDirectory(), "objectif-salle-agenda.json");
+async function agenda() {
+  const g = (LIEN.match(/[#&]g=([^&]+)/) || [])[1], k = (LIEN.match(/[#&]k=([^&]+)/) || [])[1];
+  try {
+    if (!g || !k) throw new Error("lien incomplet");
+    const rep = await new Request("https://api.github.com/gists/" + g).loadJSON();
+    const paquet = JSON.parse(rep.files["jarvis.json"].content);
+    const d = JSON.parse(utf8(dechiffrerGCM(b64(decodeURIComponent(k)), b64(paquet.iv), b64(paquet.donnees))));
+    const jours = d.agenda14 || d.semaine || {};
+    fm.writeString(CACHE, JSON.stringify(jours));
+    return jours;
+  } catch (e) {
+    console.log("Agenda hors ligne : " + e);
+    return fm.fileExists(CACHE) ? JSON.parse(fm.readString(CACHE)) : {};
+  }
+}
+
+// ---------- même logique que l'app : la première chose pas finie ----------
+function etapes(jours) {
+  const now = new Date(), auj = debutJour(now), out = [];
+  const ext = [];
+  for (const [jour, liste] of Object.entries(jours)) for (const e of liste) {
+    if (e.journee) continue;
+    const at = aHeure(parseYmd(jour), e.debut);
+    ext.push({ kind: "ext", date: jour, agenda: e.agenda, at, end: new Date(at.getTime() + (e.fin_min - e.debut_min) * 6e4),
+      title: titreCourt(e.titre), icon: ICONES[e.agenda] || "📅" });
+  }
+  const pris = new Set();
+  for (let i = 0; i < 8; i++) {
+    const d = ajouterJours(auj, i), k = ymd(d);
+    const t = k >= REGLAGES.startDate ? REGLAGES.schedule[dowLun(d)] : null;
+    if (t && !(REGLAGES.fait || []).includes("s@" + k)) {
+      const sport = ext.find(x => x.date === k && x.agenda === "Sport" && !pris.has(x));
+      if (sport) pris.add(sport);
+      const at = sport ? sport.at : aHeure(d, REGLAGES.time);
+      const typ = REGLAGES.types[t] || { name: "Séance", emoji: "🏋️" };
+      out.push({ kind: "session", at, end: sport ? sport.end : new Date(at.getTime() + 90 * 6e4), title: typ.name, icon: typ.emoji });
+    }
+    for (const tk of REGLAGES.tasks) {
+      const ok = tk.kind === "once" ? tk.date === k : tk.kind === "daily" ? (!tk.from || k >= tk.from) : (dowLun(d) === Number(tk.day) && (!tk.from || k >= tk.from));
+      if (!ok || (REGLAGES.fait || []).includes(tk.id + "@" + k)) continue;
+      const at = aHeure(d, tk.time);
+      out.push({ kind: "task", at, end: new Date(at.getTime() + 60 * 6e4), title: tk.title, icon: tk.icon || "📌" });
+    }
+  }
+  for (const e of ext) if (!pris.has(e)) out.push(e);
+  return out.filter(e => e.end > now).sort((a, b) => a.at - b.at);
+}
+
+// ---------- dessin du cercle ----------
+function anneau(p, couleur, taille) {
+  const dc = new DrawContext(); dc.size = new Size(taille, taille); dc.opaque = false; dc.respectScreenScale = true;
+  const ep = taille * 0.12, r = (taille - ep) / 2, cx = taille / 2, cy = taille / 2;
+  const arc = (de, a, col) => {
+    const path = new Path(), pas = 72;
+    for (let i = 0; i <= pas; i++) {
+      const ang = (-90 + de + (a - de) * i / pas) * Math.PI / 180;
+      const pt = new Point(cx + r * Math.cos(ang), cy + r * Math.sin(ang));
+      i ? path.addLine(pt) : path.move(pt);
+    }
+    dc.addPath(path); dc.setStrokeColor(col); dc.setLineWidth(ep); dc.strokePath();
+  };
+  arc(0, 360, new Color(couleur.hex, 0.15));
+  if (p > 0.005) arc(0, 360 * Math.min(1, p), couleur);
+  return dc.getImage();
+}
+
+// ---------- le widget ----------
+async function construire() {
+  const liste = etapes(await agenda()), e = liste[0];
+  const w = new ListWidget();
+  const g = new LinearGradient(); g.colors = [C.fond1, C.fond2]; g.locations = [0, 1]; w.backgroundGradient = g;
+  w.url = LIEN;   // ouvre l'app (avec ton agenda)
+  w.setPadding(14, 14, 14, 14);
+  const petit = config.widgetFamily === "small";
+
+  const tete = w.addText("● TA PROCHAINE ÉTAPE");
+  tete.font = Font.heavySystemFont(petit ? 9 : 10); tete.textColor = C.rouge;
+  w.addSpacer(petit ? 6 : 8);
+
+  if (!e) {
+    const t = w.addText("Rien de prévu 🎉"); t.font = Font.boldSystemFont(16); t.textColor = C.texte;
+    w.refreshAfterDate = new Date(Date.now() + 30 * 6e4);
+    return w;
+  }
+  const now = Date.now(), ms = e.at - now, enCours = ms <= 0 && now < e.end;
+  const u = enCours ? "now" : ms <= 0 ? "late" : ms < 36e5 ? "now" : ms < 3 * 36e5 ? "soon" : "ok";
+  const couleur = URG[u].c || (e.kind === "session" ? C.rouge : C.bleu);
+  const p = enCours || ms <= 0 ? 1 : Math.max(0.04, 1 - ms / (24 * 36e5));   // se remplit sur les 24 h qui précèdent
+
+  const ligne = w.addStack(); ligne.centerAlignContent();
+  const taille = petit ? 54 : 74;
+  const cercle = ligne.addStack(); cercle.size = new Size(taille, taille);
+  cercle.backgroundImage = anneau(p, couleur, taille); cercle.centerAlignContent();
+  const ic = cercle.addText(e.icon); ic.font = Font.systemFont(petit ? 20 : 26);
+  ligne.addSpacer(petit ? 8 : 12);
+
+  const col = ligne.addStack(); col.layoutVertically();
+  const titre = col.addText(e.title); titre.font = Font.boldSystemFont(petit ? 13 : 16); titre.textColor = C.texte; titre.lineLimit = 2;
+  col.addSpacer(2);
+  const qd = col.addText(quand(e)); qd.font = Font.mediumSystemFont(petit ? 10 : 12); qd.textColor = C.gris; qd.lineLimit = 1;
+
+  w.addSpacer(petit ? 6 : 8);
+  const bas = w.addStack(); bas.centerAlignContent();
+  if (enCours) {
+    const t = bas.addText("En cours · fin dans "); t.font = Font.boldSystemFont(petit ? 12 : 14); t.textColor = couleur;
+    const d = bas.addDate(e.end); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(petit ? 12 : 14); d.textColor = couleur;
+  } else {
+    const d = bas.addDate(e.at); d.applyTimerStyle(); d.font = Font.heavyMonospacedSystemFont(petit ? 18 : 24); d.textColor = couleur;
+    const t = bas.addText(ms > 0 ? " restant" : " de retard"); t.font = Font.semiboldSystemFont(petit ? 10 : 12); t.textColor = C.gris;
+  }
+  if (!petit) {
+    w.addSpacer(4);
+    const m = w.addText(URG[u].msg); m.font = Font.mediumSystemFont(11); m.textColor = u === "ok" ? C.gris : couleur; m.lineLimit = 1;
+    if (liste[1]) {
+      const ap = w.addText(`Ensuite : ${liste[1].icon} ${liste[1].title} · ${quand(liste[1])}`);
+      ap.font = Font.systemFont(10); ap.textColor = C.gris; ap.lineLimit = 1;
+    }
+  }
+  // iOS rafraîchit le widget à peu près quand on lui demande (le compte à rebours, lui, tourne en direct)
+  const prochain = enCours ? e.end : ms > 0 ? new Date(Math.min(e.at.getTime(), now + 15 * 6e4)) : new Date(now + 15 * 6e4);
+  w.refreshAfterDate = prochain;
+  return w;
+}
+
+const widget = await construire();
+if (config.runsInWidget) Script.setWidget(widget);
+else await widget.presentMedium();
+Script.complete();
