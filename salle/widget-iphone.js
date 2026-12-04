@@ -1,4 +1,4 @@
-// Objectif Salle · widget iPhone « Ta prochaine étape » (app Scriptable, gratuite)
+// Winter Arc · widget iPhone « Ta prochaine étape » (app Scriptable, gratuite)
 // Ce code est copié par le bouton « Copier le code du widget » de l'app sur ton iPhone :
 // ton lien et tes réglages sont déjà remplis ci-dessous. Ne partage pas ce script (il contient ta clé).
 //
