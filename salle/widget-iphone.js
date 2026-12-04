@@ -223,25 +223,54 @@ async function programmerRappels(liste) {
   } catch (err) { console.log("Rappels : " + err); }
 }
 
-// ---------- dessin du cercle ----------
-function anneau(p, couleur, taille) {
-  const dc = new DrawContext(); dc.size = new Size(taille, taille); dc.opaque = false; dc.respectScreenScale = true;
-  const ep = taille * 0.12, r = (taille - ep) / 2, cx = taille / 2, cy = taille / 2;
-  const arc = (de, a, col) => {
-    const path = new Path(), pas = 72;
+// ---------- la « pochette » : carré dégradé + anneau de progression + emoji (style Apple Music) ----------
+const TEINTES = {
+  session: ["#ff2d55", "#ff9500"], autre: ["#0a84ff", "#5ac8fa"],
+  soon: ["#ff9500", "#ffcc00"], now: ["#ff3b30", "#b0001a"], late: ["#ff3b30", "#b0001a"],
+};
+function melange(c1, c2, t) {
+  const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const [a, b] = [h(c1), h(c2)];
+  return new Color("#" + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, "0")).join(""));
+}
+function pochette(e, p, teinte) {
+  const S = 360, dc = new DrawContext();
+  dc.size = new Size(S, S); dc.opaque = true; dc.respectScreenScale = false;
+  const [c1, c2] = TEINTES[teinte];
+  for (let i = 0; i < 90; i++) {           // dégradé en diagonale, bande par bande
+    dc.setFillColor(melange(c1, c2, i / 89));
+    const path = new Path();
+    const x = (i / 90) * 2 * S, w = (2 * S) / 90 + 2;
+    path.addLines([new Point(x, 0), new Point(x + w, 0), new Point(x + w - S, S), new Point(x - S, S)]);
+    path.closeSubpath(); dc.addPath(path); dc.fillPath();
+  }
+  // halo clair en haut à gauche, comme une lumière sur la pochette
+  dc.setFillColor(new Color("#ffffff", 0.10)); dc.fillEllipse(new Rect(-S * 0.35, -S * 0.45, S * 1.1, S * 0.95));
+  // anneau : il se remplit à l'approche de l'étape
+  const ep = 22, r = S * 0.34, cx = S / 2, cy = S / 2;
+  const arc = (fin, col) => {
+    const path = new Path(), pas = 90;
     for (let i = 0; i <= pas; i++) {
-      const ang = (-90 + de + (a - de) * i / pas) * Math.PI / 180;
-      const pt = new Point(cx + r * Math.cos(ang), cy + r * Math.sin(ang));
+      const ang = (-90 + fin * i / pas) * Math.PI / 180, pt = new Point(cx + r * Math.cos(ang), cy + r * Math.sin(ang));
       i ? path.addLine(pt) : path.move(pt);
     }
     dc.addPath(path); dc.setStrokeColor(col); dc.setLineWidth(ep); dc.strokePath();
   };
-  arc(0, 360, new Color(couleur.hex, 0.15));
-  if (p > 0.005) arc(0, 360 * Math.min(1, p), couleur);
+  arc(360, new Color("#ffffff", 0.22));
+  if (p > 0.005) arc(360 * Math.min(1, p), Color.white());
+  // l'emoji au centre
+  dc.setFont(Font.systemFont(118)); dc.setTextAlignedCenter(); dc.setTextColor(Color.white());
+  dc.drawTextInRect(e.icon, new Rect(0, S / 2 - 76, S, 150));
   return dc.getImage();
 }
+const SYMBOLES = { session: "figure.strengthtraining.traditional", task: "checklist", ext: "calendar" };
+function symbole(nom, taille, couleur) {
+  const sf = SFSymbol.named(nom) || SFSymbol.named("flame.fill");
+  sf.applyFont(Font.boldSystemFont(taille));
+  return { img: sf.image, couleur };
+}
 
-// ---------- le widget ----------
+// ---------- le widget (mise en page façon Apple Music) ----------
 async function construire() {
   const [jours, sync] = await Promise.all([agenda(), faitSynchro()]);
   if (sync) {   // la synchro est plus fraîche que les réglages copiés dans ce script
@@ -253,58 +282,70 @@ async function construire() {
   }
   const liste = etapes(jours), e = liste[0];
   await programmerRappels(liste);
-  const w = new ListWidget();
-  const g = new LinearGradient(); g.colors = [C.fond1, C.fond2]; g.locations = [0, 1]; w.backgroundGradient = g;
-  w.url = LIEN;   // ouvre l'app (avec ton agenda)
-  w.setPadding(14, 14, 14, 14);
-  const petit = config.widgetFamily === "small";
 
-  const tete = w.addText("● TA PROCHAINE ÉTAPE");
-  tete.font = Font.heavySystemFont(petit ? 9 : 10); tete.textColor = C.rouge;
-  w.addSpacer(petit ? 6 : 8);
+  const NOIR = new Color("#1c1c1e"), BLANC = Color.white(), GRIS = new Color("#ebebf5", 0.6), ROUGE = new Color("#ff375f");
+  const w = new ListWidget();
+  const fond = new LinearGradient(); fond.colors = [new Color("#2c2c2e"), NOIR]; fond.locations = [0, 1]; w.backgroundGradient = fond;
+  w.url = LIEN;   // ouvre l'app (avec ton agenda)
+  const fam = config.widgetFamily || "medium", petit = fam === "small";
+  w.setPadding(petit ? 14 : 16, petit ? 14 : 16, petit ? 14 : 16, petit ? 14 : 16);
 
   if (!e) {
-    const t = w.addText("Rien de prévu 🎉"); t.font = Font.boldSystemFont(16); t.textColor = C.texte;
+    const t = w.addText("Rien de prévu 🎉"); t.font = Font.boldSystemFont(18); t.textColor = BLANC;
     w.refreshAfterDate = new Date(Date.now() + 30 * 6e4);
     return w;
   }
   const now = Date.now(), ms = e.at - now, enCours = ms <= 0 && now < e.end;
   const u = enCours ? "now" : ms <= 0 ? "late" : ms < 36e5 ? "now" : ms < 3 * 36e5 ? "soon" : "ok";
-  const couleur = URG[u].c || (e.kind === "session" ? C.rouge : C.bleu);
+  const teinte = u === "ok" ? (e.kind === "session" ? "session" : "autre") : u;
+  const accent = new Color(TEINTES[teinte][0]);
   const p = enCours || ms <= 0 ? 1 : Math.max(0.04, 1 - ms / (24 * 36e5));   // se remplit sur les 24 h qui précèdent
+  const image = pochette(e, p, teinte);
+  const sym = symbole(SYMBOLES[e.kind] || "flame.fill", petit ? 15 : 19);
 
-  const ligne = w.addStack(); ligne.centerAlignContent();
-  const taille = petit ? 54 : 74;
-  const cercle = ligne.addStack(); cercle.size = new Size(taille, taille);
-  cercle.backgroundImage = anneau(p, couleur, taille); cercle.centerAlignContent();
-  const ic = cercle.addText(e.icon); ic.font = Font.systemFont(petit ? 20 : 26);
-  ligne.addSpacer(petit ? 8 : 12);
+  // la pastille du compte à rebours (comme le bouton « Lecture »)
+  const pastille = parent => {
+    const b = parent.addStack(); b.centerAlignContent();
+    b.backgroundColor = new Color("#ffffff", 0.14); b.cornerRadius = petit ? 13 : 17;
+    b.setPadding(petit ? 5 : 7, petit ? 9 : 13, petit ? 5 : 7, petit ? 10 : 15);
+    const ic = SFSymbol.named(enCours ? "play.fill" : ms > 0 ? "timer" : "exclamationmark.circle.fill");
+    ic.applyFont(Font.boldSystemFont(petit ? 11 : 14));
+    const im = b.addImage(ic.image); im.tintColor = BLANC; im.imageSize = new Size(petit ? 12 : 16, petit ? 12 : 16);
+    b.addSpacer(petit ? 5 : 7);
+    const d = b.addDate(enCours ? e.end : e.at); d.applyTimerStyle();
+    d.font = Font.semiboldMonospacedSystemFont(petit ? 13 : 17); d.textColor = BLANC; d.lineLimit = 1;
+    if (!petit) { const t = b.addText(enCours ? " restant" : ms > 0 ? "" : " de retard"); t.font = Font.semiboldSystemFont(14); t.textColor = GRIS; }
+  };
+  const etiquette = enCours ? "EN COURS" : ms <= 0 ? "EN RETARD" : "TA PROCHAINE ÉTAPE";
 
-  const col = ligne.addStack(); col.layoutVertically();
-  const titre = col.addText(e.title); titre.font = Font.boldSystemFont(petit ? 13 : 16); titre.textColor = C.texte; titre.lineLimit = 2;
-  col.addSpacer(2);
-  const qd = col.addText(quand(e)); qd.font = Font.mediumSystemFont(petit ? 10 : 12); qd.textColor = C.gris; qd.lineLimit = 1;
-
-  w.addSpacer(petit ? 6 : 8);
-  const bas = w.addStack(); bas.centerAlignContent();
-  if (enCours) {
-    const t = bas.addText("En cours · fin dans "); t.font = Font.boldSystemFont(petit ? 12 : 14); t.textColor = couleur;
-    const d = bas.addDate(e.end); d.applyTimerStyle(); d.font = Font.boldMonospacedSystemFont(petit ? 12 : 14); d.textColor = couleur;
+  if (petit) {
+    const haut = w.addStack(); haut.topAlignContent();
+    const im = haut.addImage(image); im.imageSize = new Size(62, 62); im.cornerRadius = 12;
+    haut.addSpacer();
+    const s = haut.addImage(sym.img); s.tintColor = accent; s.imageSize = new Size(20, 20);
+    w.addSpacer();
+    const l = w.addText(etiquette); l.font = Font.semiboldSystemFont(10); l.textColor = ROUGE; l.lineLimit = 1;
+    const t = w.addText(e.title); t.font = Font.boldSystemFont(15); t.textColor = BLANC; t.lineLimit = 1; t.minimumScaleFactor = 0.75;
+    w.addSpacer(6);
+    pastille(w);
   } else {
-    const d = bas.addDate(e.at); d.applyTimerStyle(); d.font = Font.heavyMonospacedSystemFont(petit ? 18 : 24); d.textColor = couleur;
-    const t = bas.addText(ms > 0 ? " restant" : " de retard"); t.font = Font.semiboldSystemFont(petit ? 10 : 12); t.textColor = C.gris;
-  }
-  if (!petit) {
-    w.addSpacer(4);
-    const m = w.addText(URG[u].msg); m.font = Font.mediumSystemFont(11); m.textColor = u === "ok" ? C.gris : couleur; m.lineLimit = 1;
-    if (liste[1]) {
-      const ap = w.addText(`Ensuite : ${liste[1].icon} ${liste[1].title} · ${quand(liste[1])}`);
-      ap.font = Font.systemFont(10); ap.textColor = C.gris; ap.lineLimit = 1;
-    }
+    const ligne = w.addStack(); ligne.centerAlignContent();
+    const im = ligne.addImage(image); im.imageSize = new Size(126, 126); im.cornerRadius = 16;
+    ligne.addSpacer(16);
+    const col = ligne.addStack(); col.layoutVertically();
+    const haut = col.addStack(); haut.addSpacer();
+    const s = haut.addImage(sym.img); s.tintColor = accent; s.imageSize = new Size(24, 24);
+    col.addSpacer();
+    const l = col.addText(etiquette); l.font = Font.semiboldSystemFont(13); l.textColor = ROUGE; l.lineLimit = 1;
+    col.addSpacer(2);
+    const t = col.addText(e.title); t.font = Font.boldSystemFont(19); t.textColor = BLANC; t.lineLimit = 2; t.minimumScaleFactor = 0.7;
+    const q = col.addText(quand(e)); q.font = Font.mediumSystemFont(16); q.textColor = GRIS; q.lineLimit = 1;
+    col.addSpacer(8);
+    pastille(col);
+    col.addSpacer();
   }
   // iOS rafraîchit le widget à peu près quand on lui demande (le compte à rebours, lui, tourne en direct)
-  const prochain = enCours ? e.end : ms > 0 ? new Date(Math.min(e.at.getTime(), now + 15 * 6e4)) : new Date(now + 15 * 6e4);
-  w.refreshAfterDate = prochain;
+  w.refreshAfterDate = enCours ? e.end : ms > 0 ? new Date(Math.min(e.at.getTime(), now + 15 * 6e4)) : new Date(now + 15 * 6e4);
   return w;
 }
 
