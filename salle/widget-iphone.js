@@ -257,14 +257,14 @@ function melange(c1, c2, t) {
   return new Color("#" + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, "0")).join(""));
 }
 /** Cercle de progression : piste gris clair, arc épais à bouts ronds, dégradé le long de l'arc */
-function cercle(p, urg, S) {
+function cercle(p, urg, S, piste = new Color("#e3e2ee")) {
   const dc = new DrawContext();
   dc.size = new Size(S, S); dc.opaque = false; dc.respectScreenScale = false;
   const ep = S * 0.13, r = (S - ep) / 2 - 2, cx = S / 2, cy = S / 2;
   const pt = deg => new Point(cx + r * Math.cos((deg - 90) * Math.PI / 180), cy + r * Math.sin((deg - 90) * Math.PI / 180));
   const rond = (deg, col) => { const q = pt(deg); dc.setFillColor(col); dc.fillEllipse(new Rect(q.x - ep / 2, q.y - ep / 2, ep, ep)); };
-  const piste = new Path(); for (let i = 0; i <= 120; i++) i ? piste.addLine(pt(i * 3)) : piste.move(pt(0));
-  dc.addPath(piste); dc.setStrokeColor(new Color("#e3e2ee")); dc.setLineWidth(ep); dc.strokePath();
+  const chemin = new Path(); for (let i = 0; i <= 120; i++) i ? chemin.addLine(pt(i * 3)) : chemin.move(pt(0));
+  dc.addPath(chemin); dc.setStrokeColor(piste); dc.setLineWidth(ep); dc.strokePath();
   const fin = 360 * Math.min(1, Math.max(0.03, p)), [c1, c2] = CERCLE[urg], pas = Math.max(8, Math.round(fin / 2));
   for (let i = 0; i < pas; i++) {               // l'arc, morceau par morceau, en changeant de couleur
     const seg = new Path(); seg.move(pt(fin * i / pas)); seg.addLine(pt(fin * (i + 1) / pas + 0.6));
@@ -285,12 +285,10 @@ function carre(e, type, p, urg) {
     path.closeSubpath(); dc.addPath(path); dc.fillPath();
   }
   dc.setFillColor(new Color("#ffffff", 0.12)); dc.fillEllipse(new Rect(-S * 0.35, -S * 0.45, S * 1.1, S * 0.95));
-  // pastille blanche + cercle (piste gris clair, arc en dégradé à bouts ronds) autour de l'emoji
-  const D = S * 0.80, x0 = (S - D) / 2;
-  dc.setFillColor(new Color("#000000", 0.10)); dc.fillEllipse(new Rect(x0 + 3, x0 + 9, D, D));   // ombre douce
-  dc.setFillColor(Color.white()); dc.fillEllipse(new Rect(x0, x0, D, D));
-  dc.drawImageInRect(cercle(p, urg, 300), new Rect(x0 + D * 0.06, x0 + D * 0.06, D * 0.88, D * 0.88));
-  dc.setFont(Font.systemFont(118)); dc.setTextAlignedCenter(); dc.setTextColor(Color.black());
+  // le cercle d'urgence autour de l'emoji, posé directement sur le carré (piste blanche transparente)
+  const D = S * 0.74, x0 = (S - D) / 2;
+  dc.drawImageInRect(cercle(p, urg, 300, new Color("#ffffff", 0.30)), new Rect(x0, x0, D, D));
+  dc.setFont(Font.systemFont(112)); dc.setTextAlignedCenter(); dc.setTextColor(Color.white());
   dc.drawTextInRect(e.icon, new Rect(0, S / 2 - 76, S, 150));
   return dc.getImage();
 }
