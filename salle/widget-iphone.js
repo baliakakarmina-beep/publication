@@ -247,8 +247,8 @@ function typeActivite(e) {
 // ---------- le code couleur de l'urgence : il ne colore QUE le cercle ----------
 const CERCLE = {
   ok:   ["#5b3fd1", "#2bd0ff"],   // tu as le temps : violet → cyan
-  soon: ["#ff9500", "#ffcc00"],   // moins de 3 h : orange
-  now:  ["#ff2d55", "#ff3b30"],   // moins d'1 h ou en cours : rouge
+  soon: ["#ff9500", "#ffcc00"],   // 1 h ou moins : orange-jaune
+  now:  ["#ff2d55", "#ff3b30"],   // 30 min ou moins : rouge
   late: ["#d70015", "#ff3b30"],   // en retard : rouge foncé
 };
 function melange(c1, c2, t) {
@@ -324,7 +324,9 @@ async function construire() {
     return w;
   }
   const now = Date.now(), ms = e.at - now, enCours = ms <= 0 && now < e.end;
-  const urg = enCours ? "now" : ms <= 0 ? "late" : ms < 36e5 ? "now" : ms < 3 * 36e5 ? "soon" : "ok";
+  // comme dans l'app : orange-jaune à 1 h ou moins, rouge à 30 min ou moins (pendant un événement : temps avant la fin)
+  const reste = enCours ? e.end - now : ms;
+  const urg = !enCours && ms <= 0 ? "late" : reste <= 18e5 ? "now" : reste <= 36e5 ? "soon" : "ok";
   const type = typeActivite(e), couleurType = new Color(type.c[0]);
   const p = enCours || ms <= 0 ? 1 : Math.max(0.03, 1 - ms / (24 * 36e5));   // se remplit sur les 24 h qui précèdent
   const etat = enCours ? "en cours" : ms > 0 ? "restant" : "de retard";
@@ -362,14 +364,24 @@ async function construire() {
     col.addSpacer();
     compteur(col, 0, 24);
   }
-  // iOS rafraîchit le widget à peu près quand on lui demande (le compte à rebours, lui, tourne en direct)
-  w.refreshAfterDate = enCours ? e.end : ms > 0 ? new Date(Math.min(e.at.getTime(), now + 15 * 6e4)) : new Date(now + 15 * 6e4);
+  // ↻ : touche-le pour actualiser (relance le script avec ?maj=1), et l'heure de la dernière mise à jour
+  w.addSpacer(petit ? 2 : 4);
+  const pied = w.addStack(); pied.addSpacer();
+  const mj = pied.addText(`↻ ${pad(new Date().getHours())}:${pad(new Date().getMinutes())}`); mj.font = Font.semiboldSystemFont(petit ? 10 : 11); mj.textColor = GRIS;
+  pied.url = `scriptable:///run/${encodeURIComponent(Script.name())}?maj=1`;
+  // iOS rafraîchit le widget à peu près quand on lui demande (le compte à rebours, lui, tourne en direct) : toutes les 5 min max
+  const bientot = new Date(now + 5 * 6e4);
+  w.refreshAfterDate = enCours ? new Date(Math.min(e.end.getTime(), bientot.getTime())) : ms > 0 ? new Date(Math.min(e.at.getTime(), bientot.getTime())) : bientot;
   return w;
 }
 
 const widget = await construire();
+const maj = (args.queryParameters || {}).maj;
 if (config.runsInWidget) Script.setWidget(widget);
-else {
+else if (maj) {
+  // ↻ touché : on a rechargé l'agenda et la synchro ; on montre le widget à jour, iOS recharge celui de l'écran d'accueil
+  await widget.presentMedium();
+} else {
   // touché depuis l'écran d'accueil (ou lancé dans Scriptable) : on ouvre ton app en plein écran
   const app = new WebView();
   await app.loadURL(LIEN);
