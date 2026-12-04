@@ -1,4 +1,4 @@
-// Objectif Salle · widget iPhone « Ta prochaine étape » (Scriptable)
+// Winter Arc · widget iPhone « Ta prochaine étape » (Scriptable)
 // Ce petit lanceur télécharge à chaque fois la dernière version du widget :
 // tu n'as plus jamais besoin de recopier le code. Ton lien et tes réglages sont déjà remplis.
 // Ne partage pas ce script : il contient ta clé.
