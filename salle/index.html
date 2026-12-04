@@ -451,20 +451,48 @@ body.phone #sbar,body.widget-mode #sbar{display:none}
 @keyframes wref{to{filter:hue-rotate(360deg);opacity:.5}}
 
 /* ---- Téléphone : carte « Prochaine action » en bannière ---- */
-.ph-hero{padding:8px !important;overflow:hidden;position:relative}
+.ph-hero{padding:0 !important;overflow:hidden;position:relative;min-height:300px;background:var(--hb) !important}
+.ph-hero>.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ph-hero .cloud{animation:drift 26s ease-in-out infinite alternate}.ph-hero .tw{animation:twinkle 3.2s ease-in-out infinite}
+.ph-fade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--hb) 0%,color-mix(in srgb,var(--hb) 92%,transparent) 42%,transparent 82%)}
+body.dark .ph-fade{background:linear-gradient(90deg,rgba(28,28,30,.96) 0%,rgba(28,28,30,.82) 42%,transparent 82%)}
+.ph-txt{position:relative;z-index:1;padding:18px 18px 0;width:64%}
+.ph-hero>div:last-child{position:relative;z-index:1}
 .ph-ban{position:relative;height:172px;border-radius:18px;overflow:hidden}
 .ph-ban .scene{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ph-ban .cloud{animation:drift 26s ease-in-out infinite alternate}.ph-ban .tw{animation:twinkle 3.2s ease-in-out infinite}
-.ph-count{position:absolute;right:16px;top:50%;margin-top:-54px;width:108px;height:108px;display:grid;place-content:center;text-align:center;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35),0 2px 10px rgba(0,0,0,.35)}
+.ph-count{position:absolute;z-index:2;right:14px;top:16px;width:108px;height:108px;display:grid;place-content:center;text-align:center;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35),0 2px 10px rgba(0,0,0,.35)}
 .ph-count #heroCount{font-size:19px;font-weight:800;max-width:88px;white-space:nowrap;overflow:hidden;line-height:1.1}
 .ph-count small{font-size:11px;font-weight:600;opacity:.9}
 .ph-tag{position:absolute;left:12px;top:12px;font-size:11px;font-weight:800;letter-spacing:.06em;color:#fff;background:rgba(20,20,30,.32);padding:5px 10px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
-.ph-mot{display:block;margin-top:12px;font-size:13px;text-align:left;background:rgba(120,120,128,.12);color:inherit;text-shadow:none;box-shadow:none}
+.ph-mot{display:block;margin-top:12px;font-size:12.5px;text-align:left}
+
+/* ---- Widget du PC façon carte d'Accueil : paysage en fond, cercle + chrono à droite, boutons en bas ---- */
+body.widget-mode .widget{position:relative;overflow:hidden;grid-template-columns:minmax(0,1fr) 150px;grid-template-areas:"main art" "msg art" "act ref";row-gap:10px;padding:18px 20px 16px;background:#FCEBE9}
+body.widget-mode .w-scene{position:absolute;inset:0;z-index:0;pointer-events:none}
+body.widget-mode .w-scene .scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+body.widget-mode .w-scene .cloud{animation:drift 26s ease-in-out infinite alternate}body.widget-mode .w-scene .tw{animation:twinkle 3.2s ease-in-out infinite}
+body.widget-mode .w-fade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.97) 0%,rgba(255,255,255,.9) 40%,rgba(255,255,255,0) 74%)}
+body.widget-mode .widget>*:not(.w-scene){position:relative;z-index:1}
+body.widget-mode .w-info,body.widget-mode .art{position:relative;z-index:1}
+body.widget-mode .w-main{display:contents}
+body.widget-mode .w-info{grid-area:main;min-width:0}
+body.widget-mode .art{grid-area:art;--size:136px;justify-self:center;align-self:center;background:none !important;box-shadow:none !important;border-radius:50%;overflow:visible}
+body.widget-mode .art::before{display:none}
+body.widget-mode .art .ring{inset:0;--th:11px;--trk:rgba(255,255,255,.35)}
+body.widget-mode .art-emoji{font-size:22px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35),0 2px 10px rgba(0,0,0,.35);white-space:nowrap}
+body.widget-mode .urg-msg{justify-self:start;padding:6px 11px;border-radius:12px;background:rgba(20,20,30,.06);font-size:13px}
+body.widget-mode .w-actions{grid-area:act;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-self:end}
+body.widget-mode .w-actions .btn{padding:11px 10px}
+body.widget-mode .w-foot{grid-area:ref;justify-content:center;align-self:center}
+body.widget-mode .w-foot span{display:none}
+body.widget-mode .w-ref{background:rgba(255,255,255,.75);box-shadow:0 2px 10px -4px rgba(0,0,0,.3);padding:8px 14px;font-size:13px}
 </style>
 </head>
 <body>
 <div id="view"></div>
 <div class="widget-box"><section class="widget" id="widget" tabindex="0" role="button" aria-label="Ouvrir Winter Arc">
+  <div class="w-scene" id="wScene" aria-hidden="true"></div>
   <div class="w-main" id="wMain">
     <div class="art" id="wArt"><div class="ring" id="wRing" style="--p:0"></div><span class="art-emoji" id="wEmoji">—</span></div>
     <div class="w-info">
@@ -2420,11 +2448,11 @@ function fillWidget(e) {
   const done = $('#btnDone'), delay = $('#btnDelay');
   if (!e) {
     $('#wTitle').textContent = 'Rien de prévu 😎'; $('#wWhen').textContent = 'Ajoute une tâche dans l’app'; $('#wMsg').textContent = '';
-    $('#wCount').textContent = '🎉'; $('#wCountSub').textContent = 'libre'; $('#wEmoji').textContent = '😎'; paintArt($('#wArt'), $('#wType'), null);
+    $('#wCount').textContent = '🎉'; $('#wCountSub').textContent = 'libre'; $('#wEmoji').textContent = '😎'; paintArt($('#wArt'), $('#wType'), null); wScene(null);
     done.disabled = delay.disabled = true; setUrgency($('#wRing'), 'ok'); $('#wRing').style.setProperty('--p', 100);
     return;
   }
-  $('#wTitle').textContent = e.title; $('#wEmoji').textContent = e.icon; paintArt($('#wArt'), $('#wType'), e);
+  $('#wTitle').textContent = e.title; $('#wEmoji').textContent = e.icon; paintArt($('#wArt'), $('#wType'), e); wScene(e);
   $('#wWhen').textContent = `${relDay(parseYmd(e.date))} à ${hhmm(e.at)}` + (e.end ? ` → ${hhmm(e.end)}` : '') + (e.kind === 'session' && levelProg()[e.type].cardio ? ` · + ${levelProg()[e.type].cardio[0]} min cardio` : '');
   done.textContent = e.kind === 'session' ? 'Séance faite ✅' : "C'est fait ✅";
   done.disabled = e.kind === 'session' && e.date !== todayK; delay.disabled = e.kind === 'ext';
@@ -2458,7 +2486,7 @@ function tick(force = false) {
   if (e.end && Date.now() >= e.end) { renderWidget(true); return; }
   const ring = $('#wRing'), st = stepState(e);
   setUrgency(ring, st.u);
-  $('#wCount').textContent = st.count; $('#wCountSub').textContent = st.sub; $('#wMsg').textContent = st.msg; $('#wMsg').dataset.u = st.u;
+  $('#wCount').textContent = st.count; $('#wCountSub').textContent = st.sub; if (document.body.classList.contains('widget-mode')) { const em = $('#wEmoji'); em.textContent = hrs(st.count); em.style.fontSize = (heroFs(hrs(st.count)) * .78) + 'px'; } $('#wMsg').textContent = st.msg; $('#wMsg').dataset.u = st.u;
   if (force || Date.now() - lastRingUpdate > 15000) { lastRingUpdate = Date.now(); ring.style.setProperty('--p', ringProgress(e).toFixed(1)); }
 }
 function openApp() {
@@ -3301,13 +3329,11 @@ function phToday() {
   let h = `<div class="pr" style="justify-content:space-between;margin:4px 2px 10px"><div class="pr" style="gap:8px"><img src="img/ic/logo_t.png" alt="" style="width:30px;height:26px;object-fit:contain"><b style="font-size:14px;letter-spacing:.02em">WINTER ARC</b></div><div class="pr" style="gap:8px"><button data-action="w-refresh" aria-label="Actualiser" title="Actualiser" style="width:38px;height:38px;border-radius:50%;border:0;background:#F1F1F4;font-size:18px;font-weight:700;color:#1C1C1E">↻</button>${PH_BELL()}</div></div>`;
   h += `<div class="pr" style="gap:6px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;font-weight:700"><span style="padding:5px 9px;border-radius:12px;background:#FCE7E4;color:#E9473D">J-${left}</span><span style="padding:5px 9px;border-radius:12px;background:#F1F1F4">Assiduité ${Math.round(adh.rate * 100)} %</span><span style="padding:5px 9px;border-radius:12px;background:#FCE7E4">Série ${streak()}</span></div>`;
   h += `<h1 style="font-size:30px;font-weight:800;letter-spacing:-.02em;margin:2px 2px 12px">Aujourd’hui</h1>`;
-  // bannière : le paysage sur toute la largeur, le cercle posé dessus ; le texte en dessous, sur le fond de la carte
-  h += `<div class="pc ph-hero">`;
-  h += `<div class="ph-ban">${heroScene(catKeyOf(e)).replace('xMidYMid slice', 'xMaxYMid slice')}`;
-  if (e) h += `<div id="heroRing" class="ring ${st.u === 'soon' ? 'soon' : st.u === 'now' || st.u === 'late' ? 'now' : ''}" style="position:absolute;right:16px;top:50%;margin-top:-54px;width:108px;height:108px;--p:${ringProgress(e).toFixed(1)};--th:9px"></div><div class="ph-count"><span id="heroCount">${esc(hrs(st.count))}</span><small id="heroSub">${esc(st.sub)}</small></div>`;
-  h += `<div class="ph-tag">PROCHAINE ACTION</div></div>`;
-  h += `<div style="padding:16px 18px 0"><div style="font-size:25px;font-weight:800;line-height:1.12;letter-spacing:-.01em">${e ? esc(e.title) : 'Rien de prévu 😎'}</div>`;
-  if (e) h += `<div class="pr" style="gap:10px;margin-top:8px;font-size:15px;flex-wrap:wrap"><span style="font-weight:500">🕒 ${evRange(e)}</span><span id="heroLeft" style="font-weight:700;color:#E9473D">${esc(hrs(st.count))} restant</span></div><div id="heroMot" class="heromot ph-mot">${esc(st.msg)}</div>`;
+  // comme sur l'ordi : le paysage remplit toute la carte, fondu sur la gauche pour lire le texte, le cercle en haut à droite
+  h += `<div class="pc ph-hero" style="--hb:${cat.bg}">${heroScene(catKeyOf(e)).replace('xMidYMid slice', 'xMaxYMid slice')}<div class="ph-fade"></div>`;
+  if (e) h += `<div id="heroRing" class="ring ${st.u === 'soon' ? 'soon' : st.u === 'now' || st.u === 'late' ? 'now' : ''}" style="position:absolute;right:14px;top:16px;width:108px;height:108px;--p:${ringProgress(e).toFixed(1)};--th:9px;z-index:1"></div><div class="ph-count"><span id="heroCount">${esc(hrs(st.count))}</span><small id="heroSub">${esc(st.sub)}</small></div>`;
+  h += `<div class="ph-txt"><div style="font-size:12px;font-weight:700;letter-spacing:.04em;opacity:.75">PROCHAINE ACTION :</div><div style="font-size:25px;font-weight:800;line-height:1.12;letter-spacing:-.01em;margin:6px 0 10px">${e ? esc(e.title) : 'Rien de prévu 😎'}</div>`;
+  if (e) h += `<div style="font-size:15px;font-weight:500">🕒 ${evRange(e)}</div><div id="heroLeft" style="font-size:15px;font-weight:700;color:#E9473D;margin-top:4px">${esc(hrs(st.count))} restant</div><div id="heroMot" class="heromot ph-mot">${esc(st.msg)}</div>`;
   h += `</div>`;
   h += `<div style="position:relative;padding:14px 18px 18px"><button class="pb" style="width:100%;padding:15px;font-size:18px" data-action="w-done" data-key="${e ? esc(e.key) : ''}" data-kind="${e ? e.kind : ''}" ${e ? '' : 'disabled'}>✓ C’est fait</button></div></div>`;
   const ev = upcomingEvents(14).filter(y => !(e && y.key === e.key)).slice(0, 3);
@@ -4505,6 +4531,11 @@ document.addEventListener('click', e => {
   const go = () => { const u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); };
   try { const p = typeof syncNow === 'function' ? syncNow() : null; if (p && p.then) Promise.race([p.catch(() => {}), new Promise(r => setTimeout(r, 3000))]).then(go); else setTimeout(go, 150); } catch { go(); }
 }, true);
+
+/* Widget du PC : même paysage que la carte « Prochaine action » d'Accueil */
+let wSceneKey = null;
+function wScene(e) { const box = $('#wScene'); if (!box) return; const k = catKeyOf(e); if (k === wSceneKey) return; wSceneKey = k;
+  box.innerHTML = heroScene(k).replace('xMidYMid slice', 'xMaxYMid slice') + '<div class="w-fade"></div>'; }
 exoProbe();
 (function init() {
   const widgetMode = new URLSearchParams(location.search).get('mode') === 'widget';
