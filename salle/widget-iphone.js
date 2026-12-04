@@ -313,7 +313,7 @@ async function construire() {
     const im = b.addImage(ic.image); im.tintColor = BLANC; im.imageSize = new Size(petit ? 12 : 16, petit ? 12 : 16);
     b.addSpacer(petit ? 5 : 7);
     const d = b.addDate(enCours ? e.end : e.at); d.applyTimerStyle();
-    d.font = Font.semiboldMonospacedSystemFont(petit ? 13 : 17); d.textColor = BLANC; d.lineLimit = 1;
+    d.font = Font.semiboldSystemFont(petit ? 13 : 17);   // SF Pro, comme le bouton « Lecture » d.textColor = BLANC; d.lineLimit = 1;
     if (!petit) { const t = b.addText(enCours ? " restant" : ms > 0 ? "" : " de retard"); t.font = Font.semiboldSystemFont(14); t.textColor = GRIS; }
   };
   const etiquette = enCours ? "EN COURS" : ms <= 0 ? "EN RETARD" : "TA PROCHAINE ÉTAPE";
@@ -325,7 +325,7 @@ async function construire() {
     const s = haut.addImage(sym.img); s.tintColor = accent; s.imageSize = new Size(20, 20);
     w.addSpacer();
     const l = w.addText(etiquette); l.font = Font.semiboldSystemFont(10); l.textColor = ROUGE; l.lineLimit = 1;
-    const t = w.addText(e.title); t.font = Font.boldSystemFont(15); t.textColor = BLANC; t.lineLimit = 1; t.minimumScaleFactor = 0.75;
+    const t = w.addText(e.title); t.font = Font.semiboldSystemFont(15); t.textColor = BLANC; t.lineLimit = 1; t.minimumScaleFactor = 0.75;
     w.addSpacer(6);
     pastille(w);
   } else {
@@ -338,8 +338,8 @@ async function construire() {
     col.addSpacer();
     const l = col.addText(etiquette); l.font = Font.semiboldSystemFont(13); l.textColor = ROUGE; l.lineLimit = 1;
     col.addSpacer(2);
-    const t = col.addText(e.title); t.font = Font.boldSystemFont(19); t.textColor = BLANC; t.lineLimit = 2; t.minimumScaleFactor = 0.7;
-    const q = col.addText(quand(e)); q.font = Font.mediumSystemFont(16); q.textColor = GRIS; q.lineLimit = 1;
+    const t = col.addText(e.title); t.font = Font.semiboldSystemFont(20); t.textColor = BLANC; t.lineLimit = 2; t.minimumScaleFactor = 0.7;
+    const q = col.addText(quand(e)); q.font = Font.regularSystemFont(17); q.textColor = GRIS; q.lineLimit = 1;
     col.addSpacer(8);
     pastille(col);
     col.addSpacer();
