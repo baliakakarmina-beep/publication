@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Winter Arc">
 <meta name="theme-color" content="#f2f2f7">
-<link rel="apple-touch-icon" href="icone-180.png">
-<link rel="icon" href="icone-180.png">
+<link rel="apple-touch-icon" href="icone-180.png?v=montagne">
+<link rel="icon" href="icone-180.png?v=montagne">
 <script>if (/^https?:$/.test(location.protocol)) document.write('<link rel="manifest" href="manifest.webmanifest">');</script>
 <!-- Police optionnelle : si le CDN ne répond pas, on retombe sur Inter / la police système -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -487,6 +487,24 @@ body.widget-mode .w-actions .btn{padding:11px 10px}
 body.widget-mode .w-foot{grid-area:ref;justify-content:center;align-self:center}
 body.widget-mode .w-foot span{display:none}
 body.widget-mode .w-ref{background:rgba(255,255,255,.75);box-shadow:0 2px 10px -4px rgba(0,0,0,.3);padding:8px 14px;font-size:13px}
+
+/* menu clic droit du widget */
+.w-menu{position:fixed;z-index:99;min-width:190px;padding:6px;border-radius:14px;background:rgba(255,255,255,.98);box-shadow:0 0 0 1px rgba(0,0,0,.06),0 18px 40px -12px rgba(0,0,0,.35);display:grid;gap:2px;animation:wmenu .14s ease-out}
+.w-menu button{all:unset;cursor:pointer;padding:9px 12px;border-radius:9px;font:600 14px/1.2 'Plus Jakarta Sans',system-ui,sans-serif;color:#1C1C1E}
+.w-menu button:hover{background:#F2F2F5}.w-menu button.danger{color:#E5484D}.w-menu button.danger:hover{background:#FDECEC}
+.w-menu hr{border:0;height:1px;background:#ECECF0;margin:4px 6px}
+@keyframes wmenu{from{opacity:0;transform:scale(.96)}}
+
+/* widget du PC : aucun fond autour de la carte (la fenêtre est transparente), carte un peu plus compacte */
+html:has(body.widget-mode),body.widget-mode,body.widget-mode .widget-box{background:transparent !important;overflow:hidden}
+body.widget-mode .widget{margin:8px auto;padding:14px 18px 12px;row-gap:7px}
+body.widget-mode .art{--size:124px}
+body.widget-mode .w-count{margin-top:2px}
+body.widget-mode .w-actions .btn{padding:10px 10px}
+
+/* widget du PC : pas d'ombre autour de la carte (elle faisait un halo gris sur le bureau) */
+body.widget-mode .widget,body.widget-mode .widget:hover,body.widget-mode .widget.tilt:hover{box-shadow:none !important;filter:none}
+body.widget-mode .widget::before,body.widget-mode .widget::after{box-shadow:none !important}
 </style>
 </head>
 <body>
@@ -4536,6 +4554,36 @@ document.addEventListener('click', e => {
 let wSceneKey = null;
 function wScene(e) { const box = $('#wScene'); if (!box) return; const k = catKeyOf(e); if (k === wSceneKey) return; wSceneKey = k;
   box.innerHTML = heroScene(k).replace('xMidYMid slice', 'xMaxYMid slice') + '<div class="w-fade"></div>'; }
+
+/* ---- Widget du PC : menu au clic droit (actualiser, ouvrir, masquer, fermer) ---- */
+(function widgetMenu() {
+  const w = document.getElementById('widget'); if (!w) return;
+  let m = null;
+  const close = () => { if (m) { m.remove(); m = null; } };
+  w.addEventListener('contextmenu', e => {
+    if (!document.body.classList.contains('widget-mode')) return;
+    e.preventDefault(); e.stopPropagation(); close();
+    const api = window.pywebview && window.pywebview.api;
+    m = document.createElement('div'); m.className = 'w-menu'; m.setAttribute('role', 'menu');
+    m.innerHTML = `<button type="button" role="menuitem" data-m="ref">↻ Mettre à jour</button>
+      <button type="button" role="menuitem" data-m="open">↗ Ouvrir l'app</button><hr>
+      ${api && api.masquer ? '<button type="button" role="menuitem" data-m="hide">🙈 Masquer le widget</button>' : ''}
+      ${api && api.quitter ? '<button type="button" role="menuitem" data-m="quit" class="danger">✕ Fermer le widget</button>' : ''}`;
+    document.body.appendChild(m);
+    const r = m.getBoundingClientRect();
+    m.style.left = Math.max(6, Math.min(e.clientX, innerWidth - r.width - 6)) + 'px';
+    m.style.top = Math.max(6, Math.min(e.clientY, innerHeight - r.height - 6)) + 'px';
+    m.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-m]'); if (!b) return; ev.stopPropagation(); const k = b.dataset.m; close();
+      if (k === 'ref') { const u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); }
+      else if (k === 'open') openApp();
+      else if (k === 'hide') api.masquer();
+      else if (k === 'quit') { if (confirm('Fermer le widget ?\nIl reviendra au prochain démarrage de Windows (ou avec « Widget Salle »).')) api.quitter(); }
+    });
+  });
+  document.addEventListener('pointerdown', e => { if (m && !m.contains(e.target)) close(); }, true);
+  addEventListener('blur', close); document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
 exoProbe();
 (function init() {
   const widgetMode = new URLSearchParams(location.search).get('mode') === 'widget';
