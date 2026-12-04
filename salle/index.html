@@ -18,7 +18,7 @@
 <!-- Police optionnelle : si le CDN ne répond pas, on retombe sur Inter / la police système -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 @property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
 :root {
@@ -28,7 +28,7 @@
   --grad: linear-gradient(135deg, #f2564a, #ff7a66);
   --sh: 0 1px 2px rgba(20,20,40,.04), 0 12px 32px -16px rgba(20,20,40,.16);
   --ease: cubic-bezier(.2,.8,.2,1);
-  font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', system-ui, 'Segoe UI', sans-serif; color-scheme: light;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; min-height: 100%; max-width: 100%; overflow-x: hidden; overscroll-behavior-x: none; }
@@ -250,7 +250,7 @@ body.widget-mode .widget-box { display: block; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* ---------- Images des maquettes ---------- */
-.logo img { width: 96px; height: auto; }
+.logo img { width: 96px; height: auto; mix-blend-mode: multiply; } .side-foot img { mix-blend-mode: multiply; }
 .fab[hidden] { display: none; }
 .hero .scene { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #fbe3e0 0%, #fbe4e1 45%, #f9dcd9 100%); }
 .hero .scene img { position: absolute; right: 0; top: 0; height: 100%; width: auto; min-width: 66%; object-fit: cover; object-position: left bottom;
@@ -262,7 +262,7 @@ body.widget-mode .widget-box { display: block; }
 @keyframes squatmove { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(9px) scaleY(.955); } }
 .nx .mini img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; mix-blend-mode: multiply; }
 
-.side-foot img { -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 100%); mask-image: linear-gradient(180deg, #000 50%, transparent 100%); }
+.side-foot img { -webkit-mask-image: radial-gradient(ellipse 78% 90% at 50% 100%, #000 50%, transparent 100%); mask-image: radial-gradient(ellipse 78% 90% at 50% 100%, #000 50%, transparent 100%); }
 .hero-text { max-width: calc(100% - 196px); } .hero-ring { width: 156px; height: 156px; right: 28px; } .hero-ring .rin b { font-size: 23px; }
 @media (max-width: 900px) { .hero-text { max-width: 100%; } .hero-ring { width: 128px; height: 128px; right: 16px; } }
 
@@ -270,6 +270,54 @@ body.widget-mode .widget-box { display: block; }
 @media (max-width: 1280px) { .seance-grid { grid-template-columns: 1fr !important; } .ex-main { grid-template-columns: 1fr 1fr; } .ex-main > div:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 14px; } }
 
 .photo-fig img { mix-blend-mode: multiply; }
+
+/* =====================================================================
+   LIQUID GLASS « Apple » : verre dépoli, reflets, bords lumineux, fond coloré qui transparaît
+   ===================================================================== */
+html { background: #f6f0f1; }
+body:not(.widget-mode)::before { content: ''; position: fixed; inset: -8%; z-index: -1; pointer-events: none;
+  background: radial-gradient(520px 420px at 10% 6%, rgba(255,150,140,.55), transparent 70%), radial-gradient(560px 460px at 90% 10%, rgba(255,202,140,.5), transparent 70%),
+              radial-gradient(640px 520px at 80% 94%, rgba(188,168,255,.5), transparent 70%), radial-gradient(540px 440px at 6% 88%, rgba(140,204,255,.5), transparent 70%),
+              linear-gradient(180deg, #fcf5f4, #f2f0f8); }
+body { background: transparent; }
+.card, .tile, .kpi, .net, .wk, .modal, .drawer, .tabs, .after-list {
+  background: radial-gradient(130% 70% at 14% 0%, rgba(255,255,255,.85), rgba(255,255,255,0) 55%), linear-gradient(155deg, rgba(255,255,255,.66), rgba(255,255,255,.4));
+  -webkit-backdrop-filter: blur(24px) saturate(190%); backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255,255,255,.8);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.4), 0 1px 2px rgba(90,40,50,.05), 0 24px 46px -24px rgba(110,50,60,.32); }
+.modal, .drawer { background: radial-gradient(130% 60% at 14% 0%, rgba(255,255,255,.9), rgba(255,255,255,0) 55%), linear-gradient(155deg, rgba(255,255,255,.82), rgba(255,255,255,.64)); -webkit-backdrop-filter: blur(34px) saturate(190%); backdrop-filter: blur(34px) saturate(190%); }
+.hero { border: 1px solid rgba(255,255,255,.8); box-shadow: 0 24px 46px -24px rgba(110,50,60,.38); }
+.side { background: linear-gradient(180deg, rgba(255,226,220,.62), rgba(255,240,237,.5)); -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%); border-right: 1px solid rgba(255,255,255,.7); box-shadow: inset -1px 0 0 rgba(255,255,255,.5); }
+.tabbar { background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.78)); -webkit-backdrop-filter: blur(28px) saturate(190%); backdrop-filter: blur(28px) saturate(190%); border-top: 1px solid rgba(255,255,255,.8); }
+.btn { background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.55)); -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.3), 0 0 0 1px rgba(255,255,255,.7), 0 8px 18px -10px rgba(110,50,60,.35); }
+.btn.primary { background: linear-gradient(180deg, #ff8f7c 0%, #f2564a 100%); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.6), inset 0 -2px 6px rgba(150,20,10,.28), 0 14px 26px -10px rgba(242,86,74,.95); }
+.btn.soft { background: linear-gradient(180deg, rgba(255,236,233,.95), rgba(253,222,218,.8)); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.9), 0 8px 16px -10px rgba(242,86,74,.5); }
+.nav button.on { background: linear-gradient(180deg, #ff8f7c 0%, #f2564a 100%); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.6), inset 0 -2px 6px rgba(150,20,10,.25), 0 14px 24px -12px rgba(242,86,74,.95); }
+.nav button:hover { background: rgba(255,255,255,.5); }
+.seg, .seg.light { background: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,.35)); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 0 0 1px rgba(255,255,255,.65), 0 10px 22px -14px rgba(110,50,60,.3); }
+.seg button.on { background: linear-gradient(180deg, #ff8f7c, #f2564a); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.6), 0 8px 16px -8px rgba(242,86,74,.9); }
+.sync, .bell { background: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.5)); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(255,255,255,.7), 0 8px 18px -10px rgba(110,50,60,.3); }
+.bell i { border-color: #fff; }
+.chip { background: rgba(255,255,255,.62); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 0 0 1px rgba(255,255,255,.6); } .chip.pink { background: rgba(255,226,222,.75); } .chip.green { background: rgba(214,245,225,.8); } .chip.amber { background: rgba(255,238,210,.85); } .chip.red { background: rgba(253,224,221,.85); } .chip.blue { background: rgba(222,236,255,.85); }
+.input, select.input, .kgbox { background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.9)); box-shadow: inset 0 1px 2px rgba(80,40,50,.12), 0 0 0 1px rgba(255,255,255,.8), inset 0 0 0 1px rgba(210,200,205,.55); }
+.kgbox input { box-shadow: none; }
+.check { background: linear-gradient(180deg, #fff, #f1eef0); box-shadow: inset 0 0 0 1.5px #cdc7cb, 0 1px 2px rgba(0,0,0,.08); } .check:checked { background: linear-gradient(180deg, #4a5268, #2a3142); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+.bub { background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(236,232,236,.85)); box-shadow: inset 0 1.5px 0 #fff, 0 6px 12px -8px rgba(0,0,0,.3); } .bub.cur { background: linear-gradient(180deg, #ff8f7c, #f2564a); } .bub.done { background: linear-gradient(180deg, #4a5268, #2a3142); }
+.salle-bar { background: linear-gradient(180deg, rgba(255,226,222,.85), rgba(253,210,205,.7)); -webkit-backdrop-filter: blur(18px) saturate(190%); backdrop-filter: blur(18px) saturate(190%); border: 1px solid rgba(255,255,255,.75); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.9); }
+.note, .advice, .warm, details { -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%); }
+.warm { background: linear-gradient(180deg, rgba(255,226,222,.8), rgba(253,214,210,.6)); border: 1px solid rgba(255,255,255,.75); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.9); }
+details { background: rgba(255,255,255,.5); }
+.tl-item, .reco, .stat, .sauce, .sbox, .badge { border: 1px solid rgba(255,255,255,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.85); }
+.reco { background: rgba(255,255,255,.55); }
+.toast { background: rgba(28,30,42,.78); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 16px 34px -12px rgba(0,0,0,.5); }
+.fab { background: linear-gradient(180deg, #ff8f7c, #f2564a); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.6), inset 0 -3px 8px rgba(150,20,10,.3), 0 18px 34px -10px rgba(242,86,74,.95); }
+.modal-wrap { background: rgba(60,40,50,.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.after-row { border-color: rgba(255,255,255,.7); } .rt, .shop li, .mrow { border-color: rgba(200,190,196,.35); }
+body.widget-mode .widget { background: linear-gradient(155deg, rgba(255,255,255,.92), rgba(255,255,255,.82)); border: 1px solid rgba(255,255,255,.9); }
+.photo-fig img, .nx .mini img { mix-blend-mode: multiply; }
+@media (max-width: 900px) { .card, .tile, .kpi, .net, .wk, .after-list { -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); } }
+.logo img { -webkit-mask-image: radial-gradient(ellipse 70% 75% at 50% 55%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 70% 75% at 50% 55%, #000 55%, transparent 100%); }
 </style>
 </head>
 <body>
