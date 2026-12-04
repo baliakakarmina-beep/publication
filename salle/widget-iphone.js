@@ -273,8 +273,8 @@ function cercle(p, urg, S) {
   rond(0, melange(c1, c2, 0)); rond(fin, melange(c1, c2, 1));   // bouts arrondis
   return dc.getImage();
 }
-/** Le carré (façon pochette) : dégradé du type d'activité + emoji */
-function carre(e, type) {
+/** Le carré (façon pochette) : dégradé du type d'activité, et au centre le cercle d'urgence autour de l'emoji */
+function carre(e, type, p, urg) {
   const S = 360, dc = new DrawContext();
   dc.size = new Size(S, S); dc.opaque = true; dc.respectScreenScale = false;
   const [c1, c2] = type.c;
@@ -285,8 +285,13 @@ function carre(e, type) {
     path.closeSubpath(); dc.addPath(path); dc.fillPath();
   }
   dc.setFillColor(new Color("#ffffff", 0.12)); dc.fillEllipse(new Rect(-S * 0.35, -S * 0.45, S * 1.1, S * 0.95));
-  dc.setFont(Font.systemFont(150)); dc.setTextAlignedCenter(); dc.setTextColor(Color.white());
-  dc.drawTextInRect(e.icon, new Rect(0, S / 2 - 96, S, 190));
+  // pastille blanche + cercle (piste gris clair, arc en dégradé à bouts ronds) autour de l'emoji
+  const D = S * 0.80, x0 = (S - D) / 2;
+  dc.setFillColor(new Color("#000000", 0.10)); dc.fillEllipse(new Rect(x0 + 3, x0 + 9, D, D));   // ombre douce
+  dc.setFillColor(Color.white()); dc.fillEllipse(new Rect(x0, x0, D, D));
+  dc.drawImageInRect(cercle(p, urg, 300), new Rect(x0 + D * 0.06, x0 + D * 0.06, D * 0.88, D * 0.88));
+  dc.setFont(Font.systemFont(118)); dc.setTextAlignedCenter(); dc.setTextColor(Color.black());
+  dc.drawTextInRect(e.icon, new Rect(0, S / 2 - 76, S, 150));
   return dc.getImage();
 }
 function symbole(nom, taille) {
@@ -329,8 +334,6 @@ async function construire() {
   // le cercle + le compte à rebours (en direct)
   const compteur = (parent, S, taille) => {
     const z = parent.addStack(); z.centerAlignContent();
-    const c = z.addImage(cercle(p, urg, 120)); c.imageSize = new Size(S, S);
-    z.addSpacer(petit ? 6 : 10);
     const col = z.addStack(); col.layoutVertically();
     const d = col.addDate(enCours ? e.end : e.at); d.applyTimerStyle();
     d.font = Font.semiboldSystemFont(taille); d.textColor = NOIR; d.lineLimit = 1; d.minimumScaleFactor = 0.7;
@@ -339,16 +342,16 @@ async function construire() {
 
   if (petit) {
     const haut = w.addStack(); haut.topAlignContent();
-    const im = haut.addImage(carre(e, type)); im.imageSize = new Size(58, 58); im.cornerRadius = 12;
+    const im = haut.addImage(carre(e, type, p, urg)); im.imageSize = new Size(62, 62); im.cornerRadius = 12;
     haut.addSpacer();
     const s = haut.addImage(symbole(type.sf, 16)); s.tintColor = couleurType; s.imageSize = new Size(18, 18);
     w.addSpacer();
     const t = w.addText(e.title); t.font = Font.semiboldSystemFont(15); t.textColor = NOIR; t.lineLimit = 1; t.minimumScaleFactor = 0.75;
     w.addSpacer(4);
-    compteur(w, 30, 15);
+    compteur(w, 0, 17);
   } else {
     const ligne = w.addStack(); ligne.centerAlignContent();
-    const im = ligne.addImage(carre(e, type)); im.imageSize = new Size(126, 126); im.cornerRadius = 16;
+    const im = ligne.addImage(carre(e, type, p, urg)); im.imageSize = new Size(126, 126); im.cornerRadius = 16;
     ligne.addSpacer(16);
     const col = ligne.addStack(); col.layoutVertically();
     const haut = col.addStack(); haut.centerAlignContent();
@@ -359,7 +362,7 @@ async function construire() {
     const t = col.addText(e.title); t.font = Font.semiboldSystemFont(19); t.textColor = NOIR; t.lineLimit = 2; t.minimumScaleFactor = 0.7;
     const q = col.addText(quand(e)); q.font = Font.regularSystemFont(15); q.textColor = GRIS; q.lineLimit = 1;
     col.addSpacer();
-    compteur(col, 44, 20);
+    compteur(col, 0, 24);
   }
   // iOS rafraîchit le widget à peu près quand on lui demande (le compte à rebours, lui, tourne en direct)
   w.refreshAfterDate = enCours ? e.end : ms > 0 ? new Date(Math.min(e.at.getTime(), now + 15 * 6e4)) : new Date(now + 15 * 6e4);
