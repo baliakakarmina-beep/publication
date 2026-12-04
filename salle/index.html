@@ -9,7 +9,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Winter Arc">
 <meta name="theme-color" content="#f2f2f7">
 <link rel="apple-touch-icon" href="icone-180.png?v=montagne">
@@ -505,6 +505,11 @@ body.widget-mode .w-actions .btn{padding:10px 10px}
 /* widget du PC : pas d'ombre autour de la carte (elle faisait un halo gris sur le bureau) */
 body.widget-mode .widget,body.widget-mode .widget:hover,body.widget-mode .widget.tilt:hover{box-shadow:none !important;filter:none}
 body.widget-mode .widget::before,body.widget-mode .widget::after{box-shadow:none !important}
+
+/* iPhone : plus de bande grise en haut, le fond de l'app passe sous l'heure ; voile doux de la couleur de l'onglet pour que l'heure blanche reste lisible */
+@media (display-mode:standalone){body.phone::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 18px);z-index:40;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--c1) 92%,#000 8%) 0%,color-mix(in srgb,var(--c1) 70%,transparent) 62%,transparent 100%)}}
+body.phone .phgear{color:#1C1C1E}
+@media (max-width:380px){body.phone #view h1{font-size:25px !important}}
 </style>
 </head>
 <body>
@@ -4230,6 +4235,7 @@ function phTabbar() {
 const PH_THEME = () => `<button class="themebtn ph" data-action="toggle-theme" aria-label="${isDark() ? 'Mode clair' : 'Mode sombre'}">${isDark()
   ? '<svg width="19" height="19" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg>'
   : '<svg width="19" height="19" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg>'}</button>`;
+const PH_GEAR = () => `<button class="themebtn ph phgear" data-action="open-settings" aria-label="Réglages" title="Réglages"><i style="display:block;width:20px;height:20px;background:currentColor;-webkit-mask:url(img/ic/gear.png) center/contain no-repeat;mask:url(img/ic/gear.png) center/contain no-repeat"></i></button>`;
 let phPrev = null, phAt = 0;
 function renderPhone() {
   const v = $('#view'); if (!v || document.body.classList.contains('widget-mode')) return;
@@ -4240,6 +4246,7 @@ function renderPhone() {
   let html = (PHONE_VIEWS[view] || phToday)() + (EXTRAS[view] ? `<div class="ex">${EXTRAS[view]()}</div>` : '');
   html = html.replace('>Planning</h1>', '>Calendrier</h1>');
   html = html.replace('<button data-action="show-notifs"', PH_THEME() + '<button data-action="show-notifs"');
+  { const bl = PH_BELL(); if (html.includes(bl)) html = html.replace(bl, bl + PH_GEAR()); }
   if (view === 'seance') { const T = goalsAll(); html += `<button class="pb" data-action="goal-open" style="width:100%;padding:14px;font-size:16px;margin:4px 0 6px;background:#ECECEF;color:#1C1C1E;box-shadow:none">🎯 Mon objectif physique${T.n ? ' · ' + T.pct + ' %' : ''}</button>`; }
   if (view === 'seance' && !svCtx().rest) html += `<button class="pb" data-action="reset-seance" style="width:100%;padding:14px;font-size:16px;margin:4px 0 6px;background:#ECECEF;color:#1C1C1E;box-shadow:none">↺ Réinitialiser la séance</button>`;
   if (view === 'seance') html += `<button class="pb" data-action="edit-prog" style="width:100%;padding:14px;font-size:16px;margin:4px 0 12px;background:#ECECEF;color:#1C1C1E;box-shadow:none">✎ Modifier mon programme</button>`;
