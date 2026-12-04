@@ -314,7 +314,7 @@ async function construire() {
   const NOIR = new Color("#1c1c1e"), GRIS = new Color("#8e8e93");
   const w = new ListWidget();
   w.backgroundColor = Color.white();
-  w.url = LIEN;   // ouvre l'app (avec ton agenda)
+  // pas d'adresse ici : toucher le widget relance ce script, qui ouvre ton app en plein écran (voir tout en bas)
   const petit = config.widgetFamily === "small";
   w.setPadding(petit ? 14 : 16, petit ? 14 : 16, petit ? 14 : 16, petit ? 14 : 16);
 
@@ -369,5 +369,10 @@ async function construire() {
 
 const widget = await construire();
 if (config.runsInWidget) Script.setWidget(widget);
-else await widget.presentMedium();
+else {
+  // touché depuis l'écran d'accueil (ou lancé dans Scriptable) : on ouvre ton app en plein écran
+  const app = new WebView();
+  await app.loadURL(LIEN);
+  await app.present(true);
+}
 Script.complete();
