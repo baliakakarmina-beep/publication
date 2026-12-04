@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Objectif Décembre · Salle & suivi</title>
+<title>Winter Arc</title>
 <!-- iPhone : « Sur l'écran d'accueil » → plein écran, icône, nom « Salle » -->
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Salle">
+<meta name="apple-mobile-web-app-title" content="Winter Arc">
 <meta name="theme-color" content="#f2f2f7">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-180.png">
@@ -574,10 +574,54 @@ body.widget-mode .widget.tilt:hover { transform: none; }
 .badge.on { filter: none; opacity: 1; background: linear-gradient(145deg, rgba(255,45,85,.16), rgba(255,149,0,.16)); box-shadow: inset 0 0 0 1px rgba(255,59,48,.25); }
 .badge-list-title { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
 .shop li label { display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; }
+.shop li label { min-width: 0; } .shop li label span { min-width: 0; overflow-wrap: anywhere; }
 .shop li .check { width: 20px; height: 20px; border-radius: 6px; flex: none; }
 .shop li.got label span { text-decoration: line-through; color: var(--faint); }
 .sync-state { font-size: 12.5px; font-weight: 700; }
 .sync-state.ok { color: #1d7f39; } .sync-state.err { color: var(--red-ink); }
+
+/* =====================================================================
+   11. DESIGN « WIDGET » (comme le widget iPhone) : carré = type d'activité, cercle = urgence
+   ===================================================================== */
+.art { --c1: #8e8e93; --c2: #c7c7cc; --size: 126px; width: var(--size); height: var(--size); flex: none; position: relative;
+  border-radius: 24px; overflow: hidden; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 14px 26px -14px var(--c1); transition: background .5s; }
+.art::before { content: ""; position: absolute; left: -35%; top: -45%; width: 110%; height: 95%; border-radius: 50%; background: rgba(255,255,255,.13); }
+.art .ring.ring { --size: 74%; --th: 9px; --r1: #5b3fd1; --r2: #2bd0ff; position: absolute; inset: 13%; width: auto; height: auto;
+  background: conic-gradient(from 0deg, var(--r1) 0%, var(--r2) calc(var(--p) * 1%), rgba(255,255,255,.30) calc(var(--p) * 1%) 100%) !important;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--th) - .5px), #000 calc(100% - var(--th)));
+          mask: radial-gradient(farthest-side, transparent calc(100% - var(--th) - .5px), #000 calc(100% - var(--th)));
+  box-shadow: none !important; animation: none !important; }
+/* bouts arrondis : un point au départ (en haut) et un point qui tourne avec la progression */
+.art .ring.ring::before, .art .ring.ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 50% calc(var(--th) / 2), var(--r1) calc(var(--th) / 2 - .5px), transparent calc(var(--th) / 2)); }
+.art .ring.ring::after { background: radial-gradient(circle at 50% calc(var(--th) / 2), var(--r2) calc(var(--th) / 2 - .5px), transparent calc(var(--th) / 2));
+  transform: rotate(calc(var(--p) * 3.6deg)); }
+.art .ring.ring.urg-soon { --r1: #ff9500; --r2: #ffcc00; }
+.art .ring.ring.urg-now { --r1: #ff2d55; --r2: #ff3b30; }
+.art-emoji { position: relative; font-size: calc(var(--size) * .36); line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,.15)); }
+.type-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--tc, var(--red)); margin: 0 0 2px; }
+.type-label i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.w-count { margin: 8px 0 0; display: flex; align-items: baseline; gap: 6px; }
+.w-count b { font-size: 26px; font-weight: 700; letter-spacing: -.02em; color: var(--text); }
+.w-count small { font-size: 13px; color: var(--muted); font-weight: 600; }
+.widget .w-head { display: none; }
+.widget .w-info h2 { font-size: 20px; font-weight: 700; margin: 0 0 2px; }
+.next-hero .art { --size: 124px; }
+.next-hero .next-info .w-count b { font-size: 24px; }
+
+/* =====================================================================
+   12. L'APP NE GLISSE PLUS DE CÔTÉ · LE DASHBOARD EST L'ACCUEIL
+   ===================================================================== */
+html, body { overflow-x: hidden; overscroll-behavior-x: none; max-width: 100%; }
+.dash { overflow-x: hidden; overscroll-behavior-x: none; touch-action: pan-y; }
+.dash-inner, .bento, .card { max-width: 100%; }
+body.home-dash [data-action="close-dash"] { display: none; }
+body.home-dash .dash.open { transition: none; }
+@media (hover: none) { .tilt, .tilt:hover { transform: none !important; } }   /* pas d'effet 3D au doigt */
+
+.brand { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 12px; font-weight: 800; letter-spacing: .18em; color: #0f2a5c; }
+.brand img { width: 26px; height: 26px; border-radius: 7px; box-shadow: 0 4px 10px -4px rgba(15,42,92,.5); }
 
 /* Accessibilité : on coupe les animations si demandé */
 @media (prefers-reduced-motion: reduce) {
@@ -606,10 +650,12 @@ body.widget-mode .widget.tilt:hover { transform: none; }
         <span class="chip" id="wSource" hidden></span>
       </header>
       <div class="w-main" id="wMain">
-        <div class="ring" id="wRing"><div class="ring-inner"><b class="num" id="wCount">—</b><small id="wCountSub">restant</small></div></div>
+        <div class="art" id="wArt"><div class="ring" id="wRing"></div><span class="art-emoji" id="wEmoji">—</span></div>
         <div class="w-info">
+          <p class="type-label" id="wType"><span id="wTypeName">—</span><i></i></p>
           <h2 id="wTitle">—</h2>
           <p class="when" id="wWhen"></p>
+          <p class="w-count"><b class="num" id="wCount">—</b> <small id="wCountSub">restant</small></p>
         </div>
       </div>
       <p class="urg-msg" id="wMsg"></p>
@@ -632,6 +678,7 @@ body.widget-mode .widget.tilt:hover { transform: none; }
   <div class="dash-inner">
     <header class="dash-head">
       <div>
+        <p class="brand"><img src="icone-180.png" alt="">WINTER ARC</p>
         <p class="sub" id="dDate"></p>
         <h1 id="dTitle">Salut Marco 👋</h1>
       </div>
@@ -1330,6 +1377,7 @@ function fillWidget(e) {
     $('#wWhen').textContent = 'Ajoute une tâche dans l’app';
     $('#wMsg').textContent = '';
     $('#wCount').textContent = '🎉'; $('#wCountSub').textContent = 'libre';
+    $('#wEmoji').textContent = '😎'; paintArt($('#wArt'), $('#wType'), null);
     done.disabled = delay.disabled = true;
     src.hidden = true;
     setUrgency($('#wRing'), 'ok');
@@ -1337,7 +1385,9 @@ function fillWidget(e) {
     return;
   }
   const d = parseYmd(e.date);
-  $('#wTitle').textContent = `${e.icon} ${e.title}`;
+  $('#wTitle').textContent = e.title;
+  $('#wEmoji').textContent = e.icon;
+  paintArt($('#wArt'), $('#wType'), e);
   $('#wWhen').textContent = `${relDay(d)} à ${pad(e.at.getHours())}:${pad(e.at.getMinutes())}`
     + (e.end ? ` → ${pad(e.end.getHours())}:${pad(e.end.getMinutes())}` : '')
     + (e.kind === 'session' ? ` · + ${PROGRAMS[state.settings.level][e.type].cardio[0]} min cardio` : '');
@@ -1453,11 +1503,12 @@ function renderWeekCard() {
     const canCheck = next.kind !== 'session' || next.date === todayK;
     const delayAct = next.kind === 'session' ? `data-action="session-delay" data-date="${next.date}"` : next.kind === 'task' ? `data-action="task-delay" data-key="${esc(next.key)}"` : '';
     hero = `<div class="next-hero">
-      <div class="ring" id="nextRing"><div class="ring-inner"><b class="num" id="nextCount">—</b><small id="nextSub">restant</small></div></div>
+      <div class="art" style="${artStyle(next)}"><div class="ring" id="nextRing"></div><span class="art-emoji">${next.icon}</span></div>
       <div class="next-info">
-        <p class="kicker">Ta prochaine étape</p>
-        <h3>${next.icon} ${esc(next.title)}</h3>
+        <p class="type-label" style="--tc:${actType(next).c[0]}"><span>${actType(next).nom.toUpperCase()} · TA PROCHAINE ÉTAPE</span><i></i></p>
+        <h3>${esc(next.title)}</h3>
         <p class="muted" style="font-size:13px;font-weight:600">${relDay(nd)} à ${hhmm(next.at)}${next.end ? ' → ' + hhmm(next.end) : ''}${next.kind === 'session' ? ' · + cardio' : ''}${next.kind === 'ext' ? ` · 📅 ${esc(next.agenda)}` : ''}</p>
+        <p class="w-count"><b class="num" id="nextCount">—</b> <small id="nextSub">restant</small></p>
         <p class="urg-msg" id="nextMsg"></p>
         <div class="next-acts">
           <button class="btn primary small" ${canCheck ? checkAct : 'disabled title="Ça se valide le jour J"'}>C'est fait ✅</button>
@@ -1466,7 +1517,7 @@ function renderWeekCard() {
       </div>
     </div>`;
   } else {
-    hero = `<div class="next-hero"><div class="ring" style="--p:100"><div class="ring-inner"><b>🎉</b><small>libre</small></div></div>
+    hero = `<div class="next-hero"><div class="art"><div class="ring" style="--p:100"></div><span class="art-emoji">🎉</span></div>
       <div class="next-info"><p class="kicker">Ta prochaine étape</p><h3>Rien de prévu</h3><p class="muted" style="font-size:13px">Ajoute une tâche dans le calendrier.</p></div></div>`;
   }
   $('#cWeek').innerHTML = `
@@ -1495,6 +1546,34 @@ const URG_MSG = {
   soon: '⚡ Ça arrive vite. Termine ce que tu fais et enchaîne.',
   ok:   "Tu as le temps, mais c'est la prochaine sur la liste.",
 };
+/* Type d'activité → couleur du carré (mêmes couleurs que le widget iPhone) */
+const ACT_TYPES = {
+  sport:   { nom: 'Sport',   c: ['#ff2d55', '#ff6a3d'] },
+  ecole:   { nom: 'École',   c: ['#0a84ff', '#5ac8fa'] },
+  courses: { nom: 'Courses', c: ['#30b94d', '#7ed957'] },
+  menage:  { nom: 'Maison',  c: ['#5e5ce6', '#a78bfa'] },
+  live:    { nom: 'Live',    c: ['#9b51e0', '#e056fd'] },
+  famille: { nom: 'Famille', c: ['#ff9500', '#ffcc00'] },
+  perso:   { nom: 'Perso',   c: ['#636366', '#aeaeb2'] },
+};
+function actType(e) {
+  const t = String((e && e.title) || '').toLowerCase();
+  if (!e) return ACT_TYPES.perso;
+  if (e.kind === 'session' || e.agenda === 'Sport') return ACT_TYPES.sport;
+  if (e.agenda === 'École') return ACT_TYPES.ecole;
+  if (e.agenda === 'Live' || /stream|live/.test(t)) return ACT_TYPES.live;
+  if (e.agenda === 'Famille') return ACT_TYPES.famille;
+  if (/course|meal prep|marché/.test(t)) return ACT_TYPES.courses;
+  if (/vaisselle|lessive|ranger|ménage|menage|linge|poubelle|aspirateur/.test(t)) return ACT_TYPES.menage;
+  return ACT_TYPES.perso;
+}
+const artStyle = e => { const t = actType(e); return `--c1:${t.c[0]};--c2:${t.c[1]}`; };
+function paintArt(art, label, e) {
+  const t = actType(e);
+  art.style.setProperty('--c1', t.c[0]); art.style.setProperty('--c2', t.c[1]);
+  if (label) { label.style.setProperty('--tc', t.c[0]); label.querySelector('span').textContent = e ? t.nom.toUpperCase() : 'LIBRE'; }
+}
+
 /** Ce qu'affiche le cercle pour une étape : compte à rebours, retard, ou « en cours » */
 function stepState(e) {
   const now = Date.now(), ms = e.at - now;
@@ -2210,7 +2289,7 @@ async function remoteWrite(paquet) {
   if (pcBridge()) { await pcBridge().sync_ecrire(content); return; }
   const id = lsGet('salle-sync-id');
   if (id && await gh('PATCH', '/gists/' + id, { files: { [SYNC_FILE]: { content } } })) return;
-  const g = await gh('POST', '/gists', { description: 'Objectif Salle (synchro chiffrée PC + iPhone)', public: false, files: { [SYNC_FILE]: { content } } });
+  const g = await gh('POST', '/gists', { description: 'Winter Arc (synchro chiffrée PC + iPhone)', public: false, files: { [SYNC_FILE]: { content } } });
   lsPut('salle-sync-id', g.id);
 }
 const syncPayload = st => { const { photos, ...rest } = st; return rest; };   // les photos restent sur chaque appareil
@@ -2301,6 +2380,7 @@ function openDash() {
   dash.scrollTop = 0;
 }
 function closeDash() {
+  if (document.body.classList.contains('home-dash')) return;   // le dashboard est l'écran d'accueil
   const dash = $('#dash');
   document.body.classList.remove('dash-open');
   dash.style.setProperty('--clip', clipFromWidget());
@@ -2509,6 +2589,25 @@ addEventListener('storage', e => {
 });
 $('#widget').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'widget') { e.preventDefault(); openDash(); } });
 
+/* Swipe de côté (droite → gauche, ou l'inverse) : retour à l'accueil = le dashboard, tout en haut */
+function goHome() {
+  if ($('#modalRoot .modal-wrap')) closeModal();
+  if ($('#drawer').classList.contains('open')) closeDrawer();
+  if (!$('#dash').classList.contains('open')) openDash();
+  $('#dash').scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+}
+let swipe0 = null;
+document.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  swipe0 = e.touches.length === 1 && !e.target.closest('input, textarea, select, .seg') ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!swipe0 || document.body.classList.contains('widget-mode')) return;
+  const t = e.changedTouches[0], dx = t.clientX - swipe0.x, dy = t.clientY - swipe0.y;
+  if (Math.abs(dx) > 90 && Math.abs(dx) > 2.2 * Math.abs(dy) && Date.now() - swipe0.at < 700) goHome();
+  swipe0 = null;
+}, { passive: true });
+
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if ($('#modalRoot .modal-wrap')) closeModal();
@@ -2601,7 +2700,10 @@ document.addEventListener('submit', e => {
   syncAgenda();
   setInterval(syncAgenda, 5 * 60e3);
   if (!document.body.classList.contains('widget-mode')) setTimeout(startupModals, 900);
-  if (new URLSearchParams(location.search).get('ouvrir') === 'app') setTimeout(openDash, 250);   // fenêtre « app » du widget PC   // les fenêtres « séance ratée » s'ouvrent dans l'app, pas dans le petit widget
+  if (!document.body.classList.contains('widget-mode')) {   // l'accueil, c'est le dashboard
+    document.body.classList.add('home-dash');
+    openDash();
+  }   // les fenêtres « séance ratée » s'ouvrent dans l'app, pas dans le petit widget
 })();
 </script>
 </body>
