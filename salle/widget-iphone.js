@@ -223,54 +223,79 @@ async function programmerRappels(liste) {
   } catch (err) { console.log("Rappels : " + err); }
 }
 
-// ---------- la « pochette » : carré dégradé + anneau de progression + emoji (style Apple Music) ----------
-const TEINTES = {
-  session: ["#ff2d55", "#ff9500"], autre: ["#0a84ff", "#5ac8fa"],
-  soon: ["#ff9500", "#ffcc00"], now: ["#ff3b30", "#b0001a"], late: ["#ff3b30", "#b0001a"],
+// ---------- le type d'activité : il donne la couleur du carré ----------
+const TYPES = {
+  sport:   { nom: "SPORT",   c: ["#ff2d55", "#ff6a3d"], sf: "figure.strengthtraining.traditional" },
+  ecole:   { nom: "ÉCOLE",   c: ["#0a84ff", "#5ac8fa"], sf: "graduationcap.fill" },
+  courses: { nom: "COURSES", c: ["#30b94d", "#7ed957"], sf: "cart.fill" },
+  menage:  { nom: "MAISON",  c: ["#5e5ce6", "#a78bfa"], sf: "house.fill" },
+  live:    { nom: "LIVE",    c: ["#9b51e0", "#e056fd"], sf: "dot.radiowaves.left.and.right" },
+  famille: { nom: "FAMILLE", c: ["#ff9500", "#ffcc00"], sf: "heart.fill" },
+  perso:   { nom: "PERSO",   c: ["#636366", "#aeaeb2"], sf: "calendar" },
+};
+function typeActivite(e) {
+  const t = String(e.title || "").toLowerCase();
+  if (e.kind === "session" || e.agenda === "Sport") return TYPES.sport;
+  if (e.agenda === "École") return TYPES.ecole;
+  if (e.agenda === "Live" || /stream|live/.test(t)) return TYPES.live;
+  if (e.agenda === "Famille") return TYPES.famille;
+  if (/course|meal prep|marché/.test(t)) return TYPES.courses;
+  if (/vaisselle|lessive|ranger|ménage|menage|linge|poubelle|aspirateur/.test(t)) return TYPES.menage;
+  return TYPES.perso;
+}
+
+// ---------- le code couleur de l'urgence : il ne colore QUE le cercle ----------
+const CERCLE = {
+  ok:   ["#5b3fd1", "#2bd0ff"],   // tu as le temps : violet → cyan
+  soon: ["#ff9500", "#ffcc00"],   // moins de 3 h : orange
+  now:  ["#ff2d55", "#ff3b30"],   // moins d'1 h ou en cours : rouge
+  late: ["#d70015", "#ff3b30"],   // en retard : rouge foncé
 };
 function melange(c1, c2, t) {
   const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
   const [a, b] = [h(c1), h(c2)];
   return new Color("#" + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, "0")).join(""));
 }
-function pochette(e, p, teinte) {
+/** Cercle de progression : piste gris clair, arc épais à bouts ronds, dégradé le long de l'arc */
+function cercle(p, urg, S) {
+  const dc = new DrawContext();
+  dc.size = new Size(S, S); dc.opaque = false; dc.respectScreenScale = false;
+  const ep = S * 0.13, r = (S - ep) / 2 - 2, cx = S / 2, cy = S / 2;
+  const pt = deg => new Point(cx + r * Math.cos((deg - 90) * Math.PI / 180), cy + r * Math.sin((deg - 90) * Math.PI / 180));
+  const rond = (deg, col) => { const q = pt(deg); dc.setFillColor(col); dc.fillEllipse(new Rect(q.x - ep / 2, q.y - ep / 2, ep, ep)); };
+  const piste = new Path(); for (let i = 0; i <= 120; i++) i ? piste.addLine(pt(i * 3)) : piste.move(pt(0));
+  dc.addPath(piste); dc.setStrokeColor(new Color("#e3e2ee")); dc.setLineWidth(ep); dc.strokePath();
+  const fin = 360 * Math.min(1, Math.max(0.03, p)), [c1, c2] = CERCLE[urg], pas = Math.max(8, Math.round(fin / 2));
+  for (let i = 0; i < pas; i++) {               // l'arc, morceau par morceau, en changeant de couleur
+    const seg = new Path(); seg.move(pt(fin * i / pas)); seg.addLine(pt(fin * (i + 1) / pas + 0.6));
+    dc.addPath(seg); dc.setStrokeColor(melange(c1, c2, i / pas)); dc.setLineWidth(ep); dc.strokePath();
+  }
+  rond(0, melange(c1, c2, 0)); rond(fin, melange(c1, c2, 1));   // bouts arrondis
+  return dc.getImage();
+}
+/** Le carré (façon pochette) : dégradé du type d'activité + emoji */
+function carre(e, type) {
   const S = 360, dc = new DrawContext();
   dc.size = new Size(S, S); dc.opaque = true; dc.respectScreenScale = false;
-  const [c1, c2] = TEINTES[teinte];
-  for (let i = 0; i < 90; i++) {           // dégradé en diagonale, bande par bande
+  const [c1, c2] = type.c;
+  for (let i = 0; i < 90; i++) {
     dc.setFillColor(melange(c1, c2, i / 89));
-    const path = new Path();
-    const x = (i / 90) * 2 * S, w = (2 * S) / 90 + 2;
+    const path = new Path(), x = (i / 90) * 2 * S, w = (2 * S) / 90 + 2;
     path.addLines([new Point(x, 0), new Point(x + w, 0), new Point(x + w - S, S), new Point(x - S, S)]);
     path.closeSubpath(); dc.addPath(path); dc.fillPath();
   }
-  // halo clair en haut à gauche, comme une lumière sur la pochette
-  dc.setFillColor(new Color("#ffffff", 0.10)); dc.fillEllipse(new Rect(-S * 0.35, -S * 0.45, S * 1.1, S * 0.95));
-  // anneau : il se remplit à l'approche de l'étape
-  const ep = 22, r = S * 0.34, cx = S / 2, cy = S / 2;
-  const arc = (fin, col) => {
-    const path = new Path(), pas = 90;
-    for (let i = 0; i <= pas; i++) {
-      const ang = (-90 + fin * i / pas) * Math.PI / 180, pt = new Point(cx + r * Math.cos(ang), cy + r * Math.sin(ang));
-      i ? path.addLine(pt) : path.move(pt);
-    }
-    dc.addPath(path); dc.setStrokeColor(col); dc.setLineWidth(ep); dc.strokePath();
-  };
-  arc(360, new Color("#ffffff", 0.22));
-  if (p > 0.005) arc(360 * Math.min(1, p), Color.white());
-  // l'emoji au centre
-  dc.setFont(Font.systemFont(118)); dc.setTextAlignedCenter(); dc.setTextColor(Color.white());
-  dc.drawTextInRect(e.icon, new Rect(0, S / 2 - 76, S, 150));
+  dc.setFillColor(new Color("#ffffff", 0.12)); dc.fillEllipse(new Rect(-S * 0.35, -S * 0.45, S * 1.1, S * 0.95));
+  dc.setFont(Font.systemFont(150)); dc.setTextAlignedCenter(); dc.setTextColor(Color.white());
+  dc.drawTextInRect(e.icon, new Rect(0, S / 2 - 96, S, 190));
   return dc.getImage();
 }
-const SYMBOLES = { session: "figure.strengthtraining.traditional", task: "checklist", ext: "calendar" };
-function symbole(nom, taille, couleur) {
-  const sf = SFSymbol.named(nom) || SFSymbol.named("flame.fill");
-  sf.applyFont(Font.boldSystemFont(taille));
-  return { img: sf.image, couleur };
+function symbole(nom, taille) {
+  const sf = SFSymbol.named(nom) || SFSymbol.named("calendar");
+  sf.applyFont(Font.semiboldSystemFont(taille));
+  return sf.image;
 }
 
-// ---------- le widget (mise en page façon Apple Music) ----------
+// ---------- le widget : fond blanc, carré = type, cercle = urgence ----------
 async function construire() {
   const [jours, sync] = await Promise.all([agenda(), faitSynchro()]);
   if (sync) {   // la synchro est plus fraîche que les réglages copiés dans ce script
@@ -283,66 +308,58 @@ async function construire() {
   const liste = etapes(jours), e = liste[0];
   await programmerRappels(liste);
 
-  const NOIR = new Color("#1c1c1e"), BLANC = Color.white(), GRIS = new Color("#ebebf5", 0.6), ROUGE = new Color("#ff375f");
+  const NOIR = new Color("#1c1c1e"), GRIS = new Color("#8e8e93");
   const w = new ListWidget();
-  const fond = new LinearGradient(); fond.colors = [new Color("#2c2c2e"), NOIR]; fond.locations = [0, 1]; w.backgroundGradient = fond;
+  w.backgroundColor = Color.white();
   w.url = LIEN;   // ouvre l'app (avec ton agenda)
-  const fam = config.widgetFamily || "medium", petit = fam === "small";
+  const petit = config.widgetFamily === "small";
   w.setPadding(petit ? 14 : 16, petit ? 14 : 16, petit ? 14 : 16, petit ? 14 : 16);
 
   if (!e) {
-    const t = w.addText("Rien de prévu 🎉"); t.font = Font.boldSystemFont(18); t.textColor = BLANC;
+    const t = w.addText("Rien de prévu 🎉"); t.font = Font.semiboldSystemFont(18); t.textColor = NOIR;
     w.refreshAfterDate = new Date(Date.now() + 30 * 6e4);
     return w;
   }
   const now = Date.now(), ms = e.at - now, enCours = ms <= 0 && now < e.end;
-  const u = enCours ? "now" : ms <= 0 ? "late" : ms < 36e5 ? "now" : ms < 3 * 36e5 ? "soon" : "ok";
-  const teinte = u === "ok" ? (e.kind === "session" ? "session" : "autre") : u;
-  const accent = new Color(TEINTES[teinte][0]);
-  const p = enCours || ms <= 0 ? 1 : Math.max(0.04, 1 - ms / (24 * 36e5));   // se remplit sur les 24 h qui précèdent
-  const image = pochette(e, p, teinte);
-  const sym = symbole(SYMBOLES[e.kind] || "flame.fill", petit ? 15 : 19);
+  const urg = enCours ? "now" : ms <= 0 ? "late" : ms < 36e5 ? "now" : ms < 3 * 36e5 ? "soon" : "ok";
+  const type = typeActivite(e), couleurType = new Color(type.c[0]);
+  const p = enCours || ms <= 0 ? 1 : Math.max(0.03, 1 - ms / (24 * 36e5));   // se remplit sur les 24 h qui précèdent
+  const etat = enCours ? "en cours" : ms > 0 ? "restant" : "de retard";
 
-  // la pastille du compte à rebours (comme le bouton « Lecture »)
-  const pastille = parent => {
-    const b = parent.addStack(); b.centerAlignContent();
-    b.backgroundColor = new Color("#ffffff", 0.14); b.cornerRadius = petit ? 13 : 17;
-    b.setPadding(petit ? 5 : 7, petit ? 9 : 13, petit ? 5 : 7, petit ? 10 : 15);
-    const ic = SFSymbol.named(enCours ? "play.fill" : ms > 0 ? "timer" : "exclamationmark.circle.fill");
-    ic.applyFont(Font.boldSystemFont(petit ? 11 : 14));
-    const im = b.addImage(ic.image); im.tintColor = BLANC; im.imageSize = new Size(petit ? 12 : 16, petit ? 12 : 16);
-    b.addSpacer(petit ? 5 : 7);
-    const d = b.addDate(enCours ? e.end : e.at); d.applyTimerStyle();
-    d.font = Font.semiboldSystemFont(petit ? 13 : 17);   // SF Pro, comme le bouton « Lecture » d.textColor = BLANC; d.lineLimit = 1;
-    if (!petit) { const t = b.addText(enCours ? " restant" : ms > 0 ? "" : " de retard"); t.font = Font.semiboldSystemFont(14); t.textColor = GRIS; }
+  // le cercle + le compte à rebours (en direct)
+  const compteur = (parent, S, taille) => {
+    const z = parent.addStack(); z.centerAlignContent();
+    const c = z.addImage(cercle(p, urg, 120)); c.imageSize = new Size(S, S);
+    z.addSpacer(petit ? 6 : 10);
+    const col = z.addStack(); col.layoutVertically();
+    const d = col.addDate(enCours ? e.end : e.at); d.applyTimerStyle();
+    d.font = Font.semiboldSystemFont(taille); d.textColor = NOIR; d.lineLimit = 1; d.minimumScaleFactor = 0.7;
+    const t = col.addText(enCours ? "avant la fin" : etat); t.font = Font.regularSystemFont(petit ? 11 : 13); t.textColor = GRIS;
   };
-  const etiquette = enCours ? "EN COURS" : ms <= 0 ? "EN RETARD" : "TA PROCHAINE ÉTAPE";
 
   if (petit) {
     const haut = w.addStack(); haut.topAlignContent();
-    const im = haut.addImage(image); im.imageSize = new Size(62, 62); im.cornerRadius = 12;
+    const im = haut.addImage(carre(e, type)); im.imageSize = new Size(58, 58); im.cornerRadius = 12;
     haut.addSpacer();
-    const s = haut.addImage(sym.img); s.tintColor = accent; s.imageSize = new Size(20, 20);
+    const s = haut.addImage(symbole(type.sf, 16)); s.tintColor = couleurType; s.imageSize = new Size(18, 18);
     w.addSpacer();
-    const l = w.addText(etiquette); l.font = Font.semiboldSystemFont(10); l.textColor = ROUGE; l.lineLimit = 1;
-    const t = w.addText(e.title); t.font = Font.semiboldSystemFont(15); t.textColor = BLANC; t.lineLimit = 1; t.minimumScaleFactor = 0.75;
-    w.addSpacer(6);
-    pastille(w);
+    const t = w.addText(e.title); t.font = Font.semiboldSystemFont(15); t.textColor = NOIR; t.lineLimit = 1; t.minimumScaleFactor = 0.75;
+    w.addSpacer(4);
+    compteur(w, 30, 15);
   } else {
     const ligne = w.addStack(); ligne.centerAlignContent();
-    const im = ligne.addImage(image); im.imageSize = new Size(126, 126); im.cornerRadius = 16;
+    const im = ligne.addImage(carre(e, type)); im.imageSize = new Size(126, 126); im.cornerRadius = 16;
     ligne.addSpacer(16);
     const col = ligne.addStack(); col.layoutVertically();
-    const haut = col.addStack(); haut.addSpacer();
-    const s = haut.addImage(sym.img); s.tintColor = accent; s.imageSize = new Size(24, 24);
-    col.addSpacer();
-    const l = col.addText(etiquette); l.font = Font.semiboldSystemFont(13); l.textColor = ROUGE; l.lineLimit = 1;
+    const haut = col.addStack(); haut.centerAlignContent();
+    const l = haut.addText(type.nom); l.font = Font.semiboldSystemFont(13); l.textColor = couleurType; l.lineLimit = 1;
+    haut.addSpacer();
+    const s = haut.addImage(symbole(type.sf, 18)); s.tintColor = couleurType; s.imageSize = new Size(22, 22);
     col.addSpacer(2);
-    const t = col.addText(e.title); t.font = Font.semiboldSystemFont(20); t.textColor = BLANC; t.lineLimit = 2; t.minimumScaleFactor = 0.7;
-    const q = col.addText(quand(e)); q.font = Font.regularSystemFont(17); q.textColor = GRIS; q.lineLimit = 1;
-    col.addSpacer(8);
-    pastille(col);
+    const t = col.addText(e.title); t.font = Font.semiboldSystemFont(19); t.textColor = NOIR; t.lineLimit = 2; t.minimumScaleFactor = 0.7;
+    const q = col.addText(quand(e)); q.font = Font.regularSystemFont(15); q.textColor = GRIS; q.lineLimit = 1;
     col.addSpacer();
+    compteur(col, 44, 20);
   }
   // iOS rafraîchit le widget à peu près quand on lui demande (le compte à rebours, lui, tourne en direct)
   w.refreshAfterDate = enCours ? e.end : ms > 0 ? new Date(Math.min(e.at.getTime(), now + 15 * 6e4)) : new Date(now + 15 * 6e4);
