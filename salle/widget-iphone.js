@@ -18,8 +18,8 @@ const C = {
 };
 const URG = {
   late: { c: C.rouge, msg: "En retard. Maintenant, pas dans 5 min." },
-  now: { c: C.rouge, msg: "Moins d'1 h. Lève-toi, prépare-toi." },
-  soon: { c: C.orange, msg: "Ça arrive vite. Enchaîne." },
+  now: { c: C.rouge, msg: "🔥 Moins de 30 min. Lève-toi, prépare-toi." },
+  soon: { c: C.orange, msg: "⚡ Moins d'1 h. Termine et enchaîne." },
   ok: { c: null, msg: "Tu as le temps, mais c'est la suivante." },
 };
 const ICONES = { "École": "🎓", "Sport": "🏋️", "Famille": "👨‍👩‍👦", "Perso": "📅", "Live": "🔴" };
@@ -292,6 +292,53 @@ function carre(e, type, p, urg) {
   dc.drawTextInRect(e.icon, new Rect(0, S / 2 - 76, S, 150));
   return dc.getImage();
 }
+
+// ---------- le paysage de la carte « Prochaine action » de l'app (mêmes couleurs, mêmes montagnes) ----------
+const SCN = {
+  sport: { sky: ["#FBD6CB", "#FFF4EE"], sun: "#FFB08A", far: "#F2B2A3", mid: "#E27C6E", near: "#C5584C", rock: "#8E3B33" },
+  alimentation: { sky: ["#E4F4D6", "#FFF8E6"], sun: "#FFD66B", far: "#BFE2A6", mid: "#86C878", near: "#4FA15C", rock: "#2F7A45" },
+  etude: { sky: ["#1B2A60", "#4D66B2"], sun: "#F3F6FF", far: "#5B70B8", mid: "#3B4F95", near: "#26356E", rock: "#E9F2FF" },
+  maison: { sky: ["#382A60", "#C47A92"], sun: "#FFB27A", far: "#8C6AA8", mid: "#5E4A8A", near: "#3C2F66", rock: "#2A2046" },
+  live: { sky: ["#1F0F3C", "#6A3CA6"], sun: "#F2E6FF", far: "#7A52B5", mid: "#553286", near: "#3A2160", rock: "#21103F" },
+  perso: { sky: ["#D9EAFB", "#F6FAFF"], sun: "#FFF2C8", far: "#B9D3EA", mid: "#8FB7DB", near: "#6A9CC8", rock: "#5C88B8" },
+};
+const SCENE_DE = { sport: "sport", ecole: "etude", courses: "alimentation", menage: "maison", live: "live", famille: "perso", perso: "perso" };
+const FOND_CARTE = { sport: "#FCEBE9", alimentation: "#E6F6EC", etude: "#E6EEFB", maison: "#EEEDFB", live: "#F1E9FB", perso: "#EEF0F3" };
+/** Dessine le paysage (viewBox 577×412, calé à droite comme dans l'app), avec un fondu clair pour lire le texte */
+function paysage(k, W, H, fondu) {
+  const S = SCN[k] || SCN.perso, dc = new DrawContext();
+  dc.size = new Size(W, H); dc.opaque = true; dc.respectScreenScale = false;
+  const sc = Math.max(W / 577, H / 412), ox = W - 577 * sc, oy = (H - 412 * sc) / 2;
+  const P = (x, y) => new Point(ox + x * sc, oy + y * sc);
+  const poly = (pts, col, a = 1) => { const p = new Path(); p.addLines(pts.map(([x, y]) => P(x, y))); p.closeSubpath(); dc.addPath(p); dc.setFillColor(new Color(col, a)); dc.fillPath(); };
+  const rond = (x, y, r, col, a = 1) => { dc.setFillColor(new Color(col, a)); dc.fillEllipse(new Rect(ox + (x - r) * sc, oy + (y - r) * sc, 2 * r * sc, 2 * r * sc)); };
+  for (let i = 0; i < 60; i++) { dc.setFillColor(melange(S.sky[0], S.sky[1], i / 59)); dc.fillRect(new Rect(0, H * i / 60, W, H / 60 + 1)); }   // ciel en dégradé
+  if (k === "sport") { rond(436, 168, 96, S.sun, .16); rond(436, 168, 60, S.sun, .92); }
+  if (k === "alimentation") { rond(470, 120, 92, S.sun, .16); rond(470, 120, 56, S.sun, .9); }
+  if (k === "etude" || k === "live") { rond(478, 90, k === "etude" ? 26 : 34, S.sun); [[330, 60], [400, 40], [520, 60], [300, 110], [560, 120], [360, 130], [470, 30], [250, 70]].forEach(([x, y], i) => rond(x, y, i % 2 ? 1.3 : 2, "#ffffff")); }
+  if (k === "etude") rond(490, 82, 24, S.sky[0]);
+  if (k === "maison") rond(420, 262, 50, S.sun, .92);
+  if (k === "perso") rond(470, 110, 30, S.sun, .92);
+  poly([[270, 300], [335, 205], [378, 250], [432, 168], [492, 236], [530, 196], [577, 252], [577, 412], [270, 412]], S.far);
+  if (k === "etude") { poly([[432, 168], [456, 202], [444, 198], [434, 210], [420, 194]], "#ffffff", .95); poly([[530, 196], [552, 228], [540, 224], [530, 234], [517, 222]], "#ffffff", .95); }
+  poly([[300, 330], [360, 268], [404, 300], [458, 232], [518, 300], [577, 276], [577, 412], [300, 412]], S.mid);
+  const pres = () => { const p = new Path(); p.move(P(330, 384)); p.addQuadCurve(P(520, 372), P(420, 334)); p.addQuadCurve(P(577, 360), P(620, 410)); p.addLines([P(577, 412), P(330, 412)]); p.closeSubpath(); dc.addPath(p); dc.setFillColor(new Color(S.near)); dc.fillPath(); };
+  const sapins = (xs, base, h, c) => xs.forEach(x => poly([[x, base - h], [x + h * .28, base], [x - h * .28, base]], c));
+  if (k === "sport") { pres(); poly([[360, 412], [402, 330], [430, 340], [470, 276], [520, 344], [560, 320], [577, 340], [577, 412]], S.rock, .85); }
+  else if (k === "alimentation") { pres(); sapins([352, 374, 396, 540, 562], 372, 44, S.rock); }
+  else if (k === "maison") { pres(); sapins([326, 350, 372, 500, 548, 572], 372, 60, S.rock); poly([[440, 350], [440, 312], [470, 286], [500, 312], [500, 350]], "#2A2046"); }
+  else if (k === "etude" || k === "live") pres();
+  else poly([[0, 344], [577, 344], [577, 412], [0, 412]], S.near, .78);
+  // fondu : la carte claire à gauche (ou en bas), le paysage à droite
+  const fond = FOND_CARTE[k] || "#FFFFFF", N = 160;
+  for (let i = 0; i < N; i++) {
+    const t = (i + .5) / N, a = fondu === "bas" ? Math.max(0, Math.min(1, (t - .38) / .4)) * .96 : Math.max(0, Math.min(1, 1 - (t - .46) / .32)) * .96;
+    dc.setFillColor(new Color(fond, a));
+    const a0 = Math.round((fondu === "bas" ? H : W) * i / N), a1 = Math.round((fondu === "bas" ? H : W) * (i + 1) / N);   // bandes jointives, sans chevauchement
+    if (fondu === "bas") dc.fillRect(new Rect(0, a0, W, a1 - a0)); else dc.fillRect(new Rect(a0, 0, a1 - a0, H));
+  }
+  return dc.getImage();
+}
 function symbole(nom, taille) {
   const sf = SFSymbol.named(nom) || SFSymbol.named("calendar");
   sf.applyFont(Font.semiboldSystemFont(taille));
@@ -311,14 +358,15 @@ async function construire() {
   const liste = etapes(jours), e = liste[0];
   await programmerRappels(liste);
 
-  const NOIR = new Color("#1c1c1e"), GRIS = new Color("#8e8e93");
+  const NOIR = new Color("#1c1c1e"), GRIS = new Color("#5c5c61"), ROUGE = new Color("#e9473d");
   const w = new ListWidget();
   w.backgroundColor = Color.white();
   // pas d'adresse ici : toucher le widget relance ce script, qui ouvre ton app en plein écran (voir tout en bas)
   const petit = config.widgetFamily === "small";
-  w.setPadding(petit ? 14 : 16, petit ? 14 : 16, petit ? 14 : 16, petit ? 14 : 16);
+  w.setPadding(petit ? 12 : 14, petit ? 14 : 16, petit ? 10 : 12, petit ? 12 : 14);
 
   if (!e) {
+    w.backgroundImage = paysage("perso", petit ? 340 : 720, 340, petit ? "bas" : "gauche");
     const t = w.addText("Rien de prévu 🎉"); t.font = Font.semiboldSystemFont(18); t.textColor = NOIR;
     w.refreshAfterDate = new Date(Date.now() + 30 * 6e4);
     return w;
@@ -327,42 +375,43 @@ async function construire() {
   // comme dans l'app : orange-jaune à 1 h ou moins, rouge à 30 min ou moins (pendant un événement : temps avant la fin)
   const reste = enCours ? e.end - now : ms;
   const urg = !enCours && ms <= 0 ? "late" : reste <= 18e5 ? "now" : reste <= 36e5 ? "soon" : "ok";
-  const type = typeActivite(e), couleurType = new Color(type.c[0]);
+  const type = typeActivite(e), cle = Object.keys(TYPES).find(k => TYPES[k] === type) || "perso", scene = SCENE_DE[cle] || "perso";
   const p = enCours || ms <= 0 ? 1 : Math.max(0.03, 1 - ms / (24 * 36e5));   // se remplit sur les 24 h qui précèdent
-  const etat = enCours ? "en cours" : ms > 0 ? "restant" : "de retard";
+  const etat = enCours ? "avant la fin" : ms > 0 ? "restant" : "de retard";
+  const sombre = scene === "etude" || scene === "live" || scene === "maison";
+  w.backgroundImage = paysage(scene, petit ? 340 : 720, 340, petit ? "bas" : "gauche");
 
-  // le cercle + le compte à rebours (en direct)
-  const compteur = (parent, S, taille) => {
-    const z = parent.addStack(); z.centerAlignContent();
-    const col = z.addStack(); col.layoutVertically();
-    const d = col.addDate(enCours ? e.end : e.at); d.applyTimerStyle();
-    d.font = Font.semiboldSystemFont(taille); d.textColor = NOIR; d.lineLimit = 1; d.minimumScaleFactor = 0.7;
-    const t = col.addText(enCours ? "avant la fin" : etat); t.font = Font.regularSystemFont(petit ? 11 : 13); t.textColor = GRIS;
+  // le cercle sur le paysage, le compte à rebours dedans (en direct)
+  const anneau = (parent, D, taille) => {
+    const r = parent.addStack(); r.size = new Size(D, D); r.backgroundImage = cercle(p, urg, 300, new Color("#ffffff", 0.35));
+    r.layoutVertically(); r.centerAlignContent();
+    const l1 = r.addStack(); l1.addSpacer();
+    const d = l1.addDate(enCours ? e.end : e.at); d.applyTimerStyle(); d.centerAlignText();
+    d.font = Font.heavySystemFont(taille); d.textColor = sombre ? Color.white() : NOIR; d.lineLimit = 1; d.minimumScaleFactor = 0.5;
+    l1.addSpacer();
+    return r;
   };
 
   if (petit) {
-    const haut = w.addStack(); haut.topAlignContent();
-    const im = haut.addImage(carre(e, type, p, urg)); im.imageSize = new Size(62, 62); im.cornerRadius = 12;
-    haut.addSpacer();
-    const s = haut.addImage(symbole(type.sf, 16)); s.tintColor = couleurType; s.imageSize = new Size(18, 18);
+    const haut = w.addStack(); haut.addSpacer(); anneau(haut, 76, 15);
     w.addSpacer();
-    const t = w.addText(e.title); t.font = Font.semiboldSystemFont(15); t.textColor = NOIR; t.lineLimit = 1; t.minimumScaleFactor = 0.75;
-    w.addSpacer(4);
-    compteur(w, 0, 17);
+    const t = w.addText(e.title); t.font = Font.boldSystemFont(15); t.textColor = NOIR; t.lineLimit = 2; t.minimumScaleFactor = 0.75;
+    const q = w.addText(quand(e)); q.font = Font.mediumSystemFont(11); q.textColor = GRIS; q.lineLimit = 1;
   } else {
     const ligne = w.addStack(); ligne.centerAlignContent();
-    const im = ligne.addImage(carre(e, type, p, urg)); im.imageSize = new Size(126, 126); im.cornerRadius = 16;
-    ligne.addSpacer(16);
     const col = ligne.addStack(); col.layoutVertically();
-    const haut = col.addStack(); haut.centerAlignContent();
-    const l = haut.addText(type.nom); l.font = Font.semiboldSystemFont(13); l.textColor = couleurType; l.lineLimit = 1;
-    haut.addSpacer();
-    const s = haut.addImage(symbole(type.sf, 18)); s.tintColor = couleurType; s.imageSize = new Size(22, 22);
-    col.addSpacer(2);
-    const t = col.addText(e.title); t.font = Font.semiboldSystemFont(19); t.textColor = NOIR; t.lineLimit = 2; t.minimumScaleFactor = 0.7;
-    const q = col.addText(quand(e)); q.font = Font.regularSystemFont(15); q.textColor = GRIS; q.lineLimit = 1;
-    col.addSpacer();
-    compteur(col, 0, 24);
+    const l = col.addText("PROCHAINE ACTION"); l.font = Font.boldSystemFont(11); l.textColor = GRIS;
+    col.addSpacer(3);
+    const t = col.addText(e.title); t.font = Font.heavySystemFont(19); t.textColor = NOIR; t.lineLimit = 2; t.minimumScaleFactor = 0.7;
+    col.addSpacer(3);
+    const q = col.addText(quand(e)); q.font = Font.mediumSystemFont(13); q.textColor = NOIR; q.lineLimit = 1;
+    const rs = col.addStack(); rs.centerAlignContent();
+    const d = rs.addDate(enCours ? e.end : e.at); d.applyTimerStyle(); d.font = Font.boldSystemFont(14); d.textColor = ROUGE; d.lineLimit = 1;
+    const et = rs.addText(" " + etat); et.font = Font.boldSystemFont(14); et.textColor = ROUGE;
+    col.addSpacer(4);
+    const m = col.addText(URG[urg].msg); m.font = Font.semiboldSystemFont(11); m.textColor = GRIS; m.lineLimit = 1; m.minimumScaleFactor = 0.8;
+    ligne.addSpacer();
+    anneau(ligne, 112, 20);
   }
   // ↻ : touche-le pour actualiser (relance le script avec ?maj=1), et l'heure de la dernière mise à jour
   w.addSpacer(petit ? 2 : 4);
