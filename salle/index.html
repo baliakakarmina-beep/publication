@@ -2801,7 +2801,9 @@ function viewToday() {
   o += `<div class="a" style="left:${HX}px;top:${HY}px;width:${HW}px;height:${HH}px;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,${cat.bg},#FDF6F5);box-shadow:var(--sh)">`;
   o += `<img class="im" src="img/hero2.jpg" alt="" style="left:362px;top:0;width:196px;height:412px;object-fit:cover;filter:${cat.f};-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 60px);mask-image:linear-gradient(90deg,transparent 0,#000 60px)">`;
   o += CV.tx(19, 60, 'PROCHAINE ACTION :', 21, { fw: 600, c: '#5C5C61', ls: .02, w: 400 });
-  o += `<div class="tx" style="left:19px;top:88px;width:540px;white-space:normal;font-size:46px;line-height:52px;font-weight:800;letter-spacing:-.02em">${e ? esc(e.title) : 'Rien de prévu 😎'}</div>`;
+  { const tt = e ? e.title : 'Rien de prévu 😎', n = tt.length, fs = n <= 12 ? 46 : n <= 22 ? 40 : n <= 34 ? 34 : 28, lh = Math.round(fs * 1.13);
+    // largeur limitée pour s'arrêter avant le cercle (qui commence à 404 px dans la carte), 2 lignes max
+    o += `<div class="tx" style="left:19px;top:88px;width:372px;white-space:normal;font-size:${fs}px;line-height:${lh}px;max-height:${lh * 2}px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-weight:800;letter-spacing:-.02em">${esc(tt)}</div>`; }
   if (e) {
     const dd = relDay(parseYmd(e.date)), pre = dd === 'Aujourd\u2019hui' || dd === "Aujourd'hui" ? '' : dd.toLowerCase() + ' · ';
     o += CV.ic(20, 228, 26, 'clock', '#1C1C1E');
@@ -2843,9 +2845,9 @@ function viewToday() {
     o += CV.chev(1260, 346, '#6E6E73');
     o += CV.btn(1075, 395, 217, 57, 'data-action="serie"', CHK(22) + '<span>Série faite</span>', 'font-size:22px;font-weight:600;border-radius:14px;gap:12px');
   } else o += CV.tx(1075, 340, 'Tout est fait 🔥', 26, { fw: 700, w: 300 });
-  o += CV.ring(1330, 258, 162, 0, '', 12, 'restRing');
-  o += CV.tx(1411, 332, x ? mmss(x.rest) : '—', 42, { al: 'c', w: 160, fw: 700, id: 'restTxt' });
-  o += CV.tx(1411, 366, 'repos', 19, { al: 'c', w: 160, c: '#6E6E73' });
+  if (!c.rest) { o += CV.ring(1330, 258, 162, 0, '', 12, 'restRing');
+    o += CV.tx(1411, 332, x ? mmss(x.rest) : '—', 42, { al: 'c', w: 160, fw: 700, id: 'restTxt' });
+    o += CV.tx(1411, 366, 'repos', 19, { al: 'c', w: 160, c: '#6E6E73' }); }
   o += CV.bar(875, 490, 560, 13, c.nDone / tot * 100);
   o += CV.tx(1472, 497, `${c.nDone}/${tot}`, 24, { al: 'c', w: 70, fw: 700 });
   c.list.filter(y => !c.isDone(y) && y !== x).slice(0, 3).forEach((y, n) => { const cy = [546, 596, 646][n];
@@ -3697,7 +3699,9 @@ function viewToday() {
   o += CV.tx(248, 155, 'Aujourd’hui', 50, { fw: 800, w: 520, ls: -.02 });
   o += `<div class="a heroBox" style="left:248px;top:200px;width:577px;height:412px;background:linear-gradient(180deg,${cat.bg},#FDF6F5)">${heroScene(ck)}<div class="heroFade" style="background:linear-gradient(90deg,${cat.bg} 30%,transparent 80%)"></div>`;
   o += CV.tx(19, 60, 'PROCHAINE ACTION :', 21, { fw: 600, c: '#5C5C61', ls: .02, w: 400 });
-  o += `<div class="tx" style="left:19px;top:88px;width:540px;white-space:normal;font-size:46px;line-height:52px;font-weight:800;letter-spacing:-.02em">${e ? esc(e.title) : 'Rien de prévu 😎'}</div>`;
+  { const tt = e ? e.title : 'Rien de prévu 😎', n = tt.length, fs = n <= 12 ? 46 : n <= 22 ? 40 : n <= 34 ? 34 : 28, lh = Math.round(fs * 1.13);
+    // largeur limitée pour s'arrêter avant le cercle (qui commence à 404 px dans la carte), 2 lignes max
+    o += `<div class="tx" style="left:19px;top:88px;width:372px;white-space:normal;font-size:${fs}px;line-height:${lh}px;max-height:${lh * 2}px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-weight:800;letter-spacing:-.02em">${esc(tt)}</div>`; }
   if (e) { const dd = relDay(parseYmd(e.date)), pre = dd === 'Aujourd’hui' || dd === "Aujourd'hui" ? '' : dd.toLowerCase() + ' · ';
     o += CV.ic(20, 228, 26, 'clock', '#1C1C1E') + CV.tx(62, 228, pre + evRange(e), 22, { fw: 500, w: 400 });
     o += CV.ic(22, 269, 26, 'hourglass', '#E9473D') + CV.tx(62, 270, `${esc(hrs(st.count))} restant`, 22, { fw: 500, c: '#E9473D', w: 300, id: 'heroLeft' }); }
@@ -3723,7 +3727,10 @@ function viewToday() {
   o += CV.tx(921, 162, c.rest ? 'Jour de repos 😴' : `Séance du jour : ${esc(sx.name)}, ${c.when}`, 26, { fw: 600, w: 600 });
   o += x && exoSrc(x.name) ? exoPic(x.name, 873, 220, 180, 250, 18) : CV.box(873, 220, 180, 250, 'border-radius:18px;background:#F4F4F7;overflow:hidden', `<svg class="a" data-fig="${x ? motionFor(x.name) : 'squat'}" style="left:0;top:0" width="180" height="250" viewBox="25 5 190 180"></svg>`);
   if (c.rest) {
-    o += CV.tx(1075, 247, 'Prochaine séance', 22, { fw: 500, c: '#6E6E73', w: 230 }) + CV.tx(1075, 284, esc(sx.name), 34, { fw: 700, w: 230 }) + CV.tx(1075, 340, esc(c.when), 26, { fw: 600, c: '#E8483D', w: 230 }) + CV.tx(1075, 392, 'Récupère bien 💤', 22, { fw: 500, c: '#3A3A3C', w: 230 });
+    // jour de repos : pas de cercle « repos », le texte prend toute la largeur (2 lignes max pour le nom)
+    o += CV.tx(1075, 247, 'Prochaine séance', 22, { fw: 500, c: '#6E6E73', w: 410 });
+    o += `<div class="tx" style="left:1075px;top:266px;width:410px;white-space:normal;font-size:30px;line-height:36px;max-height:72px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-weight:700">${esc(sx.name)}</div>`;
+    o += CV.tx(1075, 372, esc(c.when), 26, { fw: 600, c: '#E8483D', w: 410 }) + CV.tx(1075, 418, 'Récupère bien 💤', 22, { fw: 500, c: '#3A3A3C', w: 410 });
   } else if (x) {
     o += CV.tx(1075, 247, esc(x.name), 34, { fw: 700, w: 230, clip: true });
     o += CV.tx(1075, 284, `${x.sets}x${esc(x.reps)}, repos ${x.rest}s`, 22, { fw: 400, c: '#3A3A3C', w: 240 });
@@ -3732,9 +3739,9 @@ function viewToday() {
     o += CV.chev(1260, 346, '#6E6E73');
     o += CV.btn(1075, 395, 217, 57, 'data-action="serie"', CHK(22) + '<span>Série faite</span>', 'font-size:22px;font-weight:600;border-radius:14px;gap:12px');
   } else o += CV.tx(1075, 340, 'Tout est fait 🔥', 26, { fw: 700, w: 300 });
-  o += CV.ring(1330, 258, 162, 0, '', 12, 'restRing');
-  o += CV.tx(1411, 332, x ? mmss(x.rest) : '—', 42, { al: 'c', w: 160, fw: 700, id: 'restTxt' });
-  o += CV.tx(1411, 366, 'repos', 19, { al: 'c', w: 160, c: '#6E6E73' });
+  if (!c.rest) { o += CV.ring(1330, 258, 162, 0, '', 12, 'restRing');
+    o += CV.tx(1411, 332, x ? mmss(x.rest) : '—', 42, { al: 'c', w: 160, fw: 700, id: 'restTxt' });
+    o += CV.tx(1411, 366, 'repos', 19, { al: 'c', w: 160, c: '#6E6E73' }); }
   o += CV.bar(875, 490, 560, 13, c.nDone / tot * 100) + CV.tx(1472, 497, `${c.nDone}/${tot}`, 24, { al: 'c', w: 70, fw: 700 });
   c.list.filter(y => !c.isDone(y) && y !== x).slice(0, 3).forEach((y, n) => { const cy = [546, 596, 646][n];
     o += figMini(y.name, 874, cy - 22, 44, 44) + CV.tx(931, cy, `<span style="font-weight:500">${esc(y.name)}</span> <span style="color:#6E6E73">— ${y.sets}x${esc(y.reps)}, repos ${y.rest}s</span>`, 21, { w: 550, clip: true });
