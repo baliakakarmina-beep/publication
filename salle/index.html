@@ -174,6 +174,9 @@ body.widget-mode .fab{display:none}
 /* ---------- Téléphone ---------- */
 .tabbar{display:none}
 body.phone{background:#F6F6F8}
+html:has(body.phone),body.phone{overflow-x:clip !important;max-width:100vw;overscroll-behavior-x:none;touch-action:pan-y}
+body.phone #view{overflow-x:clip;max-width:100vw}
+body.phone #aia .bd,body.phone #aia .wk{touch-action:pan-x pan-y}
 body.phone #view{width:auto !important;zoom:1 !important;background:transparent !important;padding:calc(env(safe-area-inset-top) + 14px) 12px 112px;box-sizing:border-box;min-height:100vh}
 body.phone .tabbar{overflow:hidden;display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.97);border-top:1px solid #E6E6EA;padding:6px 2px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;box-sizing:border-box}
 body.phone .tabbar button{flex:1 1 0;width:0;min-width:0;overflow:hidden;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:600;color:#6E6E73;padding:4px 0;cursor:pointer}
@@ -793,7 +796,8 @@ function plannedType(d) {
   if (k < state.settings.startDate) return null;
   return state.settings.schedule[dowMon(d)] || null;
 }
-const weeklyTarget = () => Object.values(state.settings.schedule).filter(Boolean).length || 4;
+function sessionTimeOn(dateKey) { return state.settings.time; }   // l'agenda intelligent le remplace par l'heure réelle de la séance
+let weeklyTarget = () => Object.values(state.settings.schedule).filter(Boolean).length || 4;
 
 /** Marque « manquée » toute séance passée non validée. Renvoie les nouvelles. */
 function detectMissed() {
@@ -1472,7 +1476,7 @@ function svCtx() {
   let cur = list.find(x => String(x.i) === String(sv.cur) && !isDone(x)) || list.find(x => !isDone(x)) || null;
   const nDone = list.filter(isDone).length;
   const isToday = type === tToday, pending = isToday && !state.status[tk];
-  const when = isToday ? state.settings.time : (next && next.type === type ? `${relDay(parseYmd(next.date)).toLowerCase()} ${state.settings.time}` : state.settings.time);
+  const when = isToday ? sessionTimeOn(ymd(new Date())) : (next && next.type === type ? `${relDay(parseYmd(next.date)).toLowerCase()} ${sessionTimeOn(next.date)}` : sessionTimeOn(next ? next.date : ymd(new Date())));
   return { type, prog, key, ck, list, cur, nDone, isToday, pending, when, tk, types, isDone };
 }
 const setsDone = (key, i) => state.sets[key + '|' + i] || 0;
@@ -2627,7 +2631,7 @@ function goHome() {
   if (view !== 'today') setView('today'); else window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
 }
 let swipe0 = null;
-document.addEventListener('touchstart', e => { const t = e.touches[0]; swipe0 = e.touches.length === 1 && !e.target.closest('input, textarea, select, .seg, .tabs, .photos') ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true });
+document.addEventListener('touchstart', e => { const t = e.touches[0]; swipe0 = e.touches.length === 1 && !e.target.closest('input, textarea, select, .seg, .tabs, .photos, #aia') ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true });
 document.addEventListener('touchend', e => {
   if (!swipe0 || document.body.classList.contains('widget-mode')) return;
   const t = e.changedTouches[0], dx = t.clientX - swipe0.x, dy = t.clientY - swipe0.y;
@@ -3549,7 +3553,7 @@ function svCtx() {
   const isDone = x => !!ck[x.i];
   const cur = list.find(x => String(x.i) === String(sv.cur) && !isDone(x)) || list.find(x => !isDone(x)) || null;
   const nDone = list.filter(isDone).length, isToday = type === tToday, pending = isToday && !state.status[tk];
-  const when = isToday ? state.settings.time : (next && next.type === type ? `${relDay(parseYmd(next.date)).toLowerCase()} ${state.settings.time}` : state.settings.time);
+  const when = isToday ? sessionTimeOn(ymd(new Date())) : (next && next.type === type ? `${relDay(parseYmd(next.date)).toLowerCase()} ${sessionTimeOn(next.date)}` : sessionTimeOn(next ? next.date : ymd(new Date())));
   return { type, prog, key, ck, list, cur, nDone, isToday, pending, when, tk, types, isDone, rest: !tToday };
 }
 /* ---------- Routine « À faire » (lessive, chambre, vêtements, vaisselle) ---------- */
@@ -4618,5 +4622,7 @@ exoProbe();
 })();
 
 </script>
+<script src="agenda-ia.js"></script>
+<script src="agenda-ia-ui.js"></script>
 </body>
 </html>
