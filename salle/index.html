@@ -2313,6 +2313,13 @@ function mergeStates(a, b) {
     const m = new Map(); for (const x of [...((o.charges || {})[ex] || []), ...((n.charges || {})[ex] || [])]) m.set(x.d, x);
     out.charges[ex] = [...m.values()].sort((x, y) => x.d < y.d ? -1 : 1);
   }
+  if (o.agenda && n.agenda) {   // agenda intelligent : imprévus et voyages des deux appareils s'additionnent (les suppressions voyagent dans « del »)
+    const A1 = o.agenda, A2 = n.agenda, del = [...new Set([...(A1.del || []), ...(A2.del || [])])], gone = new Set(del);
+    const uni = f => { const m = new Map(); for (const x of [...(A1[f] || []), ...(A2[f] || [])]) m.set(x.id, x); return [...m.values()].filter(x => !gone.has(x.id)); };
+    const un = f => [...new Set([...(A1[f] || []), ...(A2[f] || [])])];
+    out.agenda = { ...A1, ...A2, ics: A2.ics || A1.ics, del, imprevus: uni('imprevus'), voyages: uni('voyages'), refusedCours: un('refusedCours'),
+      okCours: A1.okCours && A2.okCours ? un('okCours') : (A2.okCours || A1.okCours || null) };
+  }
   const mm = new Map(); for (const x of [...(o.measures || []), ...(n.measures || [])]) mm.set(x.date, x);
   out.measures = [...mm.values()].sort((x, y) => x.date < y.date ? -1 : 1);
   return out;
