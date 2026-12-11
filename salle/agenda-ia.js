@@ -239,6 +239,7 @@
     // lessives par jour de base (pour étendre « le lendemain »)
     const machineIdsByBaseDay = new Map();
     for (const o of occ) if (o.cls.role === 'machine') { const d = dayOfAbs(o.s); (machineIdsByBaseDay.get(d) || machineIdsByBaseDay.set(d, []).get(d)).push(o.id); }
+    const NB = inp.notBefore || {}, nb = it => NB[it.id] || 0;   // « pas fait » : pas avant cette minute absolue
     const fixedAll = (inp.fixed || []).map(f => Object.assign({ cat: 'maison', kind: 'imprevu' }, f, { prio: 'fixe', fixed: true, o: null }));
 
     const out = { days: {}, changes: [], dropped: [], warnings: [], settings: S };
@@ -321,9 +322,9 @@
       const pri = todays.filter(o => o.cls.prio === 'prioritaire' && o.cls.role !== 'lever').sort((a, b) => a.s - b.s);
       for (const o of pri) {
         const it = mk(o), cm = chainMin(it);
-        let from = Math.max(it.o.s, dayStart, cm), src = from > it.o.s ? (cm >= dayStart && cm > it.o.s ? 'Après la séance / l’étape précédente (décalée)' : 'Lever décalé') : null;
+        let from = Math.max(it.o.s, dayStart, cm, nb(it)), src = from > it.o.s ? (cm >= dayStart && cm > it.o.s ? 'Après la séance / l’étape précédente (décalée)' : 'Lever décalé') : null;
         let r = findSlot(placed, it, it.dur, from, limMov, tol);
-        if (!r && from > Math.max(dayStart, cm)) { from = Math.max(dayStart, cm); r = findSlot(placed, it, it.dur, from, limMov, tol); }
+        if (!r && from > Math.max(dayStart, cm, nb(it))) { from = Math.max(dayStart, cm, nb(it)); r = findSlot(placed, it, it.dur, from, limMov, tol); }
         if (r) put(it, r.s, r.s + it.dur, why(it, r, from, src));
         else { put(it, it.o.s, it.o.e, 'Plus de place : conflit à régler'); res.warnings.push({ type: 'conflit', text: `Plus de place pour « ${it.title} » : à régler à la main` }); }
       }
@@ -345,7 +346,7 @@
       };
 
       for (const it of [...own('flexible'), ...carried('flexible')]) {
-        const isCar = !!it.deferFrom, from0 = Math.max(dayStart, isCar ? D + todOf(it) : it.o.s), minDur = it.minRatio < 1 ? Math.max(30, Math.ceil(it.dur * it.minRatio / 15) * 15) : it.dur;
+        const isCar = !!it.deferFrom, from0 = Math.max(dayStart, isCar ? D + todOf(it) : it.o.s, nb(it)), minDur = it.minRatio < 1 ? Math.max(30, Math.ceil(it.dur * it.minRatio / 15) * 15) : it.dur;
         let r = findSlot(placed, it, it.dur, from0, limMov, tol);
         if (r && r.s - from0 <= S.shiftMax) { put(it, r.s, r.s + it.dur, why(it, r, from0) || (isCar ? 'Reporté de la veille' : null)); continue; }
         let done = false;
@@ -355,14 +356,14 @@
         }
         if (done) continue;
         const r3 = findSlot(placed, it, it.dur, dayStart, limMov, tol);
-        if (r3 && r3.s < from0) { put(it, r3.s, r3.s + it.dur, 'Avancé : le créneau habituel était pris'); continue; }
+        if (r3 && r3.s < from0 && !nb(it)) { put(it, r3.s, r3.s + it.dur, 'Avancé : le créneau habituel était pris'); continue; }
         defer(it, 'Plus de place aujourd’hui, reporté au lendemain');
       }
 
       const choresLimit = D + toMin(S.choresUntil), machineMin = D + toMin(S.machineAfter);
       let machineTonight = placed.some(c => c.role === 'machine' && !c.cont);
       for (const it of [...own('reportable'), ...carried('reportable')]) {
-        const isCar = !!it.deferFrom, from0 = Math.max(dayStart, isCar ? D + todOf(it) : it.o.s);
+        const isCar = !!it.deferFrom, from0 = Math.max(dayStart, isCar ? D + todOf(it) : it.o.s, nb(it));
         if (it.role === 'etendre' && waiting(it)) { defer(it, 'La lessive n’a pas encore tourné : étendage le lendemain de la machine'); continue; }
         if (it.role === 'machine') {
           if (machineTonight) { defer(it, 'Jamais deux machines le même soir'); continue; }
