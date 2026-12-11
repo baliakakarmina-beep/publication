@@ -10,7 +10,7 @@
   const A = window.AgendaIA;
 
   /* ---------- données ---------- */
-  const AG_DEF = () => ({ on: true, ics: '', icsName: '', ecoleIcs: '', ecoleUrl: '', okCours: null, refusedCours: [], imprevus: [], voyages: [], del: [],
+  const AG_DEF = () => ({ on: true, ics: '', icsName: '', ecoleIcs: '', ecoleUrl: '', okCours: null, refusedCours: [], imprevus: [], voyages: [], del: [], postponed: {},
     settings: { wake: '09:00', bedMax: '00:45', sleepH: 8, trajet: 45, prep: 30, sport: 'salle' } });
   function AG() {
     if (!state.agenda) state.agenda = AG_DEF();
@@ -65,7 +65,7 @@
     return { from: A.dayStr(from), to: A.dayStr(to), start: isFinite(first) ? A.dayStr(first) : null, evs };
   }
   function run(ag, R, ext) {
-    return A.plan({ from: R.from, to: R.to, base: A.expand(R.evs, A.dayNum(R.from), A.dayNum(R.to)), fixed: ext.concat(ownFixed(ag)), voyages: ag.voyages || [], settings: ag.settings });
+    return A.plan({ from: R.from, to: R.to, base: A.expand(R.evs, A.dayNum(R.from), A.dayNum(R.to)), fixed: ext.concat(ownFixed(ag)), voyages: ag.voyages || [], settings: ag.settings, notBefore: ag.postponed || {} });
   }
   /** { plan, pending, R } : le plan affiché, et les nouveaux cours qui attendent ta validation */
   function aiaState() {
@@ -75,7 +75,7 @@
     const ext = extFixed(ag, R.from, R.to);
     if (ag.okCours === null) { ag.okCours = ext.map(x => x.id); save(true); }
     const ok = new Set(ag.okCours), fresh = ext.filter(x => !ok.has(x.id) && x.s >= A.dayNum(ymd(new Date())) * 1440);
-    const sig = JSON.stringify([ymd(new Date()), R.from, ag.ics.length, ag.settings, ag.imprevus, ag.voyages, ext.map(x => x.id + x.s + x.e), ag.okCours, ag.refusedCours, ag.ecoleIcs.length]);
+    const sig = JSON.stringify([ymd(new Date()), R.from, ag.ics.length, ag.settings, ag.postponed, ag.imprevus, ag.voyages, ext.map(x => x.id + x.s + x.e), ag.okCours, ag.refusedCours, ag.ecoleIcs.length]);
     if (cache.sig === sig && cache.val) { cache.t = Date.now(); return cache.val; }
     let val;
     if (!fresh.length) val = { plan: run(ag, R, ext), pending: null, R };
@@ -621,8 +621,28 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
     addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); setZoom(Z + (e.deltaY < 0 ? .05 : -.05)); }, { passive: false });
     addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return; if (e.key === '-' || e.key === '=' || e.key === '+' || e.key === '0') { e.preventDefault(); setZoom(e.key === '-' ? Z - .05 : e.key === '0' ? 1 : Z + .05); } }); }
 
+  /* ---------- boutons des notifications (« Fait » / « Pas fait ») : l'iPhone ouvre l'app avec #act=…&aid=…&ad=… ---------- */
+  function handleAct() {
+    const h = new URLSearchParams(location.hash.slice(1)), act = h.get('act'), id = h.get('aid'), k = h.get('ad');
+    if (!act || !id) return;
+    ['act', 'aid', 'ad'].forEach(x => h.delete(x)); try { history.replaceState(null, '', location.pathname + location.search + (h.toString() ? '#' + h.toString() : '')); } catch (e) { /* rien */ }
+    const f = k && findItem(id, k), ag = AG();
+    if (act === 'fait') {
+      if (f && f.it.role === 'salle') state.status[k] = 'done'; else state.taskDone[id] = 'done';
+      save(); done(); toast('✅ Fait : bien joué !');
+    } else if (act === 'pasfait') {
+      const now = new Date(), abs = A.dayNum(ymd(now)) * 1440 + now.getHours() * 60 + now.getMinutes();
+      ag.postponed = ag.postponed || {}; ag.postponed[id] = Math.ceil((abs + 20) / 5) * 5;
+      for (const [x, v] of Object.entries(ag.postponed)) if (v < abs - 1440) delete ag.postponed[x];
+      cache.sig = ''; save(); done();
+      const g = k && findItem(id, k), titre = (f && f.it.title) || '';
+      toast(`❌ Pas fait : ${titre ? '« ' + splitEmoji(titre).title + ' » ' : ''}replanifié par l’agenda`);
+    }
+  }
+  addEventListener('hashchange', handleAct); addEventListener('pageshow', handleAct);
+
   window.AIA = { open, state: aiaState, entryCard, ui: U };
   AG(); cache.sig = '';
   try { renderApp(); renderWidget(true); } catch (e) { console.warn(e); }
-  seedBase();
+  seedBase(); setTimeout(handleAct, 600);
 })();
