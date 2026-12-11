@@ -154,7 +154,7 @@ async function faitSynchro() {
       ...Object.keys(st.taskDone || {}),
     ];
     const plus = { fait, schedule: st.settings && st.settings.schedule, time: st.settings && st.settings.time,
-      tasks: st.tasks, rappels: st.settings ? st.settings.rappels !== false : true, overrides: st.overrides || {} };
+      tasks: st.tasks, rappels: st.settings ? st.settings.rappels !== false : true, overrides: st.overrides || {}, agenda: st.agenda || null };
     fm.writeString(CACHE_SYNC, JSON.stringify(plus));
     return plus;
   } catch (e) {
@@ -221,6 +221,82 @@ async function programmerRappels(liste) {
       }
     }
   } catch (err) { console.log("Rappels : " + err); }
+}
+
+// ---------- agenda intelligent : même moteur que l'app (agenda-ia.js, téléchargé et gardé sur le téléphone) ----------
+async function moteurAgenda() {
+  const base = LIEN.split("#")[0].replace(/[^/]*$/, "");
+  const CODE = fm.joinPath(fm.documentsDirectory(), "objectif-salle-agenda-ia.js");
+  let code = null;
+  try { const r = new Request(base + "agenda-ia.js?v=" + Date.now()); r.timeoutInterval = 15; code = await r.loadString(); if (code.includes("function plan")) fm.writeString(CODE, code); else code = null; } catch (e) { /* hors ligne */ }
+  if (!code && fm.fileExists(CODE)) code = fm.readString(CODE);
+  if (!code) return null;
+  try { const mod = { exports: {} }; new Function("module", "window", code)(mod); if (mod.exports.plan) return mod.exports; } catch (e) { /* on essaie en module */ }
+  const M = fm.joinPath(fm.documentsDirectory(), "objectif-salle-agenda-ia-module.js"); fm.writeString(M, code);
+  return importModule(M);
+}
+async function routineChiffree() {
+  const CR = fm.joinPath(fm.documentsDirectory(), "objectif-salle-routine.ics");
+  try {
+    const k = (LIEN.match(/[#&]k=([^&]+)/) || [])[1], base = LIEN.split("#")[0].replace(/[^/]*$/, "");
+    const p = await new Request(base + "routine-marc.enc.json?v=" + Date.now()).loadJSON();
+    const ics = JSON.parse(utf8(dechiffrerGCM(b64(decodeURIComponent(k)), b64(p.iv), b64(p.donnees)))).ics;
+    if (ics) fm.writeString(CR, ics);
+    return ics;
+  } catch (e) { return fm.fileExists(CR) ? fm.readString(CR) : null; }
+}
+/** { A, plan, liste } : le planning réorganisé + les étapes à venir au format du widget */
+async function listeAgenda(jours) {
+  try {
+    const ag = REGLAGES.agenda; if (!ag || ag.on === false) return null;
+    const A = await moteurAgenda(); if (!A) return null;
+    const ics = ag.ics || await routineChiffree(); if (!ics) return null;
+    const now = new Date(), today = A.dayNum(ymd(now)), mon = today - A.dowOf(today);
+    const fixed = [];
+    for (const [jour, liste] of Object.entries(jours)) for (const e of liste) {
+      if (e.journee || e.agenda === "Live" || e.agenda === "Sport") continue;
+      const s = A.absOf(jour, e.debut), cours = e.agenda === "École";
+      fixed.push({ id: `g@${jour}@${e.debut}@${String(e.titre).slice(0, 40)}`, title: (ICONES[e.agenda] || "📅") + " " + titreCourt(e.titre), cat: cours ? "boulot" : "maison", kind: cours ? "cours" : "externe", s, e: s + Math.max(5, e.fin_min - e.debut_min) });
+    }
+    for (const x of ag.imprevus || []) {
+      const s = A.absOf(x.day, x.start); let e = A.absOf(x.endDay || x.day, x.end || x.start); if (e <= s) e += 1440;
+      fixed.push({ id: "imp:" + x.id, title: /^\p{Extended_Pictographic}/u.test(x.title) ? x.title : "📌 " + x.title, cat: x.cat || "maison", kind: "imprevu", s, e });
+    }
+    const plan = A.plan({ from: A.dayStr(mon - 7), to: A.dayStr(today + 3), base: A.expand(A.parseICS(ics), mon - 7, today + 3), fixed, voyages: ag.voyages || [], settings: ag.settings, notBefore: ag.postponed || {} });
+    const fait = new Set(REGLAGES.fait || []), nowAbs = today * 1440 + now.getHours() * 60 + now.getMinutes(), liste = [];
+    const enDate = abs => { const dj = A.dayOfAbs(abs), [a, m, j] = A.dayStr(dj).split("-").map(Number); return new Date(a, m - 1, j, 0, abs - dj * 1440); };
+    for (const [jour, r] of Object.entries(plan.days)) for (const it of r.items) {
+      if (it.cont || it.kind === "trajet" || it.e <= nowAbs || fait.has(it.id) || (it.role === "salle" && fait.has("s@" + jour))) continue;
+      const ic = (it.title.match(/^\p{Extended_Pictographic}\uFE0F?/u) || ["📌"])[0], titre = it.title.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "");
+      liste.push({ kind: it.role === "salle" ? "session" : "task", key: it.id, jour, it, date: jour, at: enDate(it.s), end: enDate(it.e), title: titre, icon: ic });
+    }
+    liste.sort((a, b) => a.at - b.at);
+    return { A, plan, liste };
+  } catch (err) { console.log("Agenda intelligent : " + err); return null; }
+}
+/** une notification par étape, avec « Fait » / « Pas fait » (les boutons ouvrent l'app, qui enregistre la réponse) */
+async function rappelsAgenda(pl) {
+  try {
+    const avant = await Notification.allPending();
+    const miens = avant.filter(n => n.threadIdentifier === "objectif-salle").map(n => n.identifier);
+    if (miens.length) Notification.removePending(miens);
+    if (REGLAGES.rappels === false) return;
+    const lien = LIEN.includes("#") ? LIEN : LIEN + "#", now = Date.now(), A = pl.A;
+    for (const e of pl.liste.filter(x => x.at.getTime() > now && x.at.getTime() < now + 36 * 36e5 && !["cours", "externe", "trajet"].includes(x.it.kind)).slice(0, 40)) {
+      const n = new Notification();
+      n.identifier = `salle-ia-${e.key}`; n.threadIdentifier = "objectif-salle";
+      n.title = `${e.icon} ${e.title}`;
+      n.body = `${A.hm(e.it.s)} – ${A.hm(e.it.e)}${e.it.why ? " · " + e.it.why : ""}`;
+      n.openURL = LIEN; n.sound = "default";
+      if (!e.it.fixed || e.it.role === "salle") {
+        const q = `&aid=${encodeURIComponent(e.key)}&ad=${e.jour}`;
+        n.addAction("✅ Fait", lien + "&act=fait" + q, false);
+        n.addAction("❌ Pas fait", lien + "&act=pasfait" + q, true);
+      }
+      n.setTriggerDate(e.at);
+      await n.schedule();
+    }
+  } catch (err) { console.log("Rappels agenda : " + err); }
 }
 
 // ---------- le type d'activité : il donne la couleur du carré ----------
@@ -354,9 +430,11 @@ async function construire() {
     if (sync.time) REGLAGES.time = sync.time;
     if (sync.tasks) REGLAGES.tasks = sync.tasks;
     REGLAGES.overrides = sync.overrides; REGLAGES.rappels = sync.rappels;
+    if (sync.agenda) REGLAGES.agenda = sync.agenda;
   }
-  const liste = etapes(jours), e = liste[0];
-  await programmerRappels(liste);
+  const planne = await listeAgenda(jours);          // le nouvel agenda intelligent (null si indisponible : on garde l'ancienne logique)
+  const liste = planne ? planne.liste : etapes(jours), e = liste[0];
+  if (planne) await rappelsAgenda(planne); else await programmerRappels(liste);
 
   const NOIR = new Color("#1c1c1e"), GRIS = new Color("#5c5c61"), ROUGE = new Color("#e9473d");
   const w = new ListWidget();
