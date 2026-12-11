@@ -10,7 +10,7 @@
   const A = window.AgendaIA;
 
   /* ---------- données ---------- */
-  const AG_DEF = () => ({ on: true, ics: '', icsName: '', ecoleIcs: '', ecoleUrl: '', okCours: null, refusedCours: [], imprevus: [], voyages: [],
+  const AG_DEF = () => ({ on: true, ics: '', icsName: '', ecoleIcs: '', ecoleUrl: '', okCours: null, refusedCours: [], imprevus: [], voyages: [], del: [],
     settings: { wake: '09:00', bedMax: '00:45', sleepH: 8, trajet: 45, prep: 30, sport: 'salle' } });
   function AG() {
     if (!state.agenda) state.agenda = AG_DEF();
@@ -566,8 +566,8 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
       if (v === 'ignore') { const c = U.confirm; U.confirm = null; const ag = AG(); ag.refusedCours = (ag.refusedCours || []).concat(c.accept || []); save(); return done(); }
       U.confirm = null; return render();
     }
-    if ((el = q('[data-aia-delimp]'))) { const id = el.dataset.aiaDelimp; U.pop = null; return void applyChange(ag => { ag.imprevus = ag.imprevus.filter(x => x.id !== id); }, 'La suppression de cet imprévu'); }
-    if ((el = q('[data-aia-delvoy]'))) { const id = el.dataset.aiaDelvoy; return void applyChange(ag => { ag.voyages = ag.voyages.filter(x => x.id !== id); }, 'La suppression de ce voyage'); }
+    if ((el = q('[data-aia-delimp]'))) { const id = el.dataset.aiaDelimp; U.pop = null; return void applyChange(ag => { ag.imprevus = ag.imprevus.filter(x => x.id !== id); (ag.del = ag.del || []).push(id); }, 'La suppression de cet imprévu'); }
+    if ((el = q('[data-aia-delvoy]'))) { const id = el.dataset.aiaDelvoy; return void applyChange(ag => { ag.voyages = ag.voyages.filter(x => x.id !== id); (ag.del = ag.del || []).push(id); }, 'La suppression de ce voyage'); }
     if ((el = q('[data-aia-done]'))) {
       const id = el.dataset.aiaDone, k = el.dataset.k, f = findItem(id, k); U.pop = null;
       if (f && f.it.role === 'salle') { if (state.status[k] === 'done') delete state.status[k]; else if (k > todayKey()) toast('Ça se valide le jour J 😉'); else state.status[k] = 'done'; }
