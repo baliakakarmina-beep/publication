@@ -10,7 +10,7 @@
   box-shadow:inset 0 2px 5px color-mix(in srgb,var(--ka) 14%,transparent) !important}
 .kseg.kfull{display:grid;width:100%}
 .kseg>button{position:relative;z-index:1;border:0 !important;background:none !important;box-shadow:none !important;color:var(--km) !important;
-  font-family:inherit;font-size:17px;font-weight:800;line-height:1.2;padding:12px 30px !important;border-radius:12px !important;transition:color .25s;cursor:pointer;white-space:nowrap}
+  font-family:inherit;font-size:17px;font-weight:800;line-height:1.2;padding:11px 64px !important;border-radius:12px !important;transition:color .25s;cursor:pointer;white-space:nowrap}
 .kseg>button.on,.kseg>button.aon,.kseg>button.actif{color:#fff !important}
 .kseg>.kcur{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:0;border-radius:12px;pointer-events:none;
   background:linear-gradient(180deg,color-mix(in srgb,var(--ka) 88%,#fff),var(--ka) 55%,color-mix(in srgb,var(--ka) 82%,#000));
