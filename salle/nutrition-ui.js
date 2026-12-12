@@ -166,6 +166,14 @@ body.dark .nu .nchip.on{color:#7ED36A}
 #nuR .nic2 .nico{width:26px;height:26px}
 
 #nuR.open{display:block;position:fixed;inset:0;z-index:9050;background:var(--nu-bg)}
+@keyframes nupop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@media(min-width:901px){
+#nuR.open{display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,8,12,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#nuR.open .nrv{width:100%;max-width:700px;height:min(88vh,880px);margin:0;background:var(--nu-bg);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.45);border:1px solid var(--nu-line);overflow:hidden;animation:nupop .28s cubic-bezier(.3,1.2,.5,1)}
+#nuR .nrvh{padding-top:14px}
+#nuR .nphw{max-width:400px}
+#nuR .nsheet{border-radius:28px;align-items:center}#nuR .nbox{border-radius:22px;max-width:420px}
+}
 #nuR .nrv{max-width:760px;margin:0 auto;height:100%;display:flex;flex-direction:column;position:relative}
 #nuR .nrvh{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px}
 #nuR .nttl{flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}
@@ -312,6 +320,7 @@ body.dark .nu .nchip.on{color:#7ED36A}
   function closeRecipe() { wakeOff(); RV.id = null; RV.cook = null; RV.pick = false; if (rvRoot) { rvRoot.className = 'nu'; rvRoot.innerHTML = ''; } document.body.style.overflow = ''; }
   function recipeModal(id) { const rr = recipes().find(x => x.id === id); RV.id = id; RV.base = (rr && rr.base) || 1; RV.n = RV.base; RV.tab = 'ing'; RV.cook = null; RV.pick = false; document.body.style.overflow = 'hidden'; rvRender(); }
   function rvClick(e) {
+    if (e.target === rvRoot && innerWidth > 900) return closeRecipe();   // clic sur le fond : on ferme
     const el = e.target.closest('[data-rv]'); if (!el) return; const a = el.dataset.rv, r = recipes().find(x => x.id === RV.id); if (!r) return;
     if (a === 'phreset') { try { localStorage.removeItem('nu-img-' + r.id); } catch (x) { /* rien */ } return rvRender(); }
     if (a === 'pickbg') { if (e.target === el) { RV.pick = false; rvRender(); } return; }
