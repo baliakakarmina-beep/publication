@@ -314,6 +314,50 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
 .shtop::before,.shtop::after,.shside::before{content:'';position:absolute;top:0;bottom:0;width:4000px;background:inherit;box-shadow:inherit;pointer-events:none}
 .shtop::before,.shside::before{right:100%}
 .shtop::after{left:100%}
+/* iPhone : calendrier Jour / Semaine / Mois */
+.aia-ph{margin:0 0 4px}
+.aia-ph .seg{display:flex;width:100%;margin:0 0 12px;background:var(--aia-card);border-radius:14px}
+.aia-ph .seg button{flex:1;padding:10px 0;font-size:14px}
+.aia-ph .nv{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.aia-ph .nv .tt{flex:1;text-align:center;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.aia-ph .nv .b{width:44px;padding:8px 0;font-size:20px;border-radius:14px}
+.aia-ph .ac2{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+.aia-ph .ac2 .b{padding:9px 13px;font-size:14px;border-radius:12px}
+.aia-ph .st{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+.aia-ph .st button{border:0;background:var(--aia-card);border-radius:14px;padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--aia-mut);font-weight:700;min-width:0}
+.aia-ph .st button b{font-size:16px;color:var(--aia-ink)}
+.aia-ph .st button.on{background:var(--aia-acc);color:#fff}.aia-ph .st button.on b{color:#fff}
+.aia-ph .st button.td:not(.on) b{color:var(--aia-acc)}
+.aia-ph .dots{display:flex;gap:2px;height:6px;align-items:center;justify-content:center}
+.aia-ph .dots i{width:5px;height:5px;border-radius:50%;background:var(--c)}
+.aia-ph .st .on .dots i{background:#fff}
+.aia-ph .sm{color:var(--aia-mut);font-size:13px;margin:0 2px 12px}
+.aia-ph .it{display:grid;grid-template-columns:44px minmax(0,1fr) 38px;gap:8px;align-items:stretch;margin-bottom:8px}
+.aia-ph .it .tm{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:var(--aia-mut);padding-top:11px;font-weight:600}
+.aia-ph .it .tm b{color:var(--aia-ink);font-size:14px;font-weight:800}
+.aia-ph .it .bx{position:relative;left:auto;top:auto;width:100%;height:auto;text-align:left;border:0;border-left:5px solid var(--c);border-radius:14px;background:color-mix(in srgb,var(--c) 16%,var(--aia-card));padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;color:var(--aia-ink)}
+.aia-ph .it .bx .t{font-weight:800;font-size:15.5px;line-height:1.25}
+.aia-ph .it .bx .w{font-size:12.5px;color:var(--aia-mut);line-height:1.3}
+.aia-ph .it.fx .bx{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 22%,var(--aia-card)) 0 8px,color-mix(in srgb,var(--c) 12%,var(--aia-card)) 8px 16px)}
+.aia-ph .it.mv .bx{box-shadow:inset 0 0 0 2px #FFB020}
+.aia-ph .it.cur .bx{box-shadow:0 0 0 2px var(--c),0 10px 22px -12px var(--c)}
+.aia-ph .it.past .bx{opacity:.62}
+.aia-ph .it.dn .bx{opacity:.4}.aia-ph .it.dn .bx .t{text-decoration:line-through}
+.aia-ph .ck{border:2px solid var(--aia-line);border-radius:50%;width:34px;height:34px;align-self:center;background:none;font-size:17px;font-weight:800;color:transparent;padding:0}
+.aia-ph .it.dn .ck{background:#2FB45A;border-color:#2FB45A;color:#fff}
+.aia-ph .nw{display:flex;align-items:center;gap:8px;margin:2px 0 10px;color:#E5484D;font-weight:800;font-size:12px}
+.aia-ph .nw::after{content:'';flex:1;border-top:2px solid #E5484D}
+.aia-ph .wd{display:flex;flex-wrap:wrap;gap:5px;width:100%;text-align:left;border:0;background:var(--aia-card);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.aia-ph .wd.td{box-shadow:inset 0 0 0 2px var(--aia-acc)}
+.aia-ph .wd .h{display:flex;justify-content:space-between;width:100%;font-size:15px}
+.aia-ph .wd .ch{font-size:12px;padding:2px 8px;border-radius:8px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 18%,var(--aia-card));max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aia-ph .mo2{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.aia-ph .mo2 .dw{text-align:center;font-weight:700;color:var(--aia-mut);font-size:12px;padding:4px 0}
+.aia-ph .mo2 .dc{border:0;background:var(--aia-card);border-radius:12px;aspect-ratio:1/1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0}
+.aia-ph .mo2 .dc.out{opacity:.35}
+.aia-ph .mo2 .dc .n{font-weight:800;font-size:15px}
+.aia-ph .mo2 .dc.today{background:var(--aia-acc);color:#fff}.aia-ph .mo2 .dc.today .dots i{background:#fff}
+.aia-ph .alert{margin-bottom:10px}
 `;
   try { const sh = new CSSStyleSheet(); sh.replaceSync(css); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sh]; }
   catch (e) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
@@ -601,7 +645,80 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
     return `<div class="aia-card"><b>🧠 Agenda intelligent</b><span>${txt}</span><button data-aia-launch>${S ? 'Ouvrir' : 'Configurer'}</button></div>`;
   }
   const switchBar = () => `<div class="a aia-sw" style="left:735px;top:6px"><div class="seg">${[['tasks', 'Tâches']].concat(MODES).map(([m, l]) => `<button data-aia-mode="${m}" class="${U.mode === m ? 'aon' : ''}">${l}</button>`).join('')}</div></div>`;
+  /* ---------- iPhone : l'onglet Calendrier devient l'agenda (Jour / Semaine / Mois / Tâches) ---------- */
+  const phoneOn = () => innerWidth <= 900 && aiaOn() && !!aiaState();
+  const PMODES = [['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['tasks', 'Tâches']];
+  let pm = lsGet('aia-pm'); if (!PMODES.some(x => x[0] === pm)) pm = 'day';
+  let needNow = true;
+  const catC = it => (CAT[it.cat] ? it.cat : 'none');
+  const absNow = () => { const n = new Date(); return A.dayNum(todayKey()) * 1440 + n.getHours() * 60 + n.getMinutes(); };
+  function phDay(S) {
+    const k = U.day, r = S.plan.days[k], nk = todayKey(), isT = k === nk, mon = mondayKey(k), now = absNow();
+    let o = `<div class="nv"><button class="b" data-pnav="-1" aria-label="Jour précédent">‹</button><div class="tt">${dLabel(k)}</div><button class="b" data-pnav="1" aria-label="Jour suivant">›</button></div>`;
+    o += '<div class="st">' + Array.from({ length: 7 }, (_, i) => {
+      const d = addK(mon, i), rr = S.plan.days[d], cats = rr ? [...new Set(chipsOf(rr).map(catC))].slice(0, 3) : [];
+      return `<button data-pday="${d}" class="${d === k ? 'on' : ''} ${d === nk ? 'td' : ''}">${DAYS_SHORT[i]}<b>${parseYmd(d).getDate()}</b><span class="dots">${cats.map(c => `<i class="k-${c}"></i>`).join('')}</span></button>`;
+    }).join('') + '</div>';
+    o += `<div class="ac2"><button class="b" data-pnav="0">Aujourd’hui</button><span class="fl"></span><button class="b" data-aia-open="imprevu">＋ Imprévu</button><button class="b" data-aia-open="voyage">✈️ Voyage</button></div>`;
+    if (!r) return o + '<div class="ac"><p class="muted">Ce jour est avant le début de ta routine.</p></div>';
+    if (r.voyage) return o + `<div class="ac"><h3>✈️ ${esc(r.voyage)}</h3><p class="muted">Routine en pause pendant ce voyage.</p></div>`;
+    const warns = [...new Set(r.warnings.map(w => w.text))], moved = r.items.filter(i => i.change).length, away = r.deferredAway || [];
+    if (warns.length) o += `<div class="alert">⚠️ <div>${warns.map(esc).join('<br>')}</div></div>`;
+    o += `<div class="sm">${r.sleep ? `😴 réveil ${clock(r.sleep.wake)} · ${fmtH(r.sleep.hours * 60)} de sommeil` : ''}${moved ? ` · ⇄ ${moved} déplacé${moved > 1 ? 's' : ''} auto` : ''}${away.length ? ` · ➜ ${away.length} reporté${away.length > 1 ? 's' : ''} à demain` : ''}</div>`;
+    const D = A.dayNum(k) * 1440; let placed = !isT;
+    o += '<div class="tl">';
+    for (const it of r.items.slice().sort((a, b) => a.s - b.s)) {
+      if (!placed && now < it.e) { placed = true; if (now < it.s) o += `<div class="nw" id="phNow">${pad(Math.floor((now - D) / 60))}:${pad((now - D) % 60)}</div>`; }
+      const cur = isT && now >= it.s && now < it.e, mv = !!it.change, past = isT && now >= it.e;
+      const dn = it.role === 'salle' ? state.status[k] === 'done' : !!state.taskDone[it.id], canDo = !it.fixed || it.role === 'salle';
+      const why = mv ? `⇄ ${it.o ? 'avant ' + clock(it.o.s) : ((KIND[it.change] || ['', 'déplacé'])[1])}${it.why ? ' · ' + it.why : ''}` : (it.why || '');
+      o += `<div class="it k-${catC(it)} ${it.fixed ? 'fx' : ''} ${mv ? 'mv' : ''} ${dn ? 'dn' : ''} ${past ? 'past' : ''} ${cur ? 'cur' : ''}" ${cur ? 'id="phCur"' : ''}>
+        <div class="tm"><b>${clock(it.s)}</b><span>${clock(it.e)}</span></div>
+        <button class="bx" data-aia-pop="${esc(it.id)}" data-k="${k}"><span class="t">${esc(it.title)}</span><span class="w">${fmtH(it.e - it.s)}${why ? ' · ' + esc(why) : ''}</span></button>
+        ${canDo ? `<button class="ck" data-aia-done="${esc(it.id)}" data-k="${k}" aria-label="${dn ? 'Pas fait' : 'Fait'}">✓</button>` : '<span></span>'}</div>`;
+    }
+    if (isT && !placed) o += `<div class="nw" id="phNow">${pad(new Date().getHours())}:${pad(new Date().getMinutes())}</div>`;
+    return o + '</div>' + (r.items.length ? '' : '<div class="ac"><p class="muted">Rien de prévu ce jour-là.</p></div>');
+  }
+  function phWeek(S) {
+    const mon = mondayKey(U.day), nk = todayKey();
+    let o = `<div class="nv"><button class="b" data-pnav="-1">‹</button><div class="tt">${shortD(mon)} → ${shortD(addK(mon, 6))}</div><button class="b" data-pnav="1">›</button></div><div class="ac2"><button class="b" data-pnav="0">Cette semaine</button><span class="fl"></span><button class="b" data-aia-open="imprevu">＋ Imprévu</button></div>`;
+    for (let i = 0; i < 7; i++) {
+      const k = addK(mon, i), r = S.plan.days[k]; let ch = r ? chipsOf(r) : []; if (r && !ch.length) ch = r.items.slice(0, 3);
+      o += `<button class="wd ${k === nk ? 'td' : ''}" data-pday="${k}"><span class="h"><b>${shortD(k)}</b><span class="muted">${r ? (r.voyage ? '✈️ ' + esc(r.voyage) : r.items.length + ' étapes') : '—'}</span></span>${r && !r.voyage ? ch.slice(0, 5).map(it => `<span class="ch k-${catC(it)}">${clock(it.s)} ${esc(splitEmoji(it.title).title)}</span>`).join('') + (ch.length > 5 ? `<span class="muted">+${ch.length - 5}</span>` : '') : ''}</button>`;
+    }
+    return o;
+  }
+  function phMonth(S) {
+    const first = U.day.slice(0, 8) + '01', start = mondayKey(first), nk = todayKey(), last = addK(addMonths(first, 1), -1), rows = Math.ceil((A.dayNum(last) - A.dayNum(start) + 1) / 7);
+    let o = `<div class="nv"><button class="b" data-pnav="-1">‹</button><div class="tt">${cap(MONTHS[+U.day.slice(5, 7) - 1])} ${U.day.slice(0, 4)}</div><button class="b" data-pnav="1">›</button></div><div class="ac2"><button class="b" data-pnav="0">Ce mois-ci</button></div><div class="mo2">${DAYS_SHORT.map(d => `<div class="dw">${d.slice(0, 1)}</div>`).join('')}`;
+    for (let i = 0; i < rows * 7; i++) {
+      const k = addK(start, i), r = S.plan.days[k], out = monthKey(k) !== monthKey(first), cats = r ? [...new Set(chipsOf(r).map(catC))].slice(0, 4) : [];
+      o += `<button class="dc ${out ? 'out' : ''} ${k === nk ? 'today' : ''}" data-pday="${k}"><span class="n">${parseYmd(k).getDate()}</span><span class="dots">${r && r.voyage ? '✈️' : cats.map(c => `<i class="k-${c}"></i>`).join('')}</span></button>`;
+    }
+    return o + '</div><div class="leg" style="margin-top:12px">' + Object.entries(CAT).map(([k, [l]]) => `<span class="k-${k}"><i></i>${l}</span>`).join('') + '</div>';
+  }
+  if (typeof PHONE_VIEWS !== 'undefined') {
+    const phPlan0 = PHONE_VIEWS.planning;
+    PHONE_VIEWS.planning = function () {
+      if (!phoneOn()) return phPlan0.apply(this, arguments);
+      const S = aiaState(), seg = `<div class="aia-sw aia-ph"><div class="seg">${PMODES.map(([m, l]) => `<button data-pm="${m}" class="${pm === m ? 'aon' : ''}">${l}</button>`).join('')}</div></div>`;
+      if (pm === 'tasks') { const h = phPlan0.apply(this, arguments), i = h.indexOf('<div class="pc"'); return i < 0 ? seg + h : h.slice(0, i) + seg + h.slice(i); }
+      let h = PH_HEAD('Calendrier', PH_BELL());
+      if (S.pending) h += `<div class="aia-sw aia-ph"><div class="alert red">📚 ${S.pending.fresh.length} nouveau(x) cours à valider<span class="fl"></span><button class="b pri" data-aia-pending="show">Voir</button></div></div>`;
+      h += `<div class="aia-sw aia-ph">` + seg.replace(/^<div class="aia-sw aia-ph">|<\/div>$/g, '') + (pm === 'week' ? phWeek(S) : pm === 'month' ? phMonth(S) : phDay(S)) + '</div>';
+      if (needNow && pm === 'day') { needNow = false; setTimeout(() => { const n = document.getElementById('phCur') || document.getElementById('phNow'); if (n) n.scrollIntoView({ block: 'center' }); }, 60); }
+      return h;
+    };
+  }
+  document.addEventListener('click', e => {
+    const w = e.target.closest('.aia-ph'); if (!w) return; let el;
+    if ((el = e.target.closest('[data-pm]'))) { pm = el.dataset.pm; lsSet('aia-pm', pm); needNow = pm === 'day' && U.day === todayKey(); return void renderApp(); }
+    if ((el = e.target.closest('[data-pnav]'))) { const n = +el.dataset.pnav; U.day = n === 0 ? todayKey() : pm === 'month' ? addMonths(U.day, n) : addK(U.day, n * (pm === 'week' ? 7 : 1)); needNow = U.day === todayKey(); window.scrollTo(0, 0); return void renderApp(); }
+    if ((el = e.target.closest('[data-pday]'))) { U.day = el.dataset.pday; pm = 'day'; lsSet('aia-pm', 'day'); needNow = U.day === todayKey(); window.scrollTo(0, 0); return void renderApp(); }
+  });
   EXTRAS.planning = () => {
+    if (phoneOn()) return '';
     if (innerWidth <= 900 || !aiaOn() || !aiaState()) return entryCard();
     return U.mode === 'tasks' ? switchBar() : inlineMarkup();
   };
