@@ -2938,14 +2938,15 @@ const exThumb = n => { const r = EXT.find(([re]) => re.test(n || '')); return r 
 
 /* ---- Images d'exercices (style planche anatomique) : img/exos/<nom-de-l-exercice>.png ---- */
 const exoSlug = n => String(n || '').replace(/\(.*?\)/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const EXO_HAVE = new Set();
+const EXO_HAVE = new Set(), EXO_EXT = {};   // img/exos/<nom>.gif (animation en boucle) ou .png
 function exoProbe() {
   const names = new Set(); Object.values(PROGRAMS).forEach(P => Object.values(P).forEach(L => (Array.isArray(L) ? L : L.ex || L.list || []).forEach(e => names.add(Array.isArray(e) ? e[0] : e.name))));
-  [...names].filter(Boolean).forEach(n => { const sl = exoSlug(n), im = new Image();
-    im.onload = () => { if (!EXO_HAVE.has(sl)) { EXO_HAVE.add(sl); clearTimeout(exoProbe.t); exoProbe.t = setTimeout(renderApp, 150); } };
-    im.src = `img/exos/${sl}.png`; });
+  [...names].filter(Boolean).forEach(n => { const sl = exoSlug(n);
+    const ok = ext => { if (!EXO_HAVE.has(sl)) { EXO_HAVE.add(sl); EXO_EXT[sl] = ext; clearTimeout(exoProbe.t); exoProbe.t = setTimeout(renderApp, 150); } };
+    const tryExt = ext => { const im = new Image(); im.onload = () => ok(ext); if (ext === 'gif') im.onerror = () => tryExt('png'); im.src = `img/exos/${sl}.${ext}`; };
+    tryExt('gif'); });
 }
-const exoSrc = n => EXO_HAVE.has(exoSlug(n)) ? `img/exos/${exoSlug(n)}.png` : null;
+const exoSrc = n => EXO_HAVE.has(exoSlug(n)) ? `img/exos/${exoSlug(n)}.${EXO_EXT[exoSlug(n)] || 'png'}` : null;
 const exoPic = (n, x, y, w, h, r) => `<div class="a exo-pic" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r == null ? 14 : r}px"><img src="${exoSrc(n)}" alt="${esc(n)}"></div>`;
 const figMini = (name, x, y, w, h) => exoSrc(name) ? exoPic(name, x, y, w, h, Math.min(14, h / 4)) : `<svg class="a" style="left:${x}px;top:${y}px" width="${w}" height="${h}" viewBox="25 5 190 180">${figFrame(motionFor(name), .5)}</svg>`;
 /* Barre du haut « Séance » : points de fenêtre, marque, cloche et synchro */
