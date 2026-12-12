@@ -1024,8 +1024,7 @@ function projection(weeks, rate) {
 /** Mesure de référence : la dernière avant (ou le jour du) début, sinon la première */
 function baseline() {
   const m = [...state.measures].sort((a, b) => a.date.localeCompare(b.date));
-  const before = m.filter(x => x.date <= state.settings.startDate);
-  const b = before[before.length - 1] || m[0] || {};
+  const b = m[0] || {};   // la toute première mesure = le départ (modifiable dans « Mes mesures »)
   return { weight: b.weight ?? Number(state.settings.weight), waist: b.waist ?? null, arm: b.arm ?? null, bench: b.bench ?? null, squat: b.squat ?? null };
 }
 
@@ -2320,8 +2319,10 @@ function mergeStates(a, b) {
     out.agenda = { ...A1, ...A2, ics: A2.ics || A1.ics, del, imprevus: uni('imprevus'), voyages: uni('voyages'), refusedCours: un('refusedCours'), postponed: { ...(A1.postponed || {}), ...(A2.postponed || {}) },
       okCours: A1.okCours && A2.okCours ? un('okCours') : (A2.okCours || A1.okCours || null) };
   }
-  const mm = new Map(); for (const x of [...(o.measures || []), ...(n.measures || [])]) mm.set(x.date, x);
-  out.measures = [...mm.values()].sort((x, y) => x.date < y.date ? -1 : 1);
+  const md = { ...(o.measDel || {}), ...(n.measDel || {}) }; for (const d of Object.keys(md)) md[d] = Math.max((o.measDel || {})[d] || 0, (n.measDel || {})[d] || 0);
+  const mm = new Map(); for (const x of [...(o.measures || []), ...(n.measures || [])]) { const p = mm.get(x.date); if (!p || (x.at || 0) >= (p.at || 0)) mm.set(x.date, x); }
+  out.measDel = md;
+  out.measures = [...mm.values()].filter(x => !(md[x.date] > (x.at || 0))).sort((x, y) => x.date < y.date ? -1 : 1);
   return out;
 }
 async function syncNow(push = false) {
@@ -2687,6 +2688,7 @@ document.addEventListener('submit', e => {
       for (const k of ['weight', 'waist', 'arm', 'bench', 'squat']) { const v = fd.get(k); if (v !== '' && v != null) { const x = parseFloat(String(v).replace(',', '.')); if (isFinite(x)) { m[k] = x; any = true; } } }
       { const g = parseFloat(String(fd.get('waistObj') || '').replace(',', '.')); if (g > 40 && g < 200) { state.settings.waistObj = g; goalsState().waist = g; any = true; } }
       if (!any) return toast('Remplis au moins une mesure');
+      m.at = Date.now(); if (state.measDel) delete state.measDel[m.date];
       state.measures = state.measures.filter(x => x.date !== m.date).concat(m); save(); renderApp(); toast('Mesure ajoutée 📏'); break;
     }
     case 'task': {
@@ -2990,6 +2992,7 @@ function viewCorps() {
     act: 2, pill: [16, 374, 204, 55], pillR: 16, pillBg: 'linear-gradient(180deg,#F98B7E,#F2766A)', ix: 34, isz: 28, lx2: 83, lfs: 23,
     mtn: { src: 'mtn_cor.jpg', y: 776, h: 104 }, tag: ['Plus fort,', 'jour après jour.'], tag_x: 35, tag_y: 902, tag_dy: 35, tag_fs: 27, tag_c: '#EE4B3E' });
   o += CV.tx(258, 60, 'Corps', 54, { fw: 800, w: 300, ls: -.02 });
+  o += `<button class="btn soft a" data-action="meas-open" title="Corriger mon départ et mes mesures" style="left:470px;top:72px;width:190px;height:47px;font-size:19px;font-weight:600;border-radius:24px">✏️ Mes mesures</button>`;
   o += CV.sync(1140, 31, 230, 38, 17) + CV.bell(1388, 26, 48) + CV.round(1468, 26, 48, 'gear', 'open-settings');
   kp.forEach(([f, label, unit, ico, cx, cw, icx, lx, _a, _b]) => {
     o += CV.card(cx, 100, cw, 132);
@@ -3406,6 +3409,7 @@ function phCorps() {
   h += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">` + [['weight', 'Poids', 'kg'], ['waist', 'Tour de taille', 'cm'], ['arm', 'Bras', 'cm'], ['goal', 'Objectif global', '%']].map(([f, l, u]) => { if (f === 'goal') { const T = goalsAll(); return `<div class="pc" data-action="goal-open" style="margin:0;padding:12px;cursor:pointer"><div class="pm">🎯 ${l}</div><div style="font-size:24px;font-weight:800">${T.n ? T.pct + ' %' : '—'}</div><div class="pm" style="font-size:12px">${T.n ? 'atteint' : 'Touche pour fixer'}</div><div style="height:5px;border-radius:9px;background:#F0E4E2;margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100, T.pct)}%;background:var(--grad)"></i></div></div>`; } const G = goalOf(f); const L = lastOf(f); return `<div class="pc" style="margin:0;padding:12px"><div class="pm">${l}</div><div style="font-size:24px;font-weight:800">${L ? fmtNum(L[0], 1) : '—'}<small style="font-size:13px"> ${u}</small></div><div style="font-size:13px;font-weight:700;color:${L && L[1] >= 0 ? '#34A853' : '#E5484D'}">${L ? (L[1] >= 0 ? '▲ ' : '▼ ') + signed(L[1], 1) : ''}</div><div data-action="goal-open" data-f="${f}" style="font-size:12px;color:#6E6E73;margin-top:4px;cursor:pointer">🎯 ${G.target != null ? fmtNum(G.target, 1) + ' ' + u + ' · <b style="color:#E9473D">' + G.pct + ' %</b>' : 'Fixer un objectif'}</div><div style="height:4px;border-radius:9px;background:#F0E4E2;margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100, G.pct)}%;background:var(--grad)"></i></div></div>`; }).join('') + `</div>`;
   h += `<div class="pc" style="margin-top:12px"><div class="pr" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="pt" style="margin:0">Évolution estimée</div><div class="pr" style="gap:4px">${[['weight', 'Poids'], ['waist', 'Taille'], ['arm', 'Bras'], ['bench', 'Force']].map(([k, l]) => `<button data-action="proj-metric" data-m="${k}" style="border:0;border-radius:10px;padding:6px 8px;font-size:12px;font-weight:600;${projMetric === k ? 'background:var(--grad);color:#fff' : 'background:#F1F2F5;color:#1C1C1E'}">${l}</button>`).join('')}</div></div>`;
   h += corpsChart(projMetric).replace(/class="a" style="[^"]*"/, 'style="width:100%;height:auto;display:block"') + `</div>`;
+  h += `<button class="pb" data-action="meas-open" style="width:100%;padding:13px;font-size:15px;margin:0 0 12px;background:#ECECEF;color:#1C1C1E;box-shadow:none">✏️ Corriger mon départ et mes mesures</button>`;
   h += `<form data-form="measure" class="pc"><div class="pt">Ajouter une mesure</div><input class="pi" type="date" name="date" value="${ymd(new Date())}" style="margin-bottom:8px">` + [['weight', 'Poids (kg)'], ['waist', 'Tour de taille (cm)'], ['arm', 'Bras (cm)'], ['waistObj', 'Objectif tour de taille (cm)']].map(([n, l]) => `<input class="pi" name="${n}" inputmode="decimal" placeholder="${l}" style="margin-bottom:8px">`).join('') + `<button class="pb" type="submit" style="width:100%">Ajouter</button></form>`;
   const ph = state.photos, start = parseYmd(state.settings.startDate), today = startOfDay(new Date());
   h += `<div class="pc"><div class="pt">Photos</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">`;
@@ -4565,6 +4569,44 @@ document.addEventListener('click', e => {
   state.settings.waistObj = G.waist || null;
   state.settings.goalText = ($('#glText').value || '').trim().slice(0, 80);
   save(); closeModal(); renderApp(); toast('Objectif enregistré 🎯');
+}, true);
+/* ---------- Mes mesures : corriger le départ et les anciennes mesures (poids, taille, bras…) ---------- */
+const MEAS_F = [['weight', 'Poids', 'kg'], ['waist', 'Taille', 'cm'], ['arm', 'Bras', 'cm'], ['bench', 'Force', 'kg'], ['squat', 'Squat', 'kg']];
+function measRow(m, first) {
+  return `<div class="ms-row" style="border:1.5px solid #E4E5EA;border-radius:14px;padding:10px 12px;margin-bottom:10px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1;font-size:14px">${first ? '🏁 Départ · ' : ''}<input class="pe-in ms-date" type="date" value="${esc(m.date)}" style="width:auto"></b><button type="button" class="pe-link" data-action="meas-del">Supprimer</button></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px">${MEAS_F.map(([f, l, u]) => `<label style="font-size:12px;color:#6E6E73;font-weight:700">${l} (${u})<input class="pe-in ms-in" data-f="${f}" inputmode="decimal" value="${m[f] != null && m[f] !== '' ? fmtNum(m[f], 1) : ''}" placeholder="—"></label>`).join('')}</div></div>`;
+}
+function measHtml() {
+  const ms = [...state.measures].sort((a, b) => a.date.localeCompare(b.date));
+  return `<h2>📏 Mes mesures</h2><p class="pm" style="font-size:13px;color:#6E6E73;margin:0 0 10px">La première ligne est ton <b>départ</b> : c’est à partir d’elle que l’app calcule ta progression et la courbe estimée. Corrige-la si elle n’est pas juste (ex. 100 kg), ou supprime les lignes d’exemple.</p>
+    <div id="msList" style="max-height:52vh;overflow:auto">${ms.map((m, i) => measRow(m, i === 0)).join('') || '<p class="pm">Aucune mesure : ajoute-en une ci-dessous.</p>'}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button type="button" class="pe-link" data-action="meas-add">＋ Ajouter une ligne</button><button type="button" class="pe-link" data-action="meas-clear" style="color:#E5484D">Tout effacer</button></div>
+    <div class="modal-actions"><span style="flex:1"></span><button type="button" class="btn soft mclose">Fermer</button><button type="button" class="btn" data-action="meas-save">Enregistrer</button></div>`;
+}
+function openMeasures() { queueModal(() => { openModal(measHtml(), true); $('#modalRoot .modal').classList.add('pe-modal', 'gl-modal'); }); }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-action="meas-open"],[data-action="meas-del"],[data-action="meas-add"],[data-action="meas-clear"],[data-action="meas-save"]'); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  const a = b.dataset.action, list = $('#msList');
+  if (a === 'meas-open') return openMeasures();
+  if (a === 'meas-del') { b.closest('.ms-row').remove(); return; }
+  if (a === 'meas-clear') { list.innerHTML = ''; return; }
+  if (a === 'meas-add') { list.insertAdjacentHTML('beforeend', measRow({ date: ymd(new Date()) }, !list.children.length)); return; }
+  const old = new Set(state.measures.map(m => m.date)), out = [], now = Date.now(); let bad = false;
+  list.querySelectorAll('.ms-row').forEach(r => {
+    const m = { date: r.querySelector('.ms-date').value, at: now };
+    r.querySelectorAll('.ms-in').forEach(i => { const v = String(i.value).trim().replace(',', '.'); if (v === '') return; const n = parseFloat(v); if (isFinite(n) && n > 0 && n < 1000) m[i.dataset.f] = n; else bad = true; });
+    if (!m.date) { bad = true; return; }
+    if (MEAS_F.some(([f]) => m[f] != null)) out.push(m);
+  });
+  if (bad) return toast('Une date ou une valeur n’est pas valide');
+  const byDate = new Map(); out.forEach(m => byDate.set(m.date, m));
+  const del = state.measDel = state.measDel || {};
+  old.forEach(d => { if (!byDate.has(d)) del[d] = now; });
+  byDate.forEach((m, d) => { delete del[d]; });
+  state.measures = [...byDate.values()].sort((x, y) => x.date < y.date ? -1 : 1);
+  const f = state.measures[0]; if (f && f.weight) state.settings.weight = f.weight;
+  save(); closeModal(); renderApp(); try { renderWidget(true); } catch (err) { /* rien */ } toast('Mesures enregistrées 📏');
 }, true);
 
 /* ---- Actualiser (widget du PC, app du téléphone) : recharge la page → agenda, synchro et nouvelle version ---- */
