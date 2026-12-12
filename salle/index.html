@@ -4502,7 +4502,7 @@ document.addEventListener('input', e => {
       off();
       if (hit) { cur = hit; hit.classList.add('hov'); const R = hit.getBoundingClientRect();
         kids = [...root.children].filter(k => { if (k === hit || k.classList.contains('card') || k.classList.contains('sp')) return false;
-          const r = k.getBoundingClientRect(); return r.width && r.left >= R.left - 2 && r.right <= R.right + 2 && r.top >= R.top - 2 && r.bottom <= R.bottom + 2; });
+          const r = k.getBoundingClientRect(), cx = r.left + Math.min(r.width, 40) / 2, cy = r.top + r.height / 2; return r.width && cx >= R.left && cx <= R.right && cy >= R.top && cy <= R.bottom; });   // les textes dont la boîte dépasse de la carte bougent aussi
         kids.forEach(k => k.classList.add('lift', 'up')); }
     }
     if (cur) { const r = cur.getBoundingClientRect(); cur.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); cur.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); }
