@@ -3033,7 +3033,7 @@ function corpsChart(metric) {
 /* ---------- CORPS (1536 × 1024) ---------- */
 function viewCorps() {
   const ms = [...state.measures].sort((a, b) => a.date.localeCompare(b.date)), lastOf = f => { const p = ms.filter(m => m[f] != null && m[f] !== ''); return p.length ? [p[p.length - 1][f], p[p.length - 1][f] - p[0][f]] : null; };
-  const kp = [['weight', 'Poids', 'kg', 'ic/kpi_bag.png', 256, 274, 276, 337, 1, 0], ['waist', 'Tour de taille', 'cm', 'ic/kpi_tape.png', 546, 274, 562, 606, 1, 0], ['arm', 'Bras', 'cm', 'ic/kpi_arm.png', 836, 310, 858, 918, 1, 0], ['goal', 'Objectif global', '%', 'ic/trend.png', 1162, 359, 1190, 1250, 1, 0]];
+  const kp = [['weight', 'Poids', 'kg', 'ic/kpi_bag.png'], ['waist', 'Tour de taille', 'cm', 'ic/kpi_tape.png'], ['arm', 'Bras', 'cm', 'ic/kpi_arm.png'], ['goal', 'Objectif global', '%', 'ic/trend.png']].map((k, n) => [...k, 256 + n * 320, 304, 256 + n * 320 + 22, 256 + n * 320 + 76, 1, 0]);   // 4 cartes de même largeur, mêmes marges
   let o = sideColumn({ w: 236, H: 1024, bg: 'linear-gradient(180deg,#FCEBE8 0%,#FCF3F1 60%,#FBF8F8 100%)', dots: [[32, 32, 7, '#FF5F57'], [57, 32, 7, '#FEBC2E'], [82, 32, 7, '#28C840']],
     logo: 'logo_co', lx: 60, ly: 70, lw: 120, lh: 68, wy: 163, wfs: 32, wc: '#1C1C1E',
     items: [['today', 'Aujourd\u2019hui', 'cal', 275], ['seance', 'Séance', 'dumb', 337], ['corps', 'Corps', 'body', 402], ['nutrition', 'Nutrition', 'apple', 464], ['planning', 'Planning', 'list', 527]].map(([k, l, i, cy]) => ({ k, l, i, cy })),
@@ -3045,7 +3045,7 @@ function viewCorps() {
   kp.forEach(([f, label, unit, ico, cx, cw, icx, lx, _a, _b]) => {
     o += CV.card(cx, 100, cw, 132);
     o += CV.im(icx, 138, 40, 40, ico);
-    o += CV.tx(lx, 137, label, f === 'waist' ? 20 : 22, { fw: 500, w: 200 });
+    o += CV.tx(lx, 140, label, 21, { fw: 600, w: 200 });
     if (f === 'goal') { const T = goalsAll();
       o += CV.tx(cx + 24, 180, T.n ? `${T.pct}<small style="font-size:24px;font-weight:700;margin-left:4px">%</small>` : '—', 42, { fw: 700, w: 200, ls: -.02, c: T.pct >= 100 ? '#34A853' : '#1C1C1E' });
       o += CV.tx(cx + cw - 22, 180, T.n ? `${T.n} objectif${T.n > 1 ? 's' : ''}` : 'Fixe tes objectifs', 16, { fw: 600, w: 170, al: 'r', c: '#8E8E93' });
