@@ -1138,7 +1138,8 @@ function nutritionPlan() {
     return { eco, protein: P, rice, meat, eggs, veg, oil, macro, items, cost };
   };
   let plan = build(false);
-  if (plan.cost > s.budget) {
+  if (s.protein === 'cuisse') plan = { ...build(true), note: 'Hauts de cuisse + 2 œufs par boîte (ton choix).' };
+  else if (s.protein !== 'filet' && plan.cost > s.budget) {
     const e = build(true);
     if (e.cost < plan.cost) plan = { ...e, note: 'Mode éco : hauts de cuisse + 2 œufs par boîte pour rester dans ton budget.' };
   }
@@ -3073,6 +3074,7 @@ function viewNutrition() {
   o += CV.card(303, 105, 647, 565);
   o += CV.tx(321, 143, 'Bowl poulet, riz &amp; légumes rôtis', 30, { fw: 600, w: 520 });
   o += CV.box(862, 121, 70, 42, 'border-radius:21px;background:#FCE8E6') + [883, 897, 911].map(x => `<i class="a" style="left:${x - 4}px;top:138px;width:8px;height:8px;border-radius:50%;background:#F25A4A"></i>`).join('');
+  o += `<button class="a" data-action="nut-menu" title="Changer la variante du plat" style="left:862px;top:121px;width:70px;height:42px;border-radius:21px;background:none;border:0;cursor:pointer"></button>`;
   o += CV.box(321, 178, 611, 252, 'border-radius:18px;overflow:hidden', bowlSVG());
   [[390, '#FCE5E2', 'ic/fire.png', m.kcal ? Math.round(m.kcal) : 0, 'kcal'], [547, '#FDEBDC', 'ic/muscle.png', `${Math.round(m.p)} g`, 'protéines'], [705, '#FCF3CF', 'ic/wheat.png', `${Math.round(m.c)} g`, 'glucides'], [863, '#FCE5E2', 'ic/drop_r.png', `${Math.round(m.f)} g`, 'lipides']]
     .forEach(([cx, bg, ico, v, u]) => { o += CV.box(cx - 70, 441, 140, 140, `border-radius:50%;background:${bg}`) + CV.im(cx - 18, 478, 36, 36, ico) + CV.tx(cx, 516, v, 32, { al: 'c', w: 140, fw: 700 }) + CV.tx(cx, 546, u, 21, { al: 'c', w: 140, c: '#6E6E73' }); });
@@ -3093,10 +3095,11 @@ function viewNutrition() {
   o += CV.im(330, 728, 40, 40, 'ic/target_b.png') + CV.tx(387, 729, `Ta journée : ${n.kcal} kcal · ${n.prot} g protéines`, 28, { fw: 600, c: '#1F4F9A', w: 600 });
   // onglets
   o += CV.box(303, 790, 1209, 210, 'border-radius:22px;background:#F2F3F6;overflow:hidden');
-  o += CV.box(303, 790, 442, 68, 'border-radius:22px 22px 0 0;background:#fff') + CV.box(330, 855, 392, 3, 'background:#EE4B3E;border-radius:2px');
-  o += CV.im(384, 826, 34, 34, 'ic/chef.png') + CV.tx(432, 826, 'Préparation du samedi', 26, { fw: 600, c: '#EE4B3E', w: 320 });
-  o += CV.im(866, 826, 26, 34, 'ic/fridge.png') + CV.tx(906, 826, 'Conservation', 26, { fw: 500, c: '#6E6E73', w: 200 });
-  o += CV.im(1277, 826, 34, 30, 'ic/bowl.png') + CV.tx(1322, 826, 'Sauces', 26, { fw: 500, c: '#6E6E73', w: 150 });
+  { const ai = ['prep', 'cons', 'sauce'].indexOf(nutTab), TX = [303, 745, 1145], TW = [442, 400, 367], ac = c => nutTab === c ? '#EE4B3E' : '#6E6E73', fw = c => nutTab === c ? 600 : 500;
+    o += CV.box(TX[ai], 790, TW[ai], 68, 'border-radius:22px 22px 0 0;background:#fff') + CV.box(TX[ai] + 27, 855, TW[ai] - 50, 3, 'background:#EE4B3E;border-radius:2px');
+    o += CV.im(384, 826, 34, 34, 'ic/chef.png') + CV.tx(432, 826, 'Préparation du samedi', 26, { fw: fw('prep'), c: ac('prep'), w: 320 });
+    o += CV.im(866, 826, 26, 34, 'ic/fridge.png') + CV.tx(906, 826, 'Conservation', 26, { fw: fw('cons'), c: ac('cons'), w: 200 });
+    o += CV.im(1277, 826, 34, 30, 'ic/bowl.png') + CV.tx(1322, 826, 'Sauces', 26, { fw: fw('sauce'), c: ac('sauce'), w: 150 }); }
   ['prep', 'cons', 'sauce'].forEach((t, k) => { const x = [303, 745, 1145][k], w = [442, 400, 367][k];
     o += `<button class="a" data-action="nut-tab" data-t="${t}" style="left:${x}px;top:790px;width:${w}px;height:68px;background:none;border:0;cursor:pointer"></button>`; });
   const steps = [`Cuire le riz selon les indications du paquet.`, `Faire revenir le poulet dans une poêle avec un filet d’huile d’olive, puis assaisonner.`, `Rôtir les légumes au four à 200 °C pendant 20-25 min.`, `Remplir ${n.portions} boîtes : ${n.meat} g de viande, du riz et des légumes.`];
@@ -3433,7 +3436,7 @@ function nutTabBody(n) {
 function phNutrition() {
   const n = nutritionPlan(), s = state.settings, m = n.macro, items = n.items.slice(0, 9), got = items.filter(i => shopWeek()[i.name]).length;
   let h = PH_HEAD('Nutrition');
-  h += `<div class="pc"><div class="pt">Bowl poulet, riz &amp; légumes rôtis</div><div style="height:170px;border-radius:14px;overflow:hidden;margin-bottom:10px">${bowlSVG()}</div>`;
+  h += `<div class="pc"><div class="pr" style="justify-content:space-between;align-items:flex-start;gap:8px"><div class="pt">Bowl poulet, riz &amp; légumes rôtis</div><button data-action="nut-menu" aria-label="Changer la variante du plat" style="flex:none;border:0;border-radius:999px;background:#FCE8E6;color:#F25A4A;width:46px;height:34px;font-size:20px;font-weight:800;line-height:1">⋯</button></div><div style="height:170px;border-radius:14px;overflow:hidden;margin-bottom:10px">${bowlSVG()}</div>`;
   h += `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center">` + [['kcal', String(Math.round(m.kcal))], ['protéines', Math.round(m.p) + ' g'], ['glucides', Math.round(m.c) + ' g'], ['lipides', Math.round(m.f) + ' g']].map(([l, v]) => `<div style="border-radius:50%;aspect-ratio:1;display:grid;place-items:center;background:#FCE5E2"><div><b style="font-size:15px">${v}</b><div style="font-size:10px;color:#6E6E73">${l}</div></div></div>`).join('') + `</div>`;
   h += `<div class="pr" style="justify-content:space-between;margin-top:12px;font-weight:700"><span class="pm">Budget repas</span><span style="color:#EE4B3E">${fmtNum(n.cost, 0)} € / ${s.budget} €</span></div><div class="bar2" style="position:relative;left:0;top:0;width:100%;height:10px;margin-top:6px"><i style="width:${clamp(n.cost / s.budget * 100, 0, 100)}%"></i></div></div>`;
   h += `<div class="pc"><div class="pr" style="justify-content:space-between"><div class="pt" style="margin:0">Liste de courses</div><b style="color:#EE4B3E">${got} / ${items.length}</b></div>` + items.map(it => `<div class="pr" style="padding:9px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-shop="${esc(it.name)}" ${shopWeek()[it.name] ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><span style="flex:1;font-size:15px">${esc(it.name)}${it.qty ? ` · <b>${fmtQty(it)}</b>` : ''}</span><span style="font-size:14px">${fmtNum(it.price, 2)} €</span></div>`).join('') + `</div>`;
@@ -4574,6 +4577,20 @@ document.addEventListener('click', e => {
   state.settings.waistObj = G.waist || null;
   state.settings.goalText = ($('#glText').value || '').trim().slice(0, 80);
   save(); closeModal(); renderApp(); toast('Objectif enregistré 🎯');
+}, true);
+/* ---------- Variante du plat (menu « ⋯ » de la carte Nutrition) ---------- */
+function nutMenuHtml() {
+  const cur = state.settings.protein || 'auto', pl = nutritionPlan();
+  const opt = (k, t, d) => `<button type="button" class="btn ${cur === k ? '' : 'soft'}" data-action="nut-prot" data-p="${k}" style="display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px"><b>${cur === k ? '✓ ' : ''}${t}</b><br><small style="font-weight:500;opacity:.85">${d}</small></button>`;
+  return `<h2>🍗 Variante du plat</h2><p class="pm" style="font-size:13px;color:#6E6E73;margin:0 0 12px">Actuellement : <b>${esc(pl.protein.name)}</b> · ${fmtNum(pl.cost, 0)} € pour 7 jours (budget ${state.settings.budget} €).</p>
+    ${opt('auto', 'Automatique', 'Filets de poulet, et hauts de cuisse + œufs si ça dépasse ton budget')}${opt('filet', 'Filets de poulet', 'Plus maigre, un peu plus cher')}${opt('cuisse', 'Hauts de cuisse + 2 œufs', 'Mode éco, plus savoureux')}
+    <div class="modal-actions"><span style="flex:1"></span><button type="button" class="btn soft mclose">Fermer</button></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-action="nut-menu"],[data-action="nut-prot"]'); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  if (b.dataset.action === 'nut-menu') return queueModal(() => openModal(nutMenuHtml()));
+  state.settings.protein = b.dataset.p; save(); closeModal(); renderApp(); toast('Plat mis à jour 🍗');
 }, true);
 /* ---------- Mes mesures : corriger le départ et les anciennes mesures (poids, taille, bras…) ---------- */
 const MEAS_F = [['weight', 'Poids', 'kg'], ['waist', 'Taille', 'cm'], ['arm', 'Bras', 'cm'], ['bench', 'Force', 'kg'], ['squat', 'Squat', 'kg']];
