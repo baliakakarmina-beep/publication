@@ -247,8 +247,7 @@ body.dark .nu .nchip.on{color:#7ED36A}
         ${its.length ? `<div class="nlg">${its.map(x => `<div><span>${esc(x.name)} · ${x.kcal} kcal</span><button data-nu-del="${x.id}" aria-label="Supprimer">✕</button></div>`).join('')}</div>` : ''}</div>`; }).join('');
     const glasses = Math.max(state.settings.eauObj || 8, 1), cur = (state.habits[k] || {}).eau || 0;
     const water = `<div class="ncd"><h3>💧 Eau <small>Objectif ${fmtNum(glasses * .25, 2)} L</small></h3><div style="text-align:center"><b style="font-size:30px">${fmtNum(cur * .25, 2)} L</b> <span class="nmuted">· ${fmtNum(cur * .25 / .5, 1)} / ${fmtNum(glasses * .25 / .5, 1)} gourdes de 50 cl</span></div>
-      <div class="nmrow nwctl"><button class="nbtn" data-nu-wd="-1" aria-label="Retirer 25 cl">− 25 cl</button><button class="nbtn npri" data-nu-wd="1" aria-label="Ajouter 25 cl">+ 25 cl</button></div>
-      <div class="nmrow nwctl"><input class="nin" id="nuWml" inputmode="numeric" placeholder="quantité en ml (ex. 150)" style="flex:1;min-width:0"><button class="nbtn" data-nu-wml="-1">Retirer</button><button class="nbtn" data-nu-wml="1">Ajouter</button></div>
+      <div class="nmrow nwctl"><button class="nbtn" data-nu-wd="-2" aria-label="Retirer une gourde">− 1 gourde</button><button class="nbtn npri" data-nu-wd="2" aria-label="Ajouter une gourde">+ 1 gourde</button></div>
       <div class="ngl">${Array.from({ length: Math.ceil(glasses / 2) }, (_, i) => `<button data-nu-water="${2 * (i + 1)}" class="${cur >= 2 * i + 2 ? 'on' : cur >= 2 * i + 1 ? 'half' : ''}" aria-label="Gourde ${i + 1} (50 cl)"><span class="ncup"><img src="img/ic/gourde.png" alt=""></span></button>`).join('')}</div></div>`;
     const ecartBox = `<div class="ncd"><h3>🍕 Écarts <small>cette semaine : +${st.week} kcal</small></h3>
       <div class="nbar ${st.week > ECART_TOL ? 'over' : ''}"><i style="width:${clamp(st.week / (ECART_TOL * 2) * 100, 2, 100)}%"></i></div>
