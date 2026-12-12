@@ -1799,7 +1799,7 @@ function renderCorps() {
           <div class="calc-line">taille : ${signed(rr.waist, 2)} cm/sem × ${pctTxt} × 12 + écarts = ${signed(p12.waist, 1)} cm</div></div></details>
         <p class="disclaimer" style="margin-top:10px">⚠️ Estimation indicative, pas une promesse : sommeil, nutrition et génétique jouent autant que l'assiduité.</p>
         <div style="margin-top:10px"><button class="btn small" data-action="show-evo">🪞 Écran « Évolution estimée »</button></div></div>
-      <div class="card"><div class="row"><span style="color:var(--coral)">${ic('plus')}</span><h3 style="font-size:20px">Ajouter une mesure</h3></div>
+      <div class="card"><div class="row"><span style="color:var(--coral)">${ic('plus')}</span><h3 style="font-size:20px">Nouvelles mesures</h3></div>
         <form data-form="measure" style="margin-top:12px"><label class="field" style="margin-bottom:10px">Date<input class="input" type="date" name="date" value="${ymd(new Date())}" required></label>
           <div class="mrow"><label>${ic('chart')} Poids (kg)</label><input class="input" type="number" step="0.1" name="weight" placeholder="ex. 75,0"></div>
           <div class="mrow"><label>${ic('ruler')} Taille (cm)</label><input class="input" type="number" step="0.1" name="waist" placeholder="ex. 84,2"></div>
@@ -3028,7 +3028,7 @@ function viewCorps() {
   // ajout de mesure
   o += CV.card(1162, 250, 359, 530);
   o += CV.box(1182, 280, 30, 30, 'border-radius:50%;background:var(--grad)') + `<svg class="a" style="left:1187px;top:285px;pointer-events:none" width="20" height="20" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`;
-  o += CV.tx(1222, 294, 'Ajouter une mesure', 30, { fw: 600, w: 300 });
+  o += CV.tx(1222, 294, 'Nouvelles mesures', 30, { fw: 600, w: 300 });
   o += `<form id="fmeas" data-form="measure" class="a" style="left:0;top:0;width:0;height:0"></form>`;
   o += `<input form="fmeas" class="fi" type="date" name="date" value="${ymd(new Date())}" style="left:1183px;top:336px;width:319px;height:54px;padding-left:46px">` + CV.ic(1200, 363, 26, 'cal', '#2C2C2E');
   [['weight', 'Poids (kg)', 436, 'ex. 75,0', 'ic/kpi_bag.png'], ['waist', 'Tour de taille', 504, 'ex. 84,2', 'ic/kpi_tape.png'], ['arm', 'Bras (cm)', 572, 'ex. 34,0', 'ic/kpi_arm.png'], ['waistObj', 'Obj. taille (cm)', 640, `${waistGoal().target != null ? fmtNum(waistGoal().target, 1) : 'ex. 80'}`, 'ic/kpi_tape.png']].forEach(([n, l, cy, ph, ico]) => {
@@ -3410,7 +3410,7 @@ function phCorps() {
   h += `<div class="pc" style="margin-top:12px"><div class="pr" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="pt" style="margin:0">Évolution estimée</div><div class="pr" style="gap:4px">${[['weight', 'Poids'], ['waist', 'Taille'], ['arm', 'Bras'], ['bench', 'Force']].map(([k, l]) => `<button data-action="proj-metric" data-m="${k}" style="border:0;border-radius:10px;padding:6px 8px;font-size:12px;font-weight:600;${projMetric === k ? 'background:var(--grad);color:#fff' : 'background:#F1F2F5;color:#1C1C1E'}">${l}</button>`).join('')}</div></div>`;
   h += corpsChart(projMetric).replace(/class="a" style="[^"]*"/, 'style="width:100%;height:auto;display:block"') + `</div>`;
   h += `<button class="pb" data-action="meas-open" style="width:100%;padding:13px;font-size:15px;margin:0 0 12px;background:#ECECEF;color:#1C1C1E;box-shadow:none">✏️ Corriger mon départ et mes mesures</button>`;
-  h += `<form data-form="measure" class="pc"><div class="pt">Ajouter une mesure</div><input class="pi" type="date" name="date" value="${ymd(new Date())}" style="margin-bottom:8px">` + [['weight', 'Poids (kg)'], ['waist', 'Tour de taille (cm)'], ['arm', 'Bras (cm)'], ['waistObj', 'Objectif tour de taille (cm)']].map(([n, l]) => `<input class="pi" name="${n}" inputmode="decimal" placeholder="${l}" style="margin-bottom:8px">`).join('') + `<button class="pb" type="submit" style="width:100%">Ajouter</button></form>`;
+  h += `<form data-form="measure" class="pc"><div class="pt">Nouvelles mesures</div><input class="pi" type="date" name="date" value="${ymd(new Date())}" style="margin-bottom:8px">` + [['weight', 'Poids (kg)'], ['waist', 'Tour de taille (cm)'], ['arm', 'Bras (cm)'], ['waistObj', 'Objectif tour de taille (cm)']].map(([n, l]) => `<input class="pi" name="${n}" inputmode="decimal" placeholder="${l}" style="margin-bottom:8px">`).join('') + `<button class="pb" type="submit" style="width:100%">Ajouter</button></form>`;
   const ph = state.photos, start = parseYmd(state.settings.startDate), today = startOfDay(new Date());
   h += `<div class="pc"><div class="pt">Photos</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">`;
   for (let i = 1; i <= 6; i++) { const due = addDays(start, 14 * i), f = ph.list.find(p => Math.abs(daysBetween(due, parseYmd(p.date))) <= 4);
