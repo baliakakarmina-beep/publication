@@ -434,12 +434,12 @@ body.dark .nu .nchip.on{color:#7ED36A}
 
   /* ---------- branchements : PC (maquette) et téléphone ---------- */
   const vn0 = viewNutrition;
-  viewNutrition = function () { return tab === 'resume' ? '' : vn0.apply(this, arguments); };
+  viewNutrition = function () { return tab === 'resume' ? '' : vn0.apply(this, arguments) + `<div class="a nu" style="left:600px;top:52px">${seg()}</div>`; };
   Object.defineProperty(VIEWS2.nutrition, 'H', { get() { return tab === 'resume' ? 0 : 1024; }, configurable: true });
   EXTRAS.nutrition = () => {
     if (innerWidth <= 900) return tab === 'resume' ? '' : `<div class="nu" style="margin:6px 0 16px">${recettesHTML()}</div>`;
     if (tab === 'resume') return `${CV.tx(305, 58, 'Nutrition', 50, { fw: 800, w: 400, ls: -.02 })}<div class="a nu" style="left:600px;top:52px">${seg()}</div><div class="nu" style="padding:122px 0 40px 303px;width:1512px;box-sizing:border-box">${resumeHTML()}</div>`;
-    return `<div class="a nu" style="left:600px;top:-972px">${seg()}</div><div class="nu" style="margin:24px 0 40px 303px;width:1209px"><h3 style="font-size:26px;margin:0 0 6px;font-weight:800">Recettes</h3><p class="nmuted" style="margin:0 0 12px">Ton plat de la semaine est juste au-dessus. Voici d’autres idées, riz + poulet d’abord.</p>${recettesHTML()}</div>`;
+    return `<div class="nu" style="margin:24px 0 40px 303px;width:1209px"><h3 style="font-size:26px;margin:0 0 6px;font-weight:800">Recettes</h3><p class="nmuted" style="margin:0 0 12px">Ton plat de la semaine est juste au-dessus. Voici d’autres idées, riz + poulet d’abord.</p>${recettesHTML()}</div>`;
   };
   if (typeof PHONE_VIEWS !== 'undefined') {
     const pn0 = PHONE_VIEWS.nutrition;
