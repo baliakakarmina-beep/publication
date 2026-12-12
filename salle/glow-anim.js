@@ -2,6 +2,7 @@
    Les boîtes/cartes, elles, se soulèvent (voir cardHover dans index.html). */
 (function () {
   'use strict';
+  try { if (localStorage.getItem('wa-fx') === 'off') return; } catch (e) { /* rien */ }
   if (matchMedia('(hover: none)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const SEL = '#view button, #view .navi, #view .chip, #view .pill, #view .nchip, #nuR button, .modal button, .modal-wrap button, #tabbar button, .shside .navi';
   const SKIP = '.cb, .ck, .check, .themebtn, .kseg > button, .nseg button, .ntabs button, .nmopen, .bx, .del, .ripple, [data-nu-btab], .nstep2 button';
