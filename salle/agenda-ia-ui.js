@@ -383,6 +383,7 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
   function block(it, k, g) {
     const D = A.dayNum(k) * 1440, s = it.s - D, e = Math.min(it.e - D, g.hi), h = Math.max(17, (e - s) * PPM - 2), top = (s - g.lo) * PPM;
     const moved = !!it.change, done = (it.role === 'salle' ? state.status[k] === 'done' : !!state.taskDone[it.id]);
+    if (done && it.role !== 'salle') return '';   // tâche faite : elle disparaît (même après rechargement)
     const badge = moved ? (KIND[it.change] || ['⇄'])[0] : '';
     const roomy = h > 44;
     const tip = `${it.title} · ${clock(it.s)}–${clock(it.e)}${it.change && it.o ? ` (prévu ${clock(it.o.s)}–${clock(it.o.e)})` : ''}${it.why ? ' · ' + it.why : ''}`;
@@ -410,7 +411,7 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
   /* --- mois : une case par jour, les évènements importants seulement --- */
   function chipsOf(r) {
     const key = it => { const b = A.baseKey(it.uid || ''); return it.kind === 'imprevu' || it.kind === 'cours' ? 0 : it.kind === 'externe' ? 1 : b === 'live' ? 2 : it.role === 'salle' ? 3 : 9; };
-    return r.items.filter(it => key(it) < 9).sort((a, b) => key(a) - key(b) || a.s - b.s);
+    return r.items.filter(it => key(it) < 9 && !(it.role !== 'salle' && state.taskDone[it.id])).sort((a, b) => key(a) - key(b) || a.s - b.s);
   }
   function monthHTML(S) {
     const first = U.day.slice(0, 8) + '01', start = mondayKey(first), nk = ymd(new Date());
@@ -616,7 +617,7 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
       const id = el.dataset.aiaDone, k = el.dataset.k, f = findItem(id, k); U.pop = null;
       if (f && f.it.role === 'salle') { if (state.status[k] === 'done') delete state.status[k]; else if (k > todayKey()) toast('Ça se valide le jour J 😉'); else state.status[k] = 'done'; }
       else if (state.taskDone[id]) delete state.taskDone[id]; else state.taskDone[id] = 'done';
-      save(); return done();
+      save(); if (state.taskDone[id]) toast('Tâche faite ✅ elle disparaît'); return done();
     }
     if (q('[data-aia-url]')) { const ag = AG(); ag.ecoleUrl = (document.getElementById('aiaUrl').value || '').trim(); save(); return void fetchEcoleUrl(false).then(() => done()); }
     if (q('[data-aia-clearecole]')) return void applyChange(ag => { ag.ecoleIcs = ''; }, 'Le retrait du flux importé');
@@ -670,7 +671,7 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
     for (const it of r.items.slice().sort((a, b) => a.s - b.s)) {
       if (!placed && now < it.e) { placed = true; if (now < it.s) o += `<div class="nw" id="phNow">${pad(Math.floor((now - D) / 60))}:${pad((now - D) % 60)}</div>`; }
       const cur = isT && now >= it.s && now < it.e, mv = !!it.change, past = isT && now >= it.e;
-      const dn = it.role === 'salle' ? state.status[k] === 'done' : !!state.taskDone[it.id], canDo = !it.fixed || it.role === 'salle';
+      const dn = it.role === 'salle' ? state.status[k] === 'done' : !!state.taskDone[it.id], canDo = !it.fixed || it.role === 'salle'; if (dn && it.role !== 'salle') continue;
       const why = mv ? `⇄ ${it.o ? 'avant ' + clock(it.o.s) : ((KIND[it.change] || ['', 'déplacé'])[1])}${it.why ? ' · ' + it.why : ''}` : (it.why || '');
       o += `<div class="it k-${catC(it)} ${it.fixed ? 'fx' : ''} ${mv ? 'mv' : ''} ${dn ? 'dn' : ''} ${past ? 'past' : ''} ${cur ? 'cur' : ''}" ${cur ? 'id="phCur"' : ''}>
         <div class="tm"><b>${clock(it.s)}</b><span>${clock(it.e)}</span></div>
