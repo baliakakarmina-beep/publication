@@ -1455,7 +1455,7 @@ function renderToday() {
 }
 function habitTiles() {
   const s = state.settings, k = ymd(new Date()), h = state.habits[k] || {};
-  const t = (cls, ico, label, val, obj, unit, ctrl, dec = 0) => `<div class="tile ${(val || 0) >= obj ? 'ok' : ''}"><div class="th"><span style="color:${cls}">${ic(ico)}</span>${label}</div><div class="tv num">${val ? fmtNum(val, dec) : 0}<small>/${fmtNum(obj, dec)}${unit}</small></div>${ctrl}</div>`;
+  const t = (cls, ico, label, val, obj, unit, ctrl, dec = 0) => `<div class="tile ${(val || 0) >= obj ? 'ok' : ''}"><div class="th"><span style="color:${cls}">${ic(ico)}</span>${label}</div><div class="tv num">${label === 'Eau' ? `${eauL(val)}<small> L</small>` : `${val ? fmtNum(val, dec) : 0}<small>/${fmtNum(obj, dec)}${unit}</small>`}</div>${ctrl}</div>`;
   return `<div class="tiles3">
     ${t('#2f7df6', 'drop', 'Eau', h.eau, s.eauObj, '', `<button class="btn" data-action="eau" data-d="1">+1</button>`)}
     ${t('#f2564a', 'steps', 'Pas', h.pas, s.pasObj, '', `<input class="input num" type="number" min="0" step="100" inputmode="numeric" placeholder="pas" data-habit="pas" value="${h.pas || ''}" style="margin-top:2px">`)}
@@ -1719,6 +1719,8 @@ function delEcart(id) { delete state.ecarts[id]; save(); renderApp(); toast('Éc
 
 /* --- NUTRITION ------------------------------------------------------- */
 let nutTab = 'prep';
+const eauL = v => String(+((v || 0) * .25).toFixed(2)).replace('.', ',');   // verres de 25 cl → litres
+const eauTxt = v => `${eauL(v)} L`;
 const shopWeek = () => state.shop[ymd(mondayOf(new Date()))] || {};
 function toggleShop(name, on) {
   const wk = ymd(mondayOf(new Date())), w = state.shop[wk] = state.shop[wk] || {};
@@ -1845,8 +1847,9 @@ function eventsOn(d) {
   return out.sort((a, b) => a.at - b.at);
 }
 const DOT_COL = { sport: '#f2564a', ecole: '#2f7df6', live: '#8e44d8', menage: '#6c63e0', courses: '#2fb45a', famille: '#ff9500', perso: '#9aa0ab' };
+const visibleEv = d => eventsOn(d).filter(e => !(e.done && e.kind !== 'session'));   // tâche faite = elle disparaît
 function renderPlanning() {
-  const mon = mondayOf(new Date()), wk = weekInfo(mon), today = ymd(new Date()), evs = eventsOn(parseYmd(planDay));
+  const mon = mondayOf(new Date()), wk = weekInfo(mon), today = ymd(new Date()), evs = visibleEv(parseYmd(planDay));
   const strip = Array.from({ length: 7 }, (_, i) => {
     const d = addDays(mon, i), k = ymd(d), e0 = eventsOn(d).find(x => x.cls !== 'perso') || eventsOn(d)[0], on = k === planDay;
     return `<button class="d ${on ? 'on' : ''}" data-action="plan-day" data-k="${k}">${DAYS_SHORT[i]}${on ? `<b>${d.getDate()}</b>` : `<i style="background:${e0 ? DOT_COL[e0.cls] : '#dfe2e8'}"></i>`}</button>`;
@@ -2891,7 +2894,7 @@ function viewToday() {
   const s = state.settings, hb = state.habits[tk] || {};
   o += CV.card(852, 795, 198, 163) + CV.card(1078, 795, 210, 163) + CV.card(1304, 795, 208, 163);
   o += CV.im(878, 832, 24, 28, 'ic/drop.png') + CV.tx(916, 832, 'Eau', 22, { fw: 600, w: 100 });
-  o += CV.tx(878, 882, `${hb.eau || 0}/${s.eauObj}`, 40, { fw: 700, w: 150 });
+  o += CV.tx(878, 882, eauTxt(hb.eau), 40, { fw: 700, w: 150 });
   o += CV.btn(982, 881, 62, 62, 'data-action="eau" data-d="1"', '+1', 'font-size:22px;font-weight:700;color:#E9473D;background:#FCEBE8;box-shadow:none;border-radius:50%');
   o += CV.im(1100, 832, 28, 28, 'ic/shoe.png') + CV.tx(1142, 832, 'Pas', 22, { fw: 600, w: 100 });
   o += CV.tx(1102, 882, `${hb.pas || 0}/${s.pasObj}`, 40, { fw: 700, w: 200 });
@@ -3161,7 +3164,7 @@ function viewPlanning() {
   o += CV.box(295, 207, 788, 80, 'border-radius:20px;background:#FCE8E6') + CV.im(320, 247, 52, 40, 'ic/dumb_rp.png');
   o += CV.tx(388, 247, `<b style="font-weight:700">Salle</b> cette semaine : ${wk.done}/${wk.target}`, 31, { fw: 600, w: 660, c: '#7A1714' });
   // frise horaire
-  const evs = eventsOn(sel).slice(0, 5), ROWS = [363, 491, 604, 701, 807];
+  const evs = visibleEv(sel).slice(0, 5), ROWS = [363, 491, 604, 701, 807];
   o += CV.dv(423, 323, 2, 528, '#E3E6EC');
   if (!evs.length) o += CV.tx(760, 520, plannedType(sel) ? 'Rien de prévu ce jour-là 😎' : 'Jour de repos 😴 · rien de prévu', 26, { al: 'c', w: 600, c: '#6E6E73' });
   evs.forEach((e, k) => { const cy = ROWS[k], C = EVC[e.cls] || EVC.perso;
@@ -3398,7 +3401,7 @@ function phToday() {
   h += `<div class="pc"><div class="pt">${c.rest ? 'Jour de repos 😴' : 'Séance du jour : ' + esc(SESSION_TYPES[c.type].name) + ', ' + c.when}</div>`;
   h += c.rest ? `<div class="pm">Prochaine séance : <b>${esc(SESSION_TYPES[c.type].name)}</b>, ${c.when}. Pas de salle aujourd’hui : récupère bien 💤</div>` : x ? `<div class="pr" style="align-items:flex-start;gap:12px"><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:800">${esc(x.name)}</div><div class="pm">${x.sets}x${esc(x.reps)}, repos ${x.rest}s</div><input class="pi" id="kgIn" data-kg="${esc(x.name)}" inputmode="decimal" placeholder="kg" value="${curKg(x.name)}" style="margin:10px 0"><button class="pb" style="width:100%" data-action="serie">✓ Série faite</button></div><div id="restTxt" style="font-size:26px;font-weight:800;width:70px;text-align:center">${x.rest}s</div></div>` : '<div class="pm">Tout est fait 🔥</div>';
   h += `<div class="bar2" style="position:relative;left:0;top:0;width:100%;height:10px;margin-top:12px"><i style="width:${c.nDone / c.list.length * 100}%"></i></div><div class="pm" style="margin-top:6px">${c.nDone}/${c.list.length} exercices</div>${c.rest ? '' : `<button class="pb" style="width:100%;padding:14px;font-size:17px;margin-top:12px" data-action="view" data-v="seance">▶ Commencer la séance</button>`}</div>`;
-  h += `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">` + [['Eau', `${hb.eau || 0}/${s.eauObj}`, `<button class="pb" style="padding:6px;font-size:13px;width:100%" data-action="eau" data-d="1">+1</button>`], ['Pas', `${hb.pas || 0}/${s.pasObj}`, `<input class="pi" data-habit="pas" inputmode="numeric" placeholder="pas" value="${hb.pas || ''}" style="padding:6px"><button class="pb" data-action="trajets" style="padding:6px;font-size:12px;width:100%;margin-top:6px;background:#ECECEF;color:#1C1C1E;box-shadow:none">🚶 Trajets</button>`], ['Sommeil', `${hb.sommeil || 0}/${fmtNum(s.sommeilObj, 1)}h`, `<input class="pi" data-habit="sommeil" inputmode="decimal" placeholder="h" value="${hb.sommeil || ''}" style="padding:6px">`]]
+  h += `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">` + [['Eau', eauTxt(hb.eau), `<button class="pb" style="padding:6px;font-size:13px;width:100%" data-action="eau" data-d="1">+1</button>`], ['Pas', `${hb.pas || 0}/${s.pasObj}`, `<input class="pi" data-habit="pas" inputmode="numeric" placeholder="pas" value="${hb.pas || ''}" style="padding:6px"><button class="pb" data-action="trajets" style="padding:6px;font-size:12px;width:100%;margin-top:6px;background:#ECECEF;color:#1C1C1E;box-shadow:none">🚶 Trajets</button>`], ['Sommeil', `${hb.sommeil || 0}/${fmtNum(s.sommeilObj, 1)}h`, `<input class="pi" data-habit="sommeil" inputmode="decimal" placeholder="h" value="${hb.sommeil || ''}" style="padding:6px">`]]
     .map(([l, v, ctl]) => `<div class="pc" style="margin:0;padding:12px"><div class="pm" style="font-weight:600">${l}</div><div style="font-size:17px;font-weight:800;margin:4px 0 8px">${v}</div>${ctl}</div>`).join('') + `</div>`;
   return h;
 }
@@ -3457,7 +3460,7 @@ function phNutrition() {
 
 /* Planning */
 function phPlanning() {
-  const mon = mondayOf(new Date()), wk = weekInfo(mon), sel = parseYmd(planDay), evs = eventsOn(sel);
+  const mon = mondayOf(new Date()), wk = weekInfo(mon), sel = parseYmd(planDay), evs = visibleEv(sel);
   let h = PH_HEAD('Planning', PH_BELL());
   h += `<div class="pc" style="padding:8px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px">` + Array.from({ length: 7 }, (_, d) => { const day = addDays(mon, d), on = ymd(day) === planDay; return `<button data-action="plan-day" data-k="${ymd(day)}" style="border:0;border-radius:14px;padding:8px 0;font-weight:700;font-size:12px;${on ? 'background:var(--grad);color:#fff' : 'background:none;color:#1C1C1E'}">${DAYS_SHORT[d]}<br><b style="font-size:16px">${day.getDate()}</b></button>`; }).join('') + `</div>`;
   h += `<div class="pc" style="background:#FCE8E6;color:#7A1714;font-weight:800;font-size:16px">Salle cette semaine : ${wk.done}/${wk.target}</div>`;
@@ -3786,7 +3789,7 @@ function viewToday() {
   const s = state.settings, hb = state.habits[tk] || {};
   o += CV.card(852, 795, 198, 163) + CV.card(1078, 795, 210, 163) + CV.card(1304, 795, 208, 163);
   o += CV.ic(878, 832, 24, 'drop', '#2F7DF6') + CV.tx(916, 832, 'Eau', 22, { fw: 600, w: 100 });
-  o += CV.tx(878, 882, `${hb.eau || 0}/${s.eauObj}`, 40, { fw: 700, w: 150 });
+  o += CV.tx(878, 882, eauTxt(hb.eau), 40, { fw: 700, w: 150 });
   o += CV.btn(982, 881, 62, 62, 'data-action="eau" data-d="1"', '+1', 'font-size:22px;font-weight:700;color:#E9473D;background:#FCEBE8;box-shadow:none;border-radius:50%');
   o += CV.ic(1100, 832, 28, 'shoe', '#E9473D') + CV.tx(1142, 832, 'Pas', 22, { fw: 600, w: 100 });
   o += `<button class="btn soft progbtn" data-action="trajets" title="Estimer mes pas avec mes trajets" style="left:1186px;top:814px;width:90px;height:38px;font-size:15px;font-weight:700;border-radius:19px;gap:4px">🚶 Trajets</button>`;
@@ -4732,5 +4735,6 @@ exoProbe();
 <script src="agenda-ia-ui.js"></script>
 <script src="nutrition-ui.js"></script>
 <script src="seg-anim.js"></script>
+<script src="defis-ui.js"></script>
 </body>
 </html>
