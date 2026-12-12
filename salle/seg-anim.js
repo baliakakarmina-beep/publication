@@ -5,18 +5,19 @@
   const SEL = '.nu .nseg, #nuR .ntabs, .aia-sw .seg';
   const css = new CSSStyleSheet();
   css.replaceSync(`
-.kseg{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:stretch;padding:4px !important;border-radius:14px !important;overflow:visible !important;
-  background:rgba(40,36,70,.88) !important;border:1px solid rgba(255,255,255,.16) !important;
-  box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 10px 26px rgba(10,5,40,.28) !important;-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%)}
+.kseg{--ka:var(--nu-acc,var(--aia-acc,#2FB45A));--km:var(--nu-mut,var(--aia-mut,#6E6E73));position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:stretch;padding:5px !important;border-radius:16px !important;overflow:visible !important;
+  background:color-mix(in srgb,var(--ka) 13%,transparent) !important;border:1.5px solid color-mix(in srgb,var(--ka) 32%,transparent) !important;
+  box-shadow:inset 0 2px 5px color-mix(in srgb,var(--ka) 14%,transparent) !important}
 .kseg.kfull{display:grid;width:100%}
-.kseg>button{position:relative;z-index:1;border:0 !important;background:none !important;box-shadow:none !important;color:rgba(240,240,250,.80) !important;
-  font-family:inherit;font-size:14px;font-weight:700;padding:9px 18px !important;border-radius:10px !important;transition:color .25s;cursor:pointer;white-space:nowrap}
+.kseg>button{position:relative;z-index:1;border:0 !important;background:none !important;box-shadow:none !important;color:var(--km) !important;
+  font-family:inherit;font-size:17px;font-weight:800;line-height:1.2;padding:12px 30px !important;border-radius:12px !important;transition:color .25s;cursor:pointer;white-space:nowrap}
 .kseg>button.on,.kseg>button.aon,.kseg>button.actif{color:#fff !important}
-.kseg>.kcur{position:absolute;z-index:0;top:4px;bottom:4px;left:0;width:0;border-radius:10px;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.12));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 10px rgba(10,5,40,.4);
+.kseg>.kcur{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:0;border-radius:12px;pointer-events:none;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ka) 88%,#fff),var(--ka) 55%,color-mix(in srgb,var(--ka) 82%,#000));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px color-mix(in srgb,var(--ka) 45%,transparent);
   transition:transform .35s cubic-bezier(.3,1.3,.5,1),width .35s cubic-bezier(.3,1.3,.5,1)}
 .kseg>.kcur.knoanim{transition:none}
+@media(max-width:900px){.kseg>button{font-size:15px;padding:10px 0 !important}}
 `);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, css];
 
