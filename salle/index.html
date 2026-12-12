@@ -3045,23 +3045,23 @@ function viewCorps() {
   kp.forEach(([f, label, unit, ico, cx, cw]) => {   // mise en page commune aux 4 cartes : icône + titre + pastille, valeur, objectif + %, barre
     const X = cx + 20, R = cx + cw - 20, W = cw - 40;
     o += CV.card(cx, 100, cw, 132);
-    o += CV.im(X, 128, 30, 30, ico).replace('left:' + X + 'px', 'left:' + X + 'px');
-    o += CV.tx(X + 40, 128, label, 20, { fw: 700, w: cw - 150 });
-    const bar = pct => `<div class="a" style="left:${X}px;top:215px;width:${W}px;height:6px;border-radius:9px;background:#F0E4E2;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100, pct)}%;border-radius:9px;background:var(--grad)"></i></div>`;
+    o += CV.im(X - 6, 119, 30, 30, ico);
+    o += CV.tx(X + 31, 119, label, 19, { fw: 700, w: cw - 150 });
+    const bar = pct => `<div class="a" style="left:${X}px;top:206px;width:${W}px;height:6px;border-radius:9px;background:#F0E4E2;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100, pct)}%;border-radius:9px;background:var(--grad)"></i></div>`;
     if (f === 'goal') { const T = goalsAll();
-      o += CV.tx(X, 165, T.n ? `${T.pct}<small style="font-size:24px;font-weight:700;margin-left:6px">%</small>` : '—', 44, { fw: 800, w: 200, ls: -.02, c: T.pct >= 100 ? '#34A853' : '#1C1C1E' });
-      o += CV.tx(R + 6, 128, T.n ? `${T.n} objectif${T.n > 1 ? 's' : ''}` : '', 15, { fw: 700, w: 120, al: 'r', c: '#8E8E93' });
-      o += CV.tx(X, 201, T.text ? esc(T.text) : 'Moyenne de tes objectifs', 16, { fw: 600, w: W, c: '#6E6E73', clip: true });
+      o += CV.tx(X, 156, T.n ? `${T.pct}<small style="font-size:22px;font-weight:800;margin-left:6px">%</small>` : '—', 40, { fw: 800, w: 200, ls: -.02, c: T.pct >= 100 ? '#34A853' : '#1C1C1E' });
+      o += CV.tx(R + 6, 119, T.n ? `${T.n} objectif${T.n > 1 ? 's' : ''}` : '', 15, { fw: 700, w: 120, al: 'r', c: '#8E8E93' });
+      o += CV.tx(X, 190, T.text ? esc(T.text) : 'Moyenne de tes objectifs', 16, { fw: 600, w: W, c: '#6E6E73', clip: true });
       o += bar(T.pct);
       o += `<button class="a" data-action="goal-open" title="Mon objectif physique" style="left:${cx}px;top:100px;width:${cw}px;height:132px;background:none;border:0;cursor:pointer"></button>`;
       return; }
     const L = lastOf(f), v = L ? fmtNum(L[0], 1) : '—', d = L ? L[1] : 0, G = goalOf(f);
-    o += CV.tx(X, 165, `${v}<small style="font-size:24px;font-weight:700;margin-left:8px">${unit}</small>`, 44, { fw: 800, w: 260, ls: -.02 });
-    if (L) o += CV.tx(R + 6, 128, `<span style="color:${d >= 0 ? '#34A853' : '#E5484D'};background:${d >= 0 ? '#E8F6EC' : '#FDECEC'};padding:3px 9px;border-radius:12px">${d >= 0 ? '▲' : '▼'} ${signed(d, 1)}</span>`, 15, { fw: 700, w: 120, al: 'r' });
-    o += CV.tx(X, 201, G.target != null ? `🎯 ${fmtNum(G.target, 1)} ${unit}` : '🎯 Fixer un objectif', 17, { fw: 600, w: 170, c: '#6E6E73' });
-    if (G.target != null) o += CV.tx(R, 201, `${G.pct} %`, 17, { fw: 800, w: 90, al: 'r', c: G.pct >= 100 ? '#34A853' : '#E9473D' });
+    o += CV.tx(X, 156, `${v}<small style="font-size:22px;font-weight:800;margin-left:7px">${unit}</small>`, 40, { fw: 800, w: 260, ls: -.02 });
+    if (L) o += CV.tx(R + 6, 119, `<span style="color:${d >= 0 ? '#34A853' : '#E5484D'};background:${d >= 0 ? '#E8F6EC' : '#FDECEC'};padding:3px 9px;border-radius:12px">${d >= 0 ? '▲' : '▼'} ${signed(d, 1)}</span>`, 15, { fw: 700, w: 120, al: 'r' });
+    o += CV.tx(X, 190, G.target != null ? `🎯 ${fmtNum(G.target, 1)} ${unit}` : '🎯 Fixer un objectif', 17, { fw: 600, w: 170, c: '#6E6E73' });
+    if (G.target != null) o += CV.tx(R, 190, `${G.pct} %`, 17, { fw: 800, w: 90, al: 'r', c: G.pct >= 100 ? '#34A853' : '#E9473D' });
     o += bar(G.pct);
-    o += `<button class="a" data-action="goal-open" data-f="${f}" title="Changer mon objectif" style="left:${cx}px;top:186px;width:${cw}px;height:46px;background:none;border:0;cursor:pointer"></button>`;
+    o += `<button class="a" data-action="goal-open" data-f="${f}" title="Changer mon objectif" style="left:${cx}px;top:176px;width:${cw}px;height:56px;background:none;border:0;cursor:pointer"></button>`;
   });
   // graphique
   o += CV.card(256, 250, 890, 530);
