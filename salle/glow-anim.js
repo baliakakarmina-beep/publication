@@ -7,7 +7,6 @@
   const SKIP = '.cb, .ck, .check, .themebtn, .kseg > button, .nseg button, .ntabs button, .nmopen, .bx, .del, .ripple, [data-nu-btab], .nstep2 button';
   const css = new CSSStyleSheet();
   css.replaceSync(`
-.kglow{position:relative}
 .kglow::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;z-index:0;
   background:radial-gradient(120px circle at var(--gx,50%) var(--gy,50%),color-mix(in srgb,var(--c1,var(--nu-acc,#F2564A)) 34%,transparent),transparent 70%)}
 .kglow.kon::before{opacity:1}
