@@ -411,6 +411,20 @@ body.widget-mode .w-foot{grid-area:foot}
 .shi .card.hov{margin-top:-5px;border-color:color-mix(in srgb,var(--c1,#F2564A) 30%,transparent);
   box-shadow:0 1px 2px rgba(60,40,40,.05),0 26px 50px -24px color-mix(in srgb,var(--c1,#F2564A) 55%,transparent)}
 .shi .card.hov::after{opacity:1}
+/* mêmes effets pour les « cartes » dessinées avec des boîtes (.a.hv) et pour les blocs ajoutés sous les maquettes */
+.shi .a.hv{transition:margin-top .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.shi .a.hv::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--c1,#F2564A) 13%,transparent),transparent 60%)}
+.shi .a.hv.hov{margin-top:-5px;box-shadow:0 26px 50px -24px color-mix(in srgb,var(--c1,#F2564A) 55%,transparent)}
+.shi .a.hv.hov::after{opacity:1}
+@media (hover:hover){
+.ecbox,.net-tiles .net,.sticky .sn,.tile,.aia-inline .blk{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.ecbox:hover,.net-tiles .net:hover,.sticky .sn:hover,.tile:hover{transform:translateY(-4px);box-shadow:0 22px 40px -22px color-mix(in srgb,var(--c1,#F2564A) 55%,transparent)}
+.btn,.pb,button.sync{transition:transform .2s cubic-bezier(.2,.8,.2,1),filter .2s}
+.btn:hover,.pb:hover{transform:translateY(-2px)}
+.btn:active,.pb:active{transform:translateY(0) scale(.97)}
+}
+@media (hover:none){.pc,.ncd,.nrc{transition:transform .18s cubic-bezier(.2,.8,.2,1)}.pc:active,.ncd:active,.nrc:active{transform:scale(.985)}}
 .shi .lift{transition:margin-top .35s cubic-bezier(.2,.8,.2,1)}
 .shi .lift.up{margin-top:-5px}
 body.dark .shi .card.hov{box-shadow:0 26px 50px -24px color-mix(in srgb,var(--c1,#F2564A) 70%,transparent)}
@@ -4466,12 +4480,24 @@ document.addEventListener('input', e => {
 /* ---- Survol des cartes (bureau) : la carte et son contenu se soulèvent ensemble ---- */
 (function cardHover() {
   if (REDUCED || matchMedia('(hover: none)').matches) return;
+  const memo = new WeakMap(), SKIP = ['tx', 'ic', 'im', 'dv', 'pl', 'bar2', 'ring', 'cb', 'chev', 'navi', 'shpill', 'themebtn', 'shtop', 'shside', 'sync', 'bell', 'roundbtn', 'sp', 'tl', 'note'];
+  const isCardish = el => {
+    if (el.classList.contains('card')) return true;
+    if (memo.has(el)) return memo.get(el);
+    let ok = false;
+    if (el.classList.contains('a') && el.tagName === 'DIV' && !SKIP.some(c => el.classList.contains(c)) && el.offsetWidth >= 180 && el.offsetHeight >= 56) {
+      const cs = getComputedStyle(el), m = cs.backgroundColor.match(/[\d.]+/g) || [];
+      ok = parseFloat(cs.borderTopLeftRadius) >= 14 && m.length >= 3 && (m.length < 4 || +m[3] > .5) && !(+m[0] > 235 && +m[1] > 235 && +m[2] > 235 && false);
+    }
+    if (ok) el.classList.add('hv');
+    memo.set(el, ok); return ok;
+  };
   let cur = null, kids = [];
   const off = () => { if (cur) cur.classList.remove('hov'); kids.forEach(k => k.classList.remove('up')); cur = null; kids = []; };
   document.addEventListener('pointermove', e => {
     const root = document.querySelector('#view .shi');
     if (!root || document.body.classList.contains('phone') || document.querySelector('#modalRoot .modal')) return off();
-    const cards = [...root.querySelectorAll(':scope > .card')];
+    const cards = [...root.children].filter(isCardish);
     let hit = null, best = 1e12;
     for (const c of cards) { const r = c.getBoundingClientRect();
       if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && r.width * r.height < best) { hit = c; best = r.width * r.height; } }
