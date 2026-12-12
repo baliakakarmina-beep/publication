@@ -60,7 +60,16 @@
       ing: [[n.meat, 'g', n.protein.name, '🍗'], [n.rice, 'g', 'Riz basmati (cru)', '🍚'], [130, 'g', 'Brocoli', '🥦'], [70, 'g', 'Carottes', '🥕'], [25, 'g', 'Oignon', '🧅'], [8, 'ml', 'Huile d’olive', '🫒'], ...(n.eggs ? [[n.eggs, '', 'Œufs', '🥚']] : []), [1, 'c. à s.', 'Sauce yaourt citron-ail ou soja-miel', '🥣']],
       steps: [['Cuire le riz selon les indications du paquet.', [1]], ['Faire revenir le poulet dans une poêle avec l’huile d’olive, puis assaisonner.', [0, 5]], ['Rôtir les légumes au four à 200 °C pendant 20 à 25 min.', [2, 3, 4]], ['Remplir les boîtes : viande, riz et légumes. Ajouter la sauce au moment de manger.', [n.eggs ? 7 : 6]]] };
   }
-  const recipes = () => RECIPES.map(recipeFull);
+  /* portions adaptées au quota : on multiplie les quantités pour qu'une portion fasse ≈ le repas du plan (midi/soir) */
+  let adaptOn = lsGet('nu-adapt') !== '0';
+  const mealKcal = () => recipeFull(RECIPES[0]).kcal;
+  function adaptR(r) {
+    if (r.id === 'bowl' || !adaptOn || !r.kcal) return r;
+    const k = Math.min(2.5, Math.max(.5, Math.round(mealKcal() / r.kcal * 20) / 20)), rnd = i => (['', 'pièce', 'gousses'].includes(i[1]) ? Math.max(.5, Math.round(i[0] * k * 2) / 2) : i[0] * k);
+    return { ...r, k, kcal: Math.round(r.kcal * k), p: Math.round(r.p * k), c: Math.round(r.c * k), f: Math.round(r.f * k), ing: r.ing.map(i => [rnd(i), ...i.slice(1)]) };
+  }
+  const recipes = () => RECIPES.map(recipeFull).map(adaptR);
+  const kTxt = r => (r.k ? `×${String(r.k).replace('.', ',')}` : '');
 
   /* ---------- journal ---------- */
   const targets = () => { const n = nutritionPlan(), kcal = n.kcal, p = n.prot, f = Math.round(kcal * .27 / 9), c = Math.max(0, Math.round((kcal - p * 4 - f * 9) / 4)); return { kcal, p, c, f, n }; };
@@ -265,7 +274,8 @@ body.dark .nu .nchip.on{color:#7ED36A}
     if (RF.kcal) { const [a, b] = RF.kcal.split('-').map(Number); list = list.filter(r => r.kcal >= a && r.kcal < b); }
     if (RF.fav) list = list.filter(r => FAV()[r.id] > 0);
     const rp = recipes().filter(r => r.tags.includes('rizpoulet')), day = rp[Math.floor(Date.now() / 864e5) % rp.length];
-    return `<div class="nseg" style="margin-bottom:12px"><button data-nu-rf="fav:0" class="${RF.fav ? '' : 'on'}">Découverte</button><button data-nu-rf="fav:1" class="${RF.fav ? 'on' : ''}">Mes favoris</button></div>
+    return `<label class="nadapt"><input type="checkbox" data-nu-adapt ${adaptOn ? 'checked' : ''}><span>🎯 <b>Adapter les portions à mon quota</b><small>Une portion ≈ ${mealKcal()} kcal (ton repas du plan). Les grammes sont recalculés.</small></span></label>
+      <div class="nseg" style="margin-bottom:12px"><button data-nu-rf="fav:0" class="${RF.fav ? '' : 'on'}">Découverte</button><button data-nu-rf="fav:1" class="${RF.fav ? 'on' : ''}">Mes favoris</button></div>
       <div class="nchips">${CATS.map(([k, l]) => `<button class="nchip ${RF.cat === k ? 'on' : ''}" data-nu-rf="cat:${k}">${l}</button>`).join('')}</div>
       <div class="nchips">${KC.map(([k, l]) => `<button class="nchip ${RF.kcal === k ? 'on' : ''}" data-nu-rf="kcal:${k}">${l === 'Toutes' ? 'Toutes les kcal' : l + ' kcal'}</button>`).join('')}</div>
       ${!RF.fav && RF.cat === 'all' && !RF.kcal ? `<h4>⭐ Recette du jour</h4><div class="nhero">${recipeCard(day)}</div><h4>Toutes les recettes</h4>` : ''}
@@ -293,7 +303,7 @@ body.dark .nu .nchip.on{color:#7ED36A}
       <div class="ntab">${[['Lipides', r.f + ' g'], ['Glucides', r.c + ' g'], ['Part de ton objectif du jour', Math.round(r.kcal / T.kcal * 100) + ' %'], ['Temps de préparation', r.min + ' min']].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`; }
     return `<div class="nrv"><div class="nrvh"><button class="nib" data-rv="close" aria-label="Retour">‹</button><b class="nttl">${esc(r.name)}</b><button class="nib" data-rv="copy" aria-label="Copier le nom">⧉</button><button class="nib" data-rv="share" aria-label="Partager">⤴</button><button class="nib" data-rv="fav" aria-label="Favori">${fv ? '★' : '☆'}</button></div>
       <div class="nrvb"><div class="nphw"><img class="nphoto" src="${photo(r)}" alt="" onerror="this.remove()"><label class="nphb">📷 Changer la photo<input type="file" accept="image/*" data-rv-file hidden></label>${myPhoto(r.id) ? '<button class="nphb nphr" data-rv="phreset">↺</button>' : ''}</div><div class="nrow2"><div class="nstep2"><button data-rv="minus" aria-label="Moins">−</button><span>${n} portion${n > 1 ? 's' : ''}</span><button data-rv="plus" aria-label="Plus">+</button></div><button class="nbtn nblack" data-rv="addmeal">＋ Ajouter aux repas</button></div>
-      <div class="ntabs">${[['ing', 'Ingrédients'], ['prep', 'Préparation'], ['nut', 'Nutrition']].map(([k, l]) => `<button data-rv="tab:${k}" class="${RV.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${body}</div>
+      ${r.k ? `<div class="nadaptn">🎯 Portion adaptée à ton quota : <b>${kTxt(r)}</b> de la recette de base, soit ≈ <b>${r.kcal} kcal</b> par portion.</div>` : ''}<div class="ntabs">${[['ing', 'Ingrédients'], ['prep', 'Préparation'], ['nut', 'Nutrition']].map(([k, l]) => `<button data-rv="tab:${k}" class="${RV.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${body}</div>
       ${RV.pick ? `<div class="nsheet" data-rv="pickbg"><div class="nbox"><b>Ajouter 1 portion à…</b><div class="nmrow" style="margin-top:10px;flex-direction:column">${MEALS.map(([m, l, ico]) => `<button class="nbtn ${m === 'dej' ? 'npri' : ''}" data-rv="log:${m}">${ico} ${l}</button>`).join('')}</div></div></div>` : ''}</div>`;
   }
   function rvRender() { const root = rvR(), keep = root.querySelector('.nrvb'), y = keep ? keep.scrollTop : 0; root.className = 'nu open'; root.innerHTML = rvHTML(); const nb = root.querySelector('.nrvb'); if (nb) nb.scrollTop = y; }
@@ -351,6 +361,7 @@ body.dark .nu .nchip.on{color:#7ED36A}
     if ((el = q('[data-nu-tab]'))) { tab = el.dataset.nuTab; lsSet('nu-tab', tab); return void renderApp(); }
     if ((el = q('[data-nu-rf]'))) { const [a, b] = el.dataset.nuRf.split(':'); if (a === 'cat') RF.cat = b; else if (a === 'kcal') RF.kcal = b; else RF.fav = b === '1'; return void refresh(); }
     if ((el = q('[data-nu-recipe]'))) return recipeModal(el.dataset.nuRecipe);
+    if ((el = q('[data-nu-adapt]'))) { adaptOn = !!el.checked; lsSet('nu-adapt', adaptOn ? '1' : '0'); return void refresh(); }
     if ((el = q('[data-nu-pick]'))) { sel = el.dataset.nuPick; lsSet('nu-sel', sel); renderApp(); window.scrollTo({ top: 0, behavior: 'smooth' }); return toast(sel === 'bowl' ? 'Retour à ton bowl 🍗' : 'Recette affichée en haut 👆'); }
     if ((el = q('[data-nu-dishpick]'))) { closeModal(); return dishPicker(el.dataset.nuDishpick); }
     if ((el = q('[data-nu-dishset]'))) { const [m, id] = el.dataset.nuDishset.split('|'); if (id) DISH()[m] = id; else delete DISH()[m]; state.settings.dishesAt = Date.now(); save(); try { closeModal(); } catch (x) { /* rien */ } refresh(); return toast(id ? 'Plat de gamelles choisi 🍱' : 'Plat retiré'); }
@@ -457,6 +468,7 @@ body.dark .nmlist .rw{border-color:#34363D;color:#F2F2F5}
 .nmsteps{overflow:auto;font-size:20px;line-height:1.45;color:#1C1C1E;display:flex;flex-direction:column;gap:7px}body.dark .nmsteps{color:#F2F2F5}
 .nmsteps div{display:flex;gap:12px;align-items:flex-start}.nmsteps i{flex:none;width:26px;height:26px;border-radius:50%;background:#2FB45A;color:#fff;font:700 15px/26px inherit;font-family:inherit;text-align:center;font-style:normal;margin-top:2px}
 .nu .nrc.sel{outline:3px solid var(--nu-acc);outline-offset:-1px}
+.nu .nadapt{display:flex;gap:10px;align-items:center;margin:0 0 12px;padding:10px 14px;border:1.5px solid var(--nu-line);border-radius:14px;background:var(--nu-soft);cursor:pointer}.nu .nadapt input{width:20px;height:20px;accent-color:var(--nu-acc);flex:none}.nu .nadapt small{display:block;color:var(--nu-mut);font-weight:500;font-size:13px}.nu .nadaptn{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--nu-soft);font-size:14px}
 body.phone .nmlist{max-height:none}body.phone .nmlist .rw{font-size:16px;padding:8px 0}body.phone .nmlist .nico{width:26px;height:26px}
 `;
   try { const sh2 = new CSSStyleSheet(); sh2.replaceSync(css2); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sh2]; } catch (e) { /* rien */ }
@@ -479,7 +491,7 @@ body.phone .nmlist{max-height:none}body.phone .nmlist .rw{font-size:16px;padding
       add = CV.card(303, 105, 647, 565) + CV.tx(321, 143, esc(r.name), long ? 26 : 30, { fw: 600, w: 600, clip: true })
         + CV.box(321, 178, 611, 252, 'border-radius:18px;overflow:hidden', `<img src="${photo(r)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 45%;display:block">`)
         + macroCanvas(r)
-        + CV.tx(321, 611, `⏱ ${r.min} min`, 24, { fw: 600, c: '#8E8E93', w: 250 }) + CV.tx(932, 611, `👥 ${r.base || 1} portion${(r.base || 1) > 1 ? 's' : ''}${r.est ? ' · estimé' : ''}`, 24, { al: 'r', fw: 600, c: '#8E8E93', w: 330 })
+        + CV.tx(321, 611, `⏱ ${r.min} min${r.k ? ' · 🎯 ' + kTxt(r) : ''}`, 24, { fw: 600, c: '#8E8E93', w: 250 }) + CV.tx(932, 611, `👥 ${r.base || 1} portion${(r.base || 1) > 1 ? 's' : ''}${r.est ? ' · estimé' : ''}`, 24, { al: 'r', fw: 600, c: '#8E8E93', w: 330 })
         + `<button class="a nmopen" data-nu-recipe="${r.id}" style="left:321px;top:628px;width:611px;height:34px;font-size:16px">📖 Ouvrir la fiche : portions, ajouter aux repas, mode cuisine</button>`
         + CV.card(973, 105, 539, 565) + CV.ic(996, 143, 36, 'cart', '#1C1C1E') + CV.tx(1051, 143, 'Liste de courses', 30, { fw: 600, w: 300 })
         + CV.tx(1493, 143, `${shopGot(r)} / ${r.ing.length}`, 28, { al: 'r', w: 160, fw: 700, c: '#EE4B3E' })
