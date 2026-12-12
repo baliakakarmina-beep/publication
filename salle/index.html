@@ -2341,7 +2341,7 @@ function mergeStates(a, b) {
     const A1 = o.agenda, A2 = n.agenda, del = [...new Set([...(A1.del || []), ...(A2.del || [])])], gone = new Set(del);
     const uni = f => { const m = new Map(); for (const x of [...(A1[f] || []), ...(A2[f] || [])]) m.set(x.id, x); return [...m.values()].filter(x => !gone.has(x.id)); };
     const un = f => [...new Set([...(A1[f] || []), ...(A2[f] || [])])];
-    out.agenda = { ...A1, ...A2, ics: A2.ics || A1.ics, del, imprevus: uni('imprevus'), voyages: uni('voyages'), refusedCours: un('refusedCours'), postponed: { ...(A1.postponed || {}), ...(A2.postponed || {}) },
+    out.agenda = { ...A1, ...A2, ics: A2.ics || A1.ics, del, imprevus: uni('imprevus'), voyages: uni('voyages'), refusedCours: un('refusedCours'), postponed: { ...(A1.postponed || {}), ...(A2.postponed || {}) }, moves: { ...(A1.moves || {}), ...(A2.moves || {}) },
       okCours: A1.okCours && A2.okCours ? un('okCours') : (A2.okCours || A1.okCours || null) };
   }
   const md = { ...(o.measDel || {}), ...(n.measDel || {}) }; for (const d of Object.keys(md)) md[d] = Math.max((o.measDel || {})[d] || 0, (n.measDel || {})[d] || 0);
