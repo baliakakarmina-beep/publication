@@ -2415,6 +2415,12 @@ function saveSettings(form) {
 }
 function openDrawer() { if (ON_PHONE) prepWidgetCode(); renderSettings(); $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false'); }
 function closeDrawer() { $('#drawer').classList.remove('open'); $('#drawer').setAttribute('aria-hidden', 'true'); }
+// un clic en dehors du panneau des réglages le referme (les fenêtres ouvertes depuis le panneau et le bouton Réglages restent gérés à part)
+document.addEventListener('pointerdown', e => {
+  const dr = $('#drawer'); if (!dr || !dr.classList.contains('open')) return;
+  if (e.target.closest('#drawer, .modal-wrap, .modal, #toast, .toast, [data-action="open-settings"]')) return;
+  closeDrawer();
+}, true);
 
 
 /* =====================================================================
