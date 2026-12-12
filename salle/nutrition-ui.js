@@ -142,7 +142,7 @@ body.dark .nu .nchip.on{color:#7ED36A}
 .nu .nrc .nfv{position:absolute;right:10px;top:8px;font-size:20px}
 .nu .nrc .nbd{padding:10px 12px 12px}.nu .nrc .nbd b{display:block;font-size:15px;line-height:1.25;margin-bottom:4px}
 .nu .nrc .nbd span{color:var(--nu-mut);font-size:13px}
-.nu .nhero{display:grid;grid-template-columns:1fr;gap:0}
+.nu .nhero{display:grid;grid-template-columns:1fr;gap:0}.nu .nhero .nrc{display:grid;grid-template-columns:minmax(0,42%) 1fr}.nu .nhero .nrc .nim{height:170px}.nu .nhero .nrc .nbd{align-self:center;padding:16px 22px}.nu .nhero .nrc .nbd b{font-size:20px}
 .nu .nmod h2{margin:0 0 6px}
 .nu .nin{width:100%;border:1.5px solid var(--nu-line);border-radius:12px;padding:11px 12px;font:inherit;font-size:16px;background:var(--nu-bg);color:var(--nu-ink)}
 .nu .nfd{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--nu-line);background:none;padding:11px 2px}
@@ -267,7 +267,7 @@ body.dark .nu .nchip.on{color:#7ED36A}
 
   /* ---------- Recettes ---------- */
   function recipeCard(r) { const fv = FAV()[r.id] > 0;
-    return `<button class="nrc${r.id === sel ? ' sel' : ''}" data-nu-pick="${r.id}"><div class="nim"><img src="${photo(r)}" alt="" loading="lazy" onerror="this.remove()"><span class="nfv">${fv ? '⭐' : ''}</span></div><div class="nbd"><b>${esc(r.name)}</b><span>${r.kcal} kcal · ${r.min} min · ${r.p} g prot.</span></div></button>`; }
+    return `<button class="nrc${r.id === sel ? ' nsel' : ''}" data-nu-pick="${r.id}"><div class="nim"><img src="${photo(r)}" alt="" loading="lazy" onerror="this.remove()"><span class="nfv">${fv ? '⭐' : ''}</span></div><div class="nbd"><b>${esc(r.name)}</b><span>${r.kcal} kcal · ${r.min} min · ${r.p} g prot.</span></div></button>`; }
   function recettesHTML() {
     let list = recipes();
     if (RF.cat !== 'all') list = list.filter(r => r.tags.includes(RF.cat));
@@ -361,6 +361,7 @@ body.dark .nu .nchip.on{color:#7ED36A}
     if ((el = q('[data-nu-tab]'))) { tab = el.dataset.nuTab; lsSet('nu-tab', tab); return void renderApp(); }
     if ((el = q('[data-nu-rf]'))) { const [a, b] = el.dataset.nuRf.split(':'); if (a === 'cat') RF.cat = b; else if (a === 'kcal') RF.kcal = b; else RF.fav = b === '1'; return void refresh(); }
     if ((el = q('[data-nu-recipe]'))) return recipeModal(el.dataset.nuRecipe);
+    if ((el = q('[data-nu-btab]'))) { lsSet('nu-btab', el.dataset.nuBtab); return void refresh(); }
     if ((el = q('[data-nu-adapt]'))) { adaptOn = !!el.checked; lsSet('nu-adapt', adaptOn ? '1' : '0'); return void refresh(); }
     if ((el = q('[data-nu-pick]'))) { sel = el.dataset.nuPick; lsSet('nu-sel', sel); renderApp(); window.scrollTo({ top: 0, behavior: 'smooth' }); return toast(sel === 'bowl' ? 'Retour à ton bowl 🍗' : 'Recette affichée en haut 👆'); }
     if ((el = q('[data-nu-dishpick]'))) { closeModal(); return dishPicker(el.dataset.nuDishpick); }
@@ -467,9 +468,9 @@ body.dark .nmlist .rw{border-color:#34363D;color:#F2F2F5}
 .nmlist .nico{width:30px;height:30px;object-fit:contain;flex:none}
 .nmsteps{overflow:auto;font-size:20px;line-height:1.45;color:#1C1C1E;display:flex;flex-direction:column;gap:7px}body.dark .nmsteps{color:#F2F2F5}
 .nmsteps div{display:flex;gap:12px;align-items:flex-start}.nmsteps i{flex:none;width:26px;height:26px;border-radius:50%;background:#2FB45A;color:#fff;font:700 15px/26px inherit;font-family:inherit;text-align:center;font-style:normal;margin-top:2px}
-.nu .nrc.sel{outline:3px solid var(--nu-acc);outline-offset:-1px}
+.nu .nrc.nsel{outline:3px solid var(--nu-acc);outline-offset:-1px}
 .nu .nadapt{display:flex;gap:10px;align-items:center;margin:0 0 12px;padding:10px 14px;border:1.5px solid var(--nu-line);border-radius:14px;background:var(--nu-soft);cursor:pointer}.nu .nadapt input{width:20px;height:20px;accent-color:var(--nu-acc);flex:none}.nu .nadapt small{display:block;color:var(--nu-mut);font-weight:500;font-size:13px}.nu .nadaptn{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--nu-soft);font-size:14px}
-body.phone .nmlist{max-height:none}body.phone .nmlist .rw{font-size:16px;padding:8px 0}body.phone .nmlist .nico{width:26px;height:26px}
+body.phone .nmlist{max-height:none}.nbt{display:flex;gap:6px}.nbt button{flex:1;border:0;border-radius:12px;padding:9px 4px;font:700 13px inherit;font-family:inherit;background:#F1F2F5;color:#6E6E73}.nbt button.on{background:#EAF7EE;color:#1E8E44}body.dark .nbt button{background:#2b2c31;color:#A0A3AD}body.dark .nbt button.on{background:rgba(47,180,90,.2);color:#7ED36A}body.phone .nmlist .rw{font-size:16px;padding:8px 0}body.phone .nmlist .nico{width:26px;height:26px}
 `;
   try { const sh2 = new CSSStyleSheet(); sh2.replaceSync(css2); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sh2]; } catch (e) { /* rien */ }
   const MAC = [['k', '🔥', 'kcal', r => r.kcal], ['p', '💪', 'protéines', r => r.p + ' g'], ['c', '🌾', 'glucides', r => r.c + ' g'], ['f', '💧', 'lipides', r => r.f + ' g']];
@@ -480,12 +481,32 @@ body.phone .nmlist{max-height:none}body.phone .nmlist .rw{font-size:16px;padding
   const stepsHTML = r => r.steps.map((s, k) => `<div><i>${k + 1}</i><span>${esc(s[0])}</span></div>`).join('');
   const macroCanvas = m => [[390, 0], [547, 1], [705, 2], [863, 3]].map(([cx, k]) => { const [cl, em, lab, fn] = MAC[k];
     return `<div class="a nmc ${cl}" style="left:${cx - 70}px;top:441px;width:140px;height:140px">${em}</div>` + CV.tx(cx, 516, fn(m), 32, { al: 'c', w: 140, fw: 700 }) + CV.tx(cx, 546, lab, 21, { al: 'c', w: 140, c: '#6E6E73' }); }).join('');
+  const SAUCE_RE = /sauce|miel|vinaigre|yaourt|moutarde|ketchup|crème|mayonnaise|citron/i;
+  function tabBody(r) {
+    const tabKey = lsGet('nu-btab') || 'prep';
+    if (tabKey === 'cons') return (r.keep && r.keep.length ? r.keep : KEEP_RP).map(s => `<div><i>•</i><span>${esc(s)}</span></div>`).join('');
+    if (tabKey === 'sauce') {
+      if (r.id === 'bowl') return `<div><i>1</i><span><b>Yaourt citron-ail</b> : 50 g de yaourt grec 0 % + citron + ail + herbes.</span></div><div><i>2</i><span><b>Soja-miel-gingembre</b> : sauce soja réduite, miel, gingembre râpé.</span></div>`;
+      const sa = r.ing.filter(i => SAUCE_RE.test(i[2]));
+      return sa.length ? sa.map(i => `<div><i>•</i><span><b>${qty(i[0], 1)}${i[1] ? ' ' + esc(i[1]) : ''}</b> ${esc(i[2])}</span></div>`).join('') : '<div><i>•</i><span>Pas de sauce à part pour cette recette : tout est dans la cuisson.</span></div>';
+    }
+    return r.steps.map((s, k) => `<div><i>${k + 1}</i><span>${esc(s[0])}</span></div>`).join('');
+  }
+  function bottomHTML(r) {
+    const tabKey = lsGet('nu-btab') || 'prep', TX = { prep: 303, cons: 745, sauce: 1145 }, TW = { prep: 442, cons: 400, sauce: 367 }, ac = k => tabKey === k ? '#EE4B3E' : '#6E6E73', fw = k => tabKey === k ? 600 : 500;
+    return CV.box(303, 790, 1209, 410, 'border-radius:22px;background:#F2F3F6;overflow:hidden') + CV.box(TX[tabKey], 790, TW[tabKey], 68, 'border-radius:22px 22px 0 0;background:#fff') + CV.box(TX[tabKey] + 27, 855, TW[tabKey] - 50, 3, 'background:#EE4B3E;border-radius:2px')
+      + CV.im(384, 826, 34, 34, 'ic/chef.png') + CV.tx(432, 826, 'Préparation', 26, { fw: fw('prep'), c: ac('prep'), w: 320 })
+      + CV.im(866, 826, 26, 34, 'ic/fridge.png') + CV.tx(906, 826, 'Conservation', 26, { fw: fw('cons'), c: ac('cons'), w: 200 })
+      + CV.im(1277, 826, 34, 30, 'ic/bowl.png') + CV.tx(1322, 826, 'Sauces', 26, { fw: fw('sauce'), c: ac('sauce'), w: 150 })
+      + ['prep', 'cons', 'sauce'].map(k => `<button class="a" data-nu-btab="${k}" style="left:${TX[k]}px;top:790px;width:${TW[k]}px;height:68px;background:none;border:0;cursor:pointer"></button>`).join('')
+      + `<div class="a nmsteps" style="left:343px;top:880px;width:1140px;height:304px">${tabBody(r)}</div>`;
+  }
   function canvasFix(html, r, bowl) {
     const tp = document.createElement('template'); tp.innerHTML = html;
     [...tp.content.children].forEach(el => { const top = parseFloat(el.style.top), left = parseFloat(el.style.left); if (isNaN(top) || isNaN(left) || left < 303) return;
-      if (r ? (top >= 105 && top <= 680) || top >= 785 : (top >= 441 && top <= 581 && left < 960)) el.remove(); });
+      if (top >= 785 || (r ? top >= 105 && top <= 680 : top >= 441 && top <= 581 && left < 960)) el.remove(); });
     let add;
-    if (!r) add = macroCanvas(bowl);
+    if (!r) add = macroCanvas(bowl) + bottomHTML(bowl);
     else {
       const long = r.name.length > 30;
       add = CV.card(303, 105, 647, 565) + CV.tx(321, 143, esc(r.name), long ? 26 : 30, { fw: 600, w: 600, clip: true })
@@ -496,10 +517,7 @@ body.phone .nmlist{max-height:none}body.phone .nmlist .rw{font-size:16px;padding
         + CV.card(973, 105, 539, 565) + CV.ic(996, 143, 36, 'cart', '#1C1C1E') + CV.tx(1051, 143, 'Liste de courses', 30, { fw: 600, w: 300 })
         + CV.tx(1493, 143, `${shopGot(r)} / ${r.ing.length}`, 28, { al: 'r', w: 160, fw: 700, c: '#EE4B3E' })
         + `<div class="a nmlist" style="left:996px;top:182px;width:493px;height:476px">${shopRows(r)}</div>`
-        + CV.box(303, 790, 1209, 210, 'border-radius:22px;background:#F2F3F6;overflow:hidden') + CV.box(303, 790, 330, 68, 'border-radius:22px 22px 0 0;background:#fff') + CV.box(330, 855, 280, 3, 'background:#EE4B3E;border-radius:2px')
-        + CV.im(354, 826, 34, 34, 'ic/chef.png') + CV.tx(402, 826, 'Préparation', 26, { fw: 600, c: '#EE4B3E', w: 220 })
-        + `<div class="a nmsteps" style="left:343px;top:872px;width:1140px;height:122px">${stepsHTML(r)}</div>`
-        + `<button class="a nmback" data-nu-pick="bowl" style="left:1330px;top:30px">↩ Revenir à mon bowl</button>`;
+        + bottomHTML(r) + `<button class="a nmback" data-nu-pick="bowl" style="left:1330px;top:30px">↩ Revenir à mon bowl</button>`;
     }
     return tp.innerHTML + add;
   }
@@ -514,7 +532,7 @@ body.phone .nmlist{max-height:none}body.phone .nmlist .rw{font-size:16px;padding
   /* ---------- branchements : PC (maquette) et téléphone ---------- */
   const vn0 = viewNutrition;
   viewNutrition = function () { if (tab === 'resume') return ''; const r = selRecipe(); return canvasFix(vn0.apply(this, arguments), r, recipeFull(RECIPES[0])) + `<div class="a nu" style="left:907px;top:30px;transform:translateX(-50%)">${seg()}</div>`; };
-  Object.defineProperty(VIEWS2.nutrition, 'H', { get() { return tab === 'resume' ? 0 : 1024; }, configurable: true });
+  Object.defineProperty(VIEWS2.nutrition, 'H', { get() { return tab === 'resume' ? 0 : 1230; }, configurable: true });
   EXTRAS.nutrition = () => {
     if (innerWidth <= 900) return tab === 'resume' ? '' : `<div class="nu" style="margin:6px 0 16px">${recettesHTML()}</div>`;
     if (tab === 'resume') return `${CV.tx(305, 58, 'Nutrition', 50, { fw: 800, w: 400, ls: -.02 })}<div class="a nu" style="left:907px;top:30px;transform:translateX(-50%)">${seg()}</div><div class="nu" style="padding:122px 0 40px 303px;width:1512px;box-sizing:border-box">${resumeHTML()}</div>`;
@@ -528,7 +546,7 @@ body.phone .nmlist{max-height:none}body.phone .nmlist .rw{font-size:16px;padding
       const h = pn0.apply(this, arguments), parts = h.split('<div class="pc"'), r = selRecipe();
       if (parts.length < 5) { const i = h.indexOf('<div class="pc"'); return i < 0 ? bar + h : h.slice(0, i) + bar + h.slice(i); }
       if (!r) return parts[0] + bar + '<div class="pc"' + parts[1].replace(/<div style="display:grid;grid-template-columns:repeat\(4,1fr\);gap:6px;text-align:center">[\s\S]*?<\/div><\/div><\/div><\/div>(?=<div class="pr" style="justify-content:space-between;margin-top:12px)/, phMacros(recipeFull(RECIPES[0]))) + parts.slice(2).map(x => '<div class="pc"' + x).join('');
-      return parts[0] + bar + phRecipe(r) + '<div class="pc"' + parts[3] + `<div class="pc"><div class="pt">Préparation</div><div class="nmsteps" style="font-size:14px;margin-top:8px">${stepsHTML(r)}</div></div>`;
+      return parts[0] + bar + phRecipe(r) + '<div class="pc"' + parts[3] + `<div class="pc"><div class="nbt">${[['prep', 'Préparation'], ['cons', 'Conservation'], ['sauce', 'Sauces']].map(([k, l]) => `<button data-nu-btab="${k}" class="${(lsGet('nu-btab') || 'prep') === k ? 'on' : ''}">${l}</button>`).join('')}</div><div class="nmsteps" style="font-size:14px;margin-top:10px">${tabBody(r)}</div></div>`;
     };
   }
   { const rp = renderPhone; renderPhone = function () { const y = window.scrollY, same = view === lastView; const r = rp.apply(this, arguments); lastView = view; if (same) window.scrollTo(0, y); return r; }; }
