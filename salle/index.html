@@ -329,7 +329,7 @@ body.dark .shi img.im[src*="ex_"],body.dark .shi img.im[src*="squat"],body.dark 
 /* images d'exercices sur fond blanc (aussi en mode sombre, comme une fiche) */
 .exo-pic{position:absolute;overflow:hidden;background:white;box-shadow:0 0 0 1px rgba(60,60,67,.08)}
 .exo-pic img{display:block;width:100%;height:100%;object-fit:contain}
-.exo-pic:has(img[src$=".webp"]){box-shadow:none}
+.exo-pic:has(img[src$=".webp"]){box-shadow:none;background:transparent;border-radius:0 !important}
 /* passage clair ↔ sombre : cercle qui s'ouvre depuis le bouton */
 .theme-anim::view-transition-old(root),.theme-anim::view-transition-new(root){animation:none;mix-blend-mode:normal}
 .theme-anim::view-transition-new(root){z-index:2}
@@ -3871,7 +3871,7 @@ function viewSeance() {
     o += `<input id="repsIn" ${c.rest ? 'disabled' : ''} inputmode="numeric" placeholder="reps" style="position:absolute;left:382px;top:632px;width:100px;height:44px;border:0;background:transparent;font-size:28px;font-weight:600;color:#1C1C1E;outline:0">`;
     o += CV.btn(224, 724, 274, 92, c.rest ? 'disabled' : 'data-action="serie"', CHK(30) + '<span>Série faite</span>', 'font-size:34px;font-weight:600;border-radius:22px;gap:16px');
     o += exoSrc(x.name) ? exoPic(x.name, 520, 392, 300, 360, 22) : `<svg class="a" data-fig="${motionFor(x.name)}" style="left:560px;top:372px" width="220" height="400" viewBox="25 5 190 180"></svg>`;
-    o += `<button class="roundbtn" data-action="fig-pause" aria-label="Animation pause ou lecture" style="left:748px;top:350px;width:40px;height:40px;font-size:15px">${window.figPaused ? '▶' : '❚❚'}</button>`;
+    o += `<button class="roundbtn" data-action="fig-pause" aria-label="Animation pause ou lecture" style="left:650px;top:768px;width:40px;height:40px;font-size:15px">${window.figPaused ? '▶' : '❚❚'}</button>`;
     o += CV.tx(234, 836, 'Monte la charge quand toutes les séries atteignent le haut de la fourchette, 2 séances de suite.', 16, { fw: 400, c: '#6E6E73', w: 640 });
   } else o += CV.tx(234, 440, 'Tout est fait 🔥', 40, { fw: 700, w: 500 });
   o += CV.dv(835, 368, 2, 434, '#E6E6EA');
