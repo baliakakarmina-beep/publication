@@ -2167,9 +2167,18 @@ function renderSettings() {
       </div></section>
       <section><h4>Eau · pas · sommeil</h4><div class="set-row">
         <label class="field">Gourdes d'eau (50 cl) / jour<input class="input" type="number" min="1" step="0.5" name="eauObj" value="${s.eauObj / 2}"></label>
+        <p class="faint" style="font-size:12px;grid-column:1/-1;margin:-4px 0 0">1 gourde = 50 cl · ton objectif actuel : ${eauL(s.eauObj)} L par jour.</p>
         <label class="field">Pas / jour<input class="input" type="number" min="1000" step="500" name="pasObj" value="${s.pasObj}"></label>
         <label class="field">Sommeil (h)<input class="input" type="number" min="4" max="12" step="0.5" name="sommeilObj" value="${s.sommeilObj}"></label>
       </div></section>
+      <section><h4>Apparence & animations</h4>
+        <label class="field" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" class="check" name="fx" ${lsGet('wa-fx') === 'off' ? '' : 'checked'}> Animations au survol (cartes qui se soulèvent, halo de couleur derrière la souris)</label>
+        <p class="faint" style="font-size:12px;margin-top:6px">S'applique au prochain rechargement de l'app. Le mode clair / sombre se change avec le bouton ☀️ en haut.</p>
+      </section>
+      <section><h4>Calendrier</h4>
+        <p class="faint" style="font-size:12px;margin:0 0 8px">Tu peux faire glisser un créneau sur un autre pour les échanger (ou sur une heure libre pour le déplacer).${Object.keys((state.agenda && state.agenda.moves) || {}).length ? ` <b>${Object.keys(state.agenda.moves).length}</b> créneau(x) déplacé(s) à la main.` : ''}</p>
+        <button class="btn small" type="button" data-action="reset-moves" ${Object.keys((state.agenda && state.agenda.moves) || {}).length ? '' : 'disabled'}>↺ Remettre les créneaux à leur heure d'origine</button>
+      </section>
       <section><h4>Rappels</h4>
         <label class="field" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" class="check" name="rappels" ${s.rappels ? 'checked' : ''}> 1 h avant la séance, à l'heure, et si tu as 20 min de retard (+ tes tâches à l'heure)</label>
         <p class="faint" style="font-size:12px;margin-top:6px">${window.pywebview ? 'Sur ce PC : notifications Windows du widget.' : ON_PHONE ? "Sur l'iPhone : c'est le widget Scriptable qui te prévient (même quand l'app est fermée)." : 'Dans ce navigateur : <button class="btn small" type="button" data-action="notif-perm">Autoriser les notifications</button>'}</p>
@@ -2399,6 +2408,7 @@ function saveSettings(form) {
     age: +f.get('age') || s.age, budget: +f.get('budget') || s.budget, goal: f.get('goal'),
     rappels: f.get('rappels') === 'on', eauObj: Math.max(1, Math.round((+f.get('eauObj') || s.eauObj / 2) * 2)), pasObj: +f.get('pasObj') || s.pasObj, sommeilObj: +f.get('sommeilObj') || s.sommeilObj,
   });
+  try { localStorage.setItem('wa-fx', f.get('fx') === 'on' ? 'on' : 'off'); } catch (e) { /* rien */ }
   save();
   toast(n !== 3 ? `Enregistré ✔ (${n} séances/sem — l'objectif était 3)` : 'Réglages enregistrés ✔');
   detectMissed(); renderWidget(true); renderDashboard(); closeDrawer();
@@ -2634,6 +2644,7 @@ document.addEventListener('click', e => {
     case 'reco': { const r = recos()[+ds.i]; if (r) addToPlanning(r.title, r.time, r.ic); break; }
     case 'close-modal': closeModal(); break;
     case 'modal-bg': if (e.target === a) closeModal(); break;
+    case 'reset-moves': { if (state.agenda) { state.agenda.moves = {}; save(); } toast('Créneaux remis à leur heure d’origine ✔'); try { renderApp(); } catch (e) { /* rien */ } renderSettings(); break; }
     case 'export': {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `winter-arc-${ymd(new Date())}.json`; link.click();
@@ -4477,7 +4488,7 @@ document.addEventListener('input', e => {
 
 /* ---- Survol des cartes (bureau) : la carte et son contenu se soulèvent ensemble ---- */
 (function cardHover() {
-  if (REDUCED || matchMedia('(hover: none)').matches) return;
+  if (REDUCED || matchMedia('(hover: none)').matches || lsGet('wa-fx') === 'off') return;
   const memo = new WeakMap(), SKIP = ['tx', 'ic', 'im', 'dv', 'pl', 'bar2', 'ring', 'cb', 'chev', 'navi', 'shpill', 'themebtn', 'shtop', 'shside', 'sync', 'bell', 'roundbtn', 'sp', 'tl', 'note'];
   const isCardish = el => {
     if (el.classList.contains('card')) return true;
