@@ -329,6 +329,7 @@ body.dark .shi img.im[src*="ex_"],body.dark .shi img.im[src*="squat"],body.dark 
 /* images d'exercices sur fond blanc (aussi en mode sombre, comme une fiche) */
 .exo-pic{position:absolute;overflow:hidden;background:white;box-shadow:0 0 0 1px rgba(60,60,67,.08)}
 .exo-pic img{display:block;width:100%;height:100%;object-fit:contain}
+.exo-pic:has(img[src$=".webp"]){box-shadow:none}
 /* passage clair ↔ sombre : cercle qui s'ouvre depuis le bouton */
 .theme-anim::view-transition-old(root),.theme-anim::view-transition-new(root){animation:none;mix-blend-mode:normal}
 .theme-anim::view-transition-new(root){z-index:2}
@@ -2938,13 +2939,13 @@ const exThumb = n => { const r = EXT.find(([re]) => re.test(n || '')); return r 
 
 /* ---- Images d'exercices (style planche anatomique) : img/exos/<nom-de-l-exercice>.png ---- */
 const exoSlug = n => String(n || '').replace(/\(.*?\)/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const EXO_HAVE = new Set(), EXO_EXT = {};   // img/exos/<nom>.gif (animation en boucle) ou .png
+const EXO_HAVE = new Set(), EXO_EXT = {};   // img/exos/<nom>.webp (animation sans fond, en boucle), .gif ou .png
 function exoProbe() {
   const names = new Set(); Object.values(PROGRAMS).forEach(P => Object.values(P).forEach(L => (Array.isArray(L) ? L : L.ex || L.list || []).forEach(e => names.add(Array.isArray(e) ? e[0] : e.name))));
   [...names].filter(Boolean).forEach(n => { const sl = exoSlug(n);
     const ok = ext => { if (!EXO_HAVE.has(sl)) { EXO_HAVE.add(sl); EXO_EXT[sl] = ext; clearTimeout(exoProbe.t); exoProbe.t = setTimeout(renderApp, 150); } };
-    const tryExt = ext => { const im = new Image(); im.onload = () => ok(ext); if (ext === 'gif') im.onerror = () => tryExt('png'); im.src = `img/exos/${sl}.${ext}`; };
-    tryExt('gif'); });
+    const tryExt = ext => { const im = new Image(); im.onload = () => ok(ext); if (ext === 'webp') im.onerror = () => tryExt('gif'); else if (ext === 'gif') im.onerror = () => tryExt('png'); im.src = `img/exos/${sl}.${ext}`; };
+    tryExt('webp'); });
 }
 const exoSrc = n => EXO_HAVE.has(exoSlug(n)) ? `img/exos/${exoSlug(n)}.${EXO_EXT[exoSlug(n)] || 'png'}` : null;
 const exoPic = (n, x, y, w, h, r) => `<div class="a exo-pic" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r == null ? 14 : r}px"><img src="${exoSrc(n)}" alt="${esc(n)}"></div>`;
