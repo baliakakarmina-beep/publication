@@ -3047,7 +3047,7 @@ function viewCorps() {
     o += CV.card(cx, 100, cw, 132);
     o += CV.im(X - 6, 119, 30, 30, ico);
     o += CV.tx(X + 31, 119, label, 19, { fw: 700, w: cw - 150 });
-    const bar = pct => `<div class="a" style="left:${X}px;top:206px;width:${W}px;height:6px;border-radius:9px;background:#F0E4E2;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100, pct)}%;border-radius:9px;background:var(--grad)"></i></div>`;
+    const bar = pct => `<div class="a" style="left:${X}px;top:211px;width:${W}px;height:6px;border-radius:9px;background:#F0E4E2;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100, pct)}%;border-radius:9px;background:var(--grad)"></i></div>`;
     if (f === 'goal') { const T = goalsAll();
       o += CV.tx(X, 156, T.n ? `${T.pct}<small style="font-size:22px;font-weight:800;margin-left:6px">%</small>` : '—', 40, { fw: 800, w: 200, ls: -.02, c: T.pct >= 100 ? '#34A853' : '#1C1C1E' });
       o += CV.tx(R + 6, 119, T.n ? `${T.n} objectif${T.n > 1 ? 's' : ''}` : '', 15, { fw: 700, w: 120, al: 'r', c: '#8E8E93' });
