@@ -10,7 +10,7 @@
   const A = window.AgendaIA;
 
   /* ---------- données ---------- */
-  const AG_DEF = () => ({ on: true, ics: '', icsName: '', ecoleIcs: '', ecoleUrl: '', okCours: null, refusedCours: [], imprevus: [], voyages: [], del: [], postponed: {},
+  const AG_DEF = () => ({ on: true, ics: '', icsName: '', ecoleIcs: '', ecoleUrl: '', okCours: null, refusedCours: [], imprevus: [], voyages: [], del: [], postponed: {}, moves: {},
     settings: { wake: '09:00', bedMax: '00:45', sleepH: 8, trajet: 45, prep: 30, sport: 'salle' } });
   function AG() {
     if (!state.agenda) state.agenda = AG_DEF();
@@ -65,7 +65,7 @@
     return { from: A.dayStr(from), to: A.dayStr(to), start: isFinite(first) ? A.dayStr(first) : null, evs };
   }
   function run(ag, R, ext) {
-    return A.plan({ from: R.from, to: R.to, base: A.expand(R.evs, A.dayNum(R.from), A.dayNum(R.to)), fixed: ext.concat(ownFixed(ag)), voyages: ag.voyages || [], settings: ag.settings, notBefore: ag.postponed || {} });
+    return A.plan({ from: R.from, to: R.to, base: A.expand(R.evs, A.dayNum(R.from), A.dayNum(R.to)).map(o => { const m = ag.moves && ag.moves[o.id]; return m ? Object.assign({}, o, { s: m.s, e: m.e }) : o; }), fixed: ext.concat(ownFixed(ag)), voyages: ag.voyages || [], settings: ag.settings, notBefore: ag.postponed || {} });
   }
   /** { plan, pending, R } : le plan affiché, et les nouveaux cours qui attendent ta validation */
   function aiaState() {
@@ -75,7 +75,7 @@
     const ext = extFixed(ag, R.from, R.to);
     if (ag.okCours === null) { ag.okCours = ext.map(x => x.id); save(true); }
     const ok = new Set(ag.okCours), fresh = ext.filter(x => !ok.has(x.id) && x.s >= A.dayNum(ymd(new Date())) * 1440);
-    const sig = JSON.stringify([ymd(new Date()), R.from, ag.ics.length, ag.settings, ag.postponed, ag.imprevus, ag.voyages, ext.map(x => x.id + x.s + x.e), ag.okCours, ag.refusedCours, ag.ecoleIcs.length]);
+    const sig = JSON.stringify([ymd(new Date()), R.from, ag.ics.length, ag.settings, ag.postponed, ag.moves, ag.imprevus, ag.voyages, ext.map(x => x.id + x.s + x.e), ag.okCours, ag.refusedCours, ag.ecoleIcs.length]);
     if (cache.sig === sig && cache.val) { cache.t = Date.now(); return cache.val; }
     let val;
     if (!fresh.length) val = { plan: run(ag, R, ext), pending: null, R };
@@ -232,6 +232,12 @@ ${P} .col .hl{position:absolute;left:0;right:0;border-top:1px solid var(--aia-li
 ${P} .col .nowl{position:absolute;left:0;right:0;border-top:2px solid #E5484D;z-index:2}
 ${P} .col .vy{position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 10px,rgba(120,120,140,.12) 10px 20px);display:flex;align-items:flex-start;justify-content:center;padding-top:14px;font-weight:800;color:var(--aia-mut);text-align:center}
 ${P} .blk{position:absolute;left:3px;right:3px;border:0;border-left:4px solid var(--c);border-radius:8px;background:color-mix(in srgb,var(--c) 17%,var(--aia-card));padding:2px 6px;text-align:left;overflow:hidden;font-size:12px;line-height:1.2;z-index:1;color:var(--aia-ink)}
+${P} .blk:not(.fx){cursor:grab}${P} .blk.aia-src,.aia-ph .it.aia-src{opacity:.35}
+.aia-ghost{position:fixed;z-index:99999;pointer-events:none;opacity:.92;box-shadow:0 18px 40px -10px rgba(0,0,0,.5);transform:rotate(-1.5deg) scale(1.03);border-radius:10px;transition:none}
+${P} .blk.aia-tgt,.aia-ph .it.aia-tgt{outline:3px dashed #8E44D8;outline-offset:1px;filter:brightness(1.08)}
+${P} .col.aia-tgtc{background:rgba(142,68,216,.08)}
+.aia-dropl{position:absolute;left:0;right:0;height:3px;border-radius:2px;background:#8E44D8;z-index:6;pointer-events:none}
+.aia-ph .it:not(.fx) .tm{cursor:grab;touch-action:none}
 ${P} .blk:hover{z-index:4;filter:brightness(.97);box-shadow:0 6px 16px -8px rgba(0,0,0,.4)}
 ${P} .blk .t{font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${P} .blk .h{opacity:.7;font-size:11px;white-space:nowrap}
@@ -402,7 +408,7 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
     for (const k of keys) {
       const r = S.plan.days[k]; let hl = ''; for (let m = g.lo; m < g.hi; m += 60) hl += `<i class="hl" style="top:${(m - g.lo) * PPM}px"></i>`;
       const nowLine = k === nk ? `<i class="nowl" style="top:${((now.getHours() * 60 + now.getMinutes()) - g.lo) * PPM}px"></i>` : '';
-      o += `<div class="col" style="height:${H}px">${hl}${nowLine}${r && r.voyage ? `<div class="vy">✈️ ${esc(r.voyage)}<br>routine en pause</div>` : ''}${r ? r.items.map(it => block(it, k, g)).join('') : ''}</div>`;
+      o += `<div class="col" data-k="${k}" data-lo="${g.lo}" style="height:${H}px">${hl}${nowLine}${r && r.voyage ? `<div class="vy">✈️ ${esc(r.voyage)}<br>routine en pause</div>` : ''}${r ? r.items.map(it => block(it, k, g)).join('') : ''}</div>`;
     }
     return o + '</div>';
   }
@@ -543,7 +549,7 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
       <p><b>${dLabel(k)}</b><br>${clock(it.s)} – ${clock(it.e)} (${fmtH(it.e - it.s)})</p>
       ${it.change && it.o ? `<p>⇄ Prévu à ${clock(it.o.s)}–${clock(it.o.e)}${it.o.day !== A.dayNum(k) ? ' (' + shortD(A.dayStr(it.o.day)) + ')' : ''}.<br><span class="muted">${esc(it.why || it.deferReason || '')}</span></p>` : it.why ? `<p class="muted">${esc(it.why)}</p>` : ''}
       ${it.desc ? `<p class="muted">${esc(it.desc)}</p>` : ''}
-      <div class="acts">${isImp ? '<button class="b red" data-aia-delimp="' + esc(it.id.slice(4)) + '">Supprimer l’imprévu</button>' : ''}${!it.fixed || it.role === 'salle' ? `<button class="b" data-aia-done="${esc(it.id)}" data-k="${k}">${done ? '↩ Pas fait' : '✔ Fait'}</button>` : ''}<button class="b pri" data-aia-open="">Fermer</button></div></div></div>`;
+      <div class="acts">${AG().moves && AG().moves[it.id] ? `<button class="b" data-aia-unmove="${esc(it.id)}">↺ Heure d’origine</button>` : ''}${isImp ? '<button class="b red" data-aia-delimp="' + esc(it.id.slice(4)) + '">Supprimer l’imprévu</button>' : ''}${!it.fixed || it.role === 'salle' ? `<button class="b" data-aia-done="${esc(it.id)}" data-k="${k}">${done ? '↩ Pas fait' : '✔ Fait'}</button>` : ''}<button class="b pri" data-aia-open="">Fermer</button></div></div></div>`;
   }
   function settingsHTML() {
     const ag = AG(), s = ag.settings, S = aiaState(), nCours = S ? extFixed(ag, S.R.from, S.R.to).filter(x => x.kind === 'cours').length : 0;
@@ -613,6 +619,7 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
     }
     if ((el = q('[data-aia-delimp]'))) { const id = el.dataset.aiaDelimp; U.pop = null; return void applyChange(ag => { ag.imprevus = ag.imprevus.filter(x => x.id !== id); (ag.del = ag.del || []).push(id); }, 'La suppression de cet imprévu'); }
     if ((el = q('[data-aia-delvoy]'))) { const id = el.dataset.aiaDelvoy; return void applyChange(ag => { ag.voyages = ag.voyages.filter(x => x.id !== id); (ag.del = ag.del || []).push(id); }, 'La suppression de ce voyage'); }
+    if ((el = q('[data-aia-unmove]'))) { const id = el.dataset.aiaUnmove; U.pop = null; return void applyChange(ag => { if (ag.moves) delete ag.moves[id]; }, 'Le retour à l’heure d’origine'); }
     if ((el = q('[data-aia-done]'))) {
       const id = el.dataset.aiaDone, k = el.dataset.k, f = findItem(id, k); U.pop = null;
       if (f && f.it.role === 'salle') { if (state.status[k] === 'done') delete state.status[k]; else if (k > todayKey()) toast('Ça se valide le jour J 😉'); else state.status[k] = 'done'; }
@@ -673,7 +680,7 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
       const cur = isT && now >= it.s && now < it.e, mv = !!it.change, past = isT && now >= it.e;
       const dn = it.role === 'salle' ? state.status[k] === 'done' : !!state.taskDone[it.id], canDo = !it.fixed || it.role === 'salle'; if (dn && it.role !== 'salle') continue;
       const why = mv ? `⇄ ${it.o ? 'avant ' + clock(it.o.s) : ((KIND[it.change] || ['', 'déplacé'])[1])}${it.why ? ' · ' + it.why : ''}` : (it.why || '');
-      o += `<div class="it k-${catC(it)} ${it.fixed ? 'fx' : ''} ${mv ? 'mv' : ''} ${dn ? 'dn' : ''} ${past ? 'past' : ''} ${cur ? 'cur' : ''}" ${cur ? 'id="phCur"' : ''}>
+      o += `<div data-aia-it="${esc(it.id)}" data-k="${k}" class="it k-${catC(it)} ${it.fixed ? 'fx' : ''} ${mv ? 'mv' : ''} ${dn ? 'dn' : ''} ${past ? 'past' : ''} ${cur ? 'cur' : ''}" ${cur ? 'id="phCur"' : ''}>
         <div class="tm"><b>${clock(it.s)}</b><span>${clock(it.e)}</span></div>
         <button class="bx" data-aia-pop="${esc(it.id)}" data-k="${k}"><span class="t">${esc(it.title)}</span><span class="w">${fmtH(it.e - it.s)}${why ? ' · ' + esc(why) : ''}</span></button>
         ${canDo ? `<button class="ck" data-aia-done="${esc(it.id)}" data-k="${k}" aria-label="${dn ? 'Pas fait' : 'Fait'}">✓</button>` : '<span></span>'}</div>`;
@@ -738,6 +745,70 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
     zb.addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; setZoom(b.dataset.z === '-' ? Z - .05 : b.dataset.z === '+' ? Z + .05 : 1); });
     addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); setZoom(Z + (e.deltaY < 0 ? .05 : -.05)); }, { passive: false });
     addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return; if (e.key === '-' || e.key === '=' || e.key === '+' || e.key === '0') { e.preventDefault(); setZoom(e.key === '-' ? Z - .05 : e.key === '0' ? 1 : Z + .05); } }); }
+
+  /* ---------- glisser-déposer : on échange deux créneaux (ou on déplace un créneau sur une heure libre) ---------- */
+  const movable = f => f && !f.it.fixed && f.it.role !== 'salle' && f.it.kind === 'routine';
+  const r5 = v => Math.round(v / 5) * 5;
+  function doMove(id, s, e, label) { applyChange(ag => { (ag.moves = ag.moves || {})[id] = { s: Math.round(s), e: Math.round(e) }; }, label); }
+  function doSwap(a, b) {
+    let X = a, Y = b; if (X.it.s > Y.it.s) { X = b; Y = a; }
+    const dX = X.it.e - X.it.s, dY = Y.it.e - Y.it.s, same = A.dayOfAbs(X.it.s) === A.dayOfAbs(Y.it.s);
+    const nY = same ? { s: X.it.s, e: X.it.s + dY } : { s: X.it.s, e: X.it.s + dY };
+    const nX = same ? { s: Y.it.e - dX, e: Y.it.e } : { s: Y.it.s, e: Y.it.s + dX };
+    applyChange(ag => { ag.moves = ag.moves || {}; ag.moves[X.it.id] = nX; ag.moves[Y.it.id] = nY; }, `L’échange « ${X.it.title.replace(/^\S+\s/, '')} » ⇄ « ${Y.it.title.replace(/^\S+\s/, '')} »`);
+  }
+  (function dragSlots() {
+    let D = null, swallow = 0;
+    const itemOf = el => { const id = el.dataset.aiaPop, k = el.dataset.k; return id ? findItem(id, k) : null; };
+    const clean = () => { document.querySelectorAll('.aia-tgt,.aia-tgtc').forEach(e => e.classList.remove('aia-tgt', 'aia-tgtc')); document.querySelectorAll('.aia-dropl').forEach(e => e.remove()); };
+    function end(commit, e) {
+      const d = D; D = null; if (!d) return;
+      document.removeEventListener('pointermove', onMove, true); document.removeEventListener('pointerup', onUp, true); document.removeEventListener('pointercancel', onCancel, true);
+      if (d.ghost) d.ghost.remove(); d.el.classList.remove('aia-src'); clean();
+      if (!d.on) return;
+      swallow = Date.now() + 400;
+      if (!commit) return;
+      const g = d.ghost; if (g) g.style.display = 'none';
+      const under = document.elementFromPoint(e.clientX, e.clientY); if (!under) return;
+      const tEl = under.closest('.blk[data-aia-pop],.it[data-aia-it]'), col = under.closest('.col[data-k]');
+      if (tEl && tEl !== d.el) {
+        const tf = tEl.classList.contains('blk') ? itemOf(tEl) : findItem(tEl.dataset.aiaIt, tEl.dataset.k);
+        if (!movable(tf)) return toast('Ce créneau est fixe : il ne peut pas bouger 🔒');
+        return doSwap(d.f, tf);
+      }
+      if (col && d.el.classList.contains('blk')) {
+        const rc = col.getBoundingClientRect(), z = rc.height / col.offsetHeight || 1, y = (e.clientY - rc.top) / z, lo = +col.dataset.lo;
+        const startMin = r5(lo + y / PPM - d.offMin), D0 = A.dayNum(col.dataset.k) * 1440, dur = d.f.it.e - d.f.it.s, ns = D0 + Math.max(0, startMin);
+        if (ns === d.f.it.s) return;
+        return doMove(d.f.it.id, ns, ns + dur, `Le déplacement de « ${d.f.it.title.replace(/^\S+\s/, '')} »`);
+      }
+    }
+    function onMove(e) {
+      if (!D) return;
+      if (!D.on) { if (Math.hypot(e.clientX - D.x0, e.clientY - D.y0) < 7) return; D.on = true; D.el.classList.add('aia-src');
+        const r = D.el.getBoundingClientRect(), g = D.el.cloneNode(true); g.classList.add('aia-ghost'); g.style.cssText += `;width:${r.width}px;height:${r.height}px;left:${r.left}px;top:${r.top}px;position:fixed;margin:0`; document.body.appendChild(g); D.ghost = g; D.gx = r.left; D.gy = r.top; }
+      e.preventDefault();
+      D.ghost.style.left = (D.gx + e.clientX - D.x0) + 'px'; D.ghost.style.top = (D.gy + e.clientY - D.y0) + 'px';
+      D.ghost.style.display = 'none'; const under = document.elementFromPoint(e.clientX, e.clientY); D.ghost.style.display = '';
+      clean(); if (!under) return;
+      const tEl = under.closest('.blk[data-aia-pop],.it[data-aia-it]'), col = under.closest('.col[data-k]');
+      if (tEl && tEl !== D.el) { tEl.classList.add('aia-tgt'); return; }
+      if (col && D.el.classList.contains('blk')) { col.classList.add('aia-tgtc');
+        const rc = col.getBoundingClientRect(), z = rc.height / col.offsetHeight || 1, y = (e.clientY - rc.top) / z, lo = +col.dataset.lo, m = r5(lo + y / PPM - D.offMin);
+        const line = document.createElement('i'); line.className = 'aia-dropl'; line.style.top = ((m - lo) * PPM) + 'px'; col.appendChild(line); }
+    }
+    const onUp = e => end(true, e), onCancel = e => end(false, e);
+    document.addEventListener('pointerdown', e => {
+      if (e.button > 0 || D) return;
+      const blk = e.target.closest('.blk[data-aia-pop]'), tm = e.target.closest('.aia-ph .it .tm'); let el = blk, f;
+      if (tm) { el = tm.closest('.it'); f = el && findItem(el.dataset.aiaIt, el.dataset.k); } else if (blk) f = itemOf(blk);
+      if (!el || !movable(f)) return;
+      const r = el.getBoundingClientRect(), z = el.offsetHeight ? r.height / el.offsetHeight : 1;
+      D = { el, f, x0: e.clientX, y0: e.clientY, on: false, offMin: blk ? (e.clientY - r.top) / z / PPM : 0 };
+      document.addEventListener('pointermove', onMove, true); document.addEventListener('pointerup', onUp, true); document.addEventListener('pointercancel', onCancel, true);
+    }, true);
+    document.addEventListener('click', e => { if (Date.now() < swallow) { e.stopPropagation(); e.preventDefault(); } }, true);
+  })();
 
   /* ---------- boutons des notifications (« Fait » / « Pas fait ») : l'iPhone ouvre l'app avec #act=…&aid=…&ad=… ---------- */
   function handleAct() {
