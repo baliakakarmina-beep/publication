@@ -475,7 +475,17 @@ body.dark .nmlist .rw{border-color:#34363D;color:#F2F2F5}
 .nmlist .rw .cb{position:relative;left:auto;top:auto;flex:none;width:28px;height:28px}
 .nmlist .rw span.nm{flex:1;min-width:0}.nmlist .rw b{font-weight:700;white-space:nowrap;color:#6E6E73}body.dark .nmlist .rw b{color:#A0A3AD}
 .nmlist .nico{width:30px;height:30px;object-fit:contain;flex:none}
-.nmsteps{overflow:auto;font-size:20px;line-height:1.45;color:#1C1C1E;display:flex;flex-direction:column;gap:7px}body.dark .nmsteps{color:#F2F2F5}
+.nmsteps{overflow:auto;font-size:21px;line-height:1.5;color:#1C1C1E;display:flex;flex-direction:column;gap:10px}body.dark .nmsteps{color:#F2F2F5}
+.nmsteps .nms,.nmsteps .nmk{display:flex;gap:14px;align-items:flex-start;padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.7);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+body.dark .nmsteps .nms,body.dark .nmsteps .nmk{background:rgba(255,255,255,.06)}
+.nmsteps .nms:hover,.nmsteps .nmk:hover{transform:translateX(5px);box-shadow:0 10px 22px -14px rgba(47,180,90,.7)}
+.nmsteps .nms i{flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,#4CCB78,#2FB45A);color:#fff;font:800 17px/34px inherit;font-family:inherit;text-align:center;font-style:normal;box-shadow:0 4px 10px -3px rgba(47,180,90,.6)}
+.nmsteps .nmk .e{font-size:30px;line-height:1.1;flex:none}.nmsteps .nmk b{display:block;font-size:18px}
+body.phone .nmsteps{font-size:15px;gap:8px}body.phone .nmsteps .nms i{width:28px;height:28px;font-size:14px;line-height:28px}body.phone .nmsteps .nms:hover,body.phone .nmsteps .nmk:hover{transform:none}
+/* survol des cartes de Nutrition : comme le reste de l'app (la carte se soulève, un halo suit la souris) */
+@media(hover:hover){.nu .ncd,.nu .nrc{position:relative;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s}
+.nu .ncd::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--nu-acc) 14%,transparent),transparent 60%)}
+.nu .ncd:hover,.nu .nrc:hover{transform:translateY(-5px);border-color:color-mix(in srgb,var(--nu-acc) 35%,transparent);box-shadow:0 26px 50px -24px color-mix(in srgb,var(--nu-acc) 60%,transparent)}.nu .ncd:hover::after{opacity:1}}
 .nmsteps div{display:flex;gap:12px;align-items:flex-start}.nmsteps i{flex:none;width:26px;height:26px;border-radius:50%;background:#2FB45A;color:#fff;font:700 15px/26px inherit;font-family:inherit;text-align:center;font-style:normal;margin-top:2px}
 .nu .nrc.nsel{outline:3px solid var(--nu-acc);outline-offset:-1px}
 .nu .nadapt{display:flex;gap:10px;align-items:center;margin:0 0 12px;padding:10px 14px;border:1.5px solid var(--nu-line);border-radius:14px;background:var(--nu-soft);cursor:pointer}.nu .nadapt input{width:20px;height:20px;accent-color:var(--nu-acc);flex:none}.nu .nadapt small{display:block;color:var(--nu-mut);font-weight:500;font-size:13px}.nu .nadaptn{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--nu-soft);font-size:14px}
@@ -490,25 +500,26 @@ body.phone .nmlist{max-height:none}.nbt{display:flex;gap:6px}.nbt button{flex:1;
   const stepsHTML = r => r.steps.map((s, k) => `<div><i>${k + 1}</i><span>${esc(s[0])}</span></div>`).join('');
   const macroCanvas = m => [[390, 0], [547, 1], [705, 2], [863, 3]].map(([cx, k]) => { const [cl, em, lab, fn] = MAC[k];
     return `<div class="a nmc ${cl}" style="left:${cx - 70}px;top:441px;width:140px;height:140px">${em}</div>` + CV.tx(cx, 516, fn(m), 32, { al: 'c', w: 140, fw: 700 }) + CV.tx(cx, 546, lab, 21, { al: 'c', w: 140, c: '#6E6E73' }); }).join('');
-  const SAUCE_RE = /sauce|miel|vinaigre|yaourt|moutarde|ketchup|crème|mayonnaise|citron/i;
-  function tabBody(r) {
-    const tabKey = lsGet('nu-btab') || 'prep';
-    if (tabKey === 'cons') return (r.keep && r.keep.length ? r.keep : KEEP_RP).map(s => `<div><i>•</i><span>${esc(s)}</span></div>`).join('');
-    if (tabKey === 'sauce') {
-      if (r.id === 'bowl') return `<div><i>1</i><span><b>Yaourt citron-ail</b> : 50 g de yaourt grec 0 % + citron + ail + herbes.</span></div><div><i>2</i><span><b>Soja-miel-gingembre</b> : sauce soja réduite, miel, gingembre râpé.</span></div>`;
-      const sa = r.ing.filter(i => SAUCE_RE.test(i[2]));
-      return sa.length ? sa.map(i => `<div><i>•</i><span><b>${qty(i[0], 1)}${i[1] ? ' ' + esc(i[1]) : ''}</b> ${esc(i[2])}</span></div>`).join('') : '<div><i>•</i><span>Pas de sauce à part pour cette recette : tout est dans la cuisson.</span></div>';
-    }
-    return r.steps.map((s, k) => `<div><i>${k + 1}</i><span>${esc(s[0])}</span></div>`).join('');
+  const btabKey = () => (lsGet('nu-btab') === 'cons' ? 'cons' : 'prep');
+  const keepList = r => (r.keep && r.keep.length ? r.keep : KEEP_RP);
+  const keepIco = s => (/^Congélation|congeler/i.test(s) ? '❄️' : /^Frigo/.test(s) ? '🧊' : '📦');
+  const keepTxt = s => s.replace(/^(Frigo|Congélation)\s*:\s*/, '');
+  function tabBody(r, big) {
+    if (btabKey() === 'cons') return keepList(r).map(s => `<div class="nmk"><span class="e">${keepIco(s)}</span><span><b>${/^Congélation|congeler/i.test(s) ? 'Congélation' : /^Frigo/.test(s) ? 'Au frigo' : 'Conseil'}</b>${esc(keepTxt(s))}</span></div>`).join('');
+    return r.steps.map((s, k) => `<div class="nms"><i>${k + 1}</i><span>${esc(s[0])}</span></div>`).join('');
+  }
+  const bottomRecipe = () => selRecipe() || recipeFull(RECIPES[0]);
+  function bottomH() {   // la boîte grandit avec son contenu : plus rien n'est coupé
+    const r = bottomRecipe(), items = btabKey() === 'cons' ? keepList(r).map(s => keepTxt(s).length + 14) : r.steps.map(s => s[0].length);
+    return Math.max(340, 68 + 70 + items.reduce((h, n) => h + Math.max(1, Math.ceil(n / 80)) * 33 + 30, 0));
   }
   function bottomHTML(r) {
-    const tabKey = lsGet('nu-btab') || 'prep', TX = { prep: 303, cons: 745, sauce: 1145 }, TW = { prep: 442, cons: 400, sauce: 367 }, ac = k => tabKey === k ? '#EE4B3E' : '#6E6E73', fw = k => tabKey === k ? 600 : 500;
-    return CV.box(303, 790, 1209, 410, 'border-radius:22px;background:#F2F3F6;overflow:hidden') + CV.box(TX[tabKey], 790, TW[tabKey], 68, 'border-radius:22px 22px 0 0;background:#fff') + CV.box(TX[tabKey] + 27, 855, TW[tabKey] - 50, 3, 'background:#EE4B3E;border-radius:2px')
-      + CV.im(384, 826, 34, 34, 'ic/chef.png') + CV.tx(432, 826, 'Préparation', 26, { fw: fw('prep'), c: ac('prep'), w: 320 })
-      + CV.im(866, 826, 26, 34, 'ic/fridge.png') + CV.tx(906, 826, 'Conservation', 26, { fw: fw('cons'), c: ac('cons'), w: 200 })
-      + CV.im(1277, 826, 34, 30, 'ic/bowl.png') + CV.tx(1322, 826, 'Sauces', 26, { fw: fw('sauce'), c: ac('sauce'), w: 150 })
-      + ['prep', 'cons', 'sauce'].map(k => `<button class="a" data-nu-btab="${k}" style="left:${TX[k]}px;top:790px;width:${TW[k]}px;height:68px;background:none;border:0;cursor:pointer"></button>`).join('')
-      + `<div class="a nmsteps" style="left:343px;top:880px;width:1140px;height:304px">${tabBody(r)}</div>`;
+    const key = btabKey(), H = bottomH(), TX = { prep: 303, cons: 907 }, W = 604, ac = k => key === k ? '#EE4B3E' : '#6E6E73', fw = k => key === k ? 600 : 500;
+    return CV.card(303, 790, 1209, H, 'overflow:hidden;background:#F2F3F6;border-color:transparent;box-shadow:none') + CV.box(TX[key], 790, W, 68, 'border-radius:22px 22px 0 0;background:#fff') + CV.box(TX[key] + 27, 855, W - 54, 3, 'background:#EE4B3E;border-radius:2px')
+      + CV.im(500, 826, 34, 34, 'ic/chef.png') + CV.tx(548, 826, 'Préparation', 26, { fw: fw('prep'), c: ac('prep'), w: 260 })
+      + CV.im(1110, 826, 26, 34, 'ic/fridge.png') + CV.tx(1150, 826, 'Conservation', 26, { fw: fw('cons'), c: ac('cons'), w: 240 })
+      + ['prep', 'cons'].map(k => `<button class="a" data-nu-btab="${k}" style="left:${TX[k]}px;top:790px;width:${W}px;height:68px;background:none;border:0;cursor:pointer"></button>`).join('')
+      + `<div class="a nmsteps" style="left:343px;top:880px;width:1140px;height:${H - 100}px">${tabBody(r)}</div>`;
   }
   function canvasFix(html, r, bowl) {
     const tp = document.createElement('template'); tp.innerHTML = html;
@@ -538,10 +549,11 @@ body.phone .nmlist{max-height:none}.nbt{display:flex;gap:6px}.nbt button{flex:1;
       <button class="nmback" data-nu-pick="bowl" style="width:100%;margin-top:12px;height:38px">↩ Revenir à mon bowl</button></div>
       <div class="pc"><div class="pr" style="justify-content:space-between"><div class="pt" style="margin:0">Liste de courses</div><b style="color:#EE4B3E">${shopGot(r)} / ${r.ing.length}</b></div><div class="nmlist" style="margin-top:6px">${shopRows(r)}</div></div>`;
   }
+  document.addEventListener('pointermove', e => { const c = e.target.closest && e.target.closest('.nu .ncd'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); c.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); }, { passive: true });
   /* ---------- branchements : PC (maquette) et téléphone ---------- */
   const vn0 = viewNutrition;
   viewNutrition = function () { if (tab === 'resume') return ''; const r = selRecipe(); return canvasFix(vn0.apply(this, arguments), r, recipeFull(RECIPES[0])) + `<div class="a nu" style="left:907px;top:30px;transform:translateX(-50%)">${seg()}</div>`; };
-  Object.defineProperty(VIEWS2.nutrition, 'H', { get() { return tab === 'resume' ? 0 : 1230; }, configurable: true });
+  Object.defineProperty(VIEWS2.nutrition, 'H', { get() { return tab === 'resume' ? 0 : 790 + bottomH() + 40; }, configurable: true });
   EXTRAS.nutrition = () => {
     if (innerWidth <= 900) return tab === 'resume' ? '' : `<div class="nu" style="margin:6px 0 16px">${recettesHTML()}</div>`;
     if (tab === 'resume') return `${CV.tx(305, 58, 'Nutrition', 50, { fw: 800, w: 400, ls: -.02 })}<div class="a nu" style="left:907px;top:30px;transform:translateX(-50%)">${seg()}</div><div class="nu" style="padding:122px 0 40px 303px;width:1512px;box-sizing:border-box">${resumeHTML()}</div>`;
@@ -555,7 +567,7 @@ body.phone .nmlist{max-height:none}.nbt{display:flex;gap:6px}.nbt button{flex:1;
       const h = pn0.apply(this, arguments), parts = h.split('<div class="pc"'), r = selRecipe();
       if (parts.length < 5) { const i = h.indexOf('<div class="pc"'); return i < 0 ? bar + h : h.slice(0, i) + bar + h.slice(i); }
       if (!r) return parts[0] + bar + '<div class="pc"' + parts[1].replace(/<div style="display:grid;grid-template-columns:repeat\(4,1fr\);gap:6px;text-align:center">[\s\S]*?<\/div><\/div><\/div><\/div>(?=<div class="pr" style="justify-content:space-between;margin-top:12px)/, phMacros(recipeFull(RECIPES[0]))) + parts.slice(2).map(x => '<div class="pc"' + x).join('');
-      return parts[0] + bar + phRecipe(r) + '<div class="pc"' + parts[3] + `<div class="pc"><div class="nbt">${[['prep', 'Préparation'], ['cons', 'Conservation'], ['sauce', 'Sauces']].map(([k, l]) => `<button data-nu-btab="${k}" class="${(lsGet('nu-btab') || 'prep') === k ? 'on' : ''}">${l}</button>`).join('')}</div><div class="nmsteps" style="font-size:14px;margin-top:10px">${tabBody(r)}</div></div>`;
+      return parts[0] + bar + phRecipe(r) + '<div class="pc"' + parts[3] + `<div class="pc"><div class="nbt">${[['prep', 'Préparation'], ['cons', 'Conservation']].map(([k, l]) => `<button data-nu-btab="${k}" class="${btabKey() === k ? 'on' : ''}">${l}</button>`).join('')}</div><div class="nmsteps" style="font-size:14px;margin-top:10px">${tabBody(r)}</div></div>`;
     };
   }
   { const rp = renderPhone; renderPhone = function () { const y = window.scrollY, same = view === lastView; const r = rp.apply(this, arguments); lastView = view; if (same) window.scrollTo(0, y); return r; }; }
