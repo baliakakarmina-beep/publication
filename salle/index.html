@@ -189,6 +189,11 @@ body.phone .pr{display:flex;align-items:center;gap:10px}
 body.phone .pm{font-size:13px;color:#6E6E73}
 body.phone .pb{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:12px 16px;font-size:16px;font-weight:600;color:#fff;background:var(--grad);cursor:pointer;box-shadow:0 10px 20px -12px rgba(238,75,62,.9)}
 body.phone .pb:disabled{opacity:.45}
+body.phone .pr h1{min-width:0;white-space:nowrap}
+@media(max-width:430px){body.phone .phsync{font-size:0 !important;padding:0 !important;width:40px;height:40px;justify-content:center;gap:0 !important}}
+body.phone input.cb,body.phone .cb{min-width:28px;min-height:28px}
+body.phone [data-action="goal-open"][data-f],body.phone [data-action="add-routine"],body.phone [data-action="pick-ex"]{padding-top:8px;padding-bottom:8px}
+body.phone [data-action="proj-metric"]{min-height:36px}
 body.phone .pi{display:block;width:100%;border:1.5px solid #E4E5EA;border-radius:12px;padding:10px 12px;font-size:16px;background:#fff;box-sizing:border-box;outline:0;font-family:inherit;color:#1C1C1E;position:relative;left:auto;top:auto}
 body.phone .cb{position:relative;left:auto;top:auto}
 body.phone .bar2{position:relative;left:0;top:0;width:100%;height:10px;border-radius:99px;background:#ECECF0;overflow:hidden}
@@ -3358,7 +3363,7 @@ function maybeAdvice() {
    VERSION TÉLÉPHONE (≤ 900 px) : mêmes données, mêmes boutons, cartes empilées
    ===================================================================== */
 const VIEWS_NAV = [['today', 'Accueil', 'house'], ['seance', 'Séance', 'dumb'], ['corps', 'Corps', 'body'], ['nutrition', 'Nutrition', 'apple'], ['planning', 'Planning', 'cal'], ['live', 'Live', 'radio_on'], ['perso', 'Perso', 'person']];
-const PH_SYNC = () => { const ok = agendaInfo.ok || syncInfo.ok || !!state.koraki; return `<button class="pb" data-action="sync-now" style="background:#ECECEF;color:#1C1C1E;padding:8px 12px;font-size:13px;border-radius:999px;box-shadow:none;gap:7px"><span style="width:9px;height:9px;border-radius:50%;background:${ok ? '#2FB85E' : '#F5A524'}"></span>${ok ? 'Synchronisé' : 'Hors synchro'}</button>`; };
+const PH_SYNC = () => { const ok = agendaInfo.ok || syncInfo.ok || !!state.koraki; return `<button class="pb phsync" title="${ok ? 'Synchronisé' : 'Hors synchro'}" data-action="sync-now" style="background:#ECECEF;color:#1C1C1E;padding:8px 12px;font-size:13px;border-radius:999px;box-shadow:none;gap:7px"><span style="width:9px;height:9px;border-radius:50%;background:${ok ? '#2FB85E' : '#F5A524'}"></span>${ok ? 'Synchronisé' : 'Hors synchro'}</button>`; };
 const PH_BELL = () => `<button data-action="show-notifs" aria-label="Notifications" style="position:relative;width:40px;height:40px;border-radius:50%;border:0;background:#ECECEF;display:grid;place-items:center;cursor:pointer;padding:0"><i style="position:relative;display:block;width:20px;height:20px;background:#1C1C1E;-webkit-mask-image:url(img/ic/bell.png);mask-image:url(img/ic/bell.png);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat"></i><i style="position:absolute;top:7px;right:8px;width:9px;height:9px;border-radius:50%;background:#2FB85E;${notifCount() ? '' : 'display:none'}"></i></button>`;
 const PH_HEAD = (t, extra) => `<div class="pr" style="justify-content:space-between;margin:4px 2px 12px"><h1 style="font-size:28px;font-weight:800;letter-spacing:-.02em">${t}</h1><div class="pr" style="gap:8px">${extra || PH_SYNC() + PH_BELL()}</div></div>`;
 /* Aujourd'hui */
