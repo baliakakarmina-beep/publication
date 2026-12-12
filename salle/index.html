@@ -755,7 +755,7 @@ function defaultState() {
     ecarts: {},                          // id -> { d, t, label, kcal, emoji } (écarts alimentaires)
     feedback: {}, skip: {}, raised: {},  // progression des charges : retours, « ne pas monter », charges montées
     defis: ['No backhand', '10 pushups / sub', 'No heal'],
-    routine: [{ id: 'r1', t: 'Routine barbe' }, { id: 'r2', t: 'Se laver le visage' }, { id: 'r3', t: 'Parfum' }, { id: 'r4', t: 'Boire un verre d’eau' }],
+    routine: [{ id: 'r1', t: 'Routine barbe' }, { id: 'r2', t: 'Se laver le visage' }, { id: 'r3', t: 'Parfum' }, { id: 'r4', t: 'Boire une gourde d’eau' }],
     routineDone: {}, last: {},           // routine du matin cochée par jour ; dernière fois d'une corvée
     prog: {}, setReps: {}, chores: DEFAULT_CHORES(), koraki: null, coachHist: [],
     updatedAt: 0,                        // pour la synchro PC + iPhone
@@ -780,6 +780,7 @@ function migrateOld(s, d) {
     if (!s.tasks.some(t => t.id === 't-vaisselle')) s.tasks.unshift(d.tasks[0]);
     s.version = 2;
   }
+  for (const r of (s.routine || [])) if (r.t === 'Boire un verre d’eau') r.t = 'Boire une gourde d’eau';
   if (s.version < 3) {   // v3 : la lessive est déjà dans ton agenda Google → plus de doublon
     s.tasks = s.tasks.filter(t => t.id !== 't-lessive');
     s.version = 3;
@@ -1468,7 +1469,7 @@ function habitTiles() {
   const s = state.settings, k = ymd(new Date()), h = state.habits[k] || {};
   const t = (cls, ico, label, val, obj, unit, ctrl, dec = 0) => `<div class="tile ${(val || 0) >= obj ? 'ok' : ''}"><div class="th"><span style="color:${cls}">${ic(ico)}</span>${label}</div><div class="tv num">${label === 'Eau' ? `${eauL(val)}<small> L</small>` : `${val ? fmtNum(val, dec) : 0}<small>/${fmtNum(obj, dec)}${unit}</small>`}</div>${ctrl}</div>`;
   return `<div class="tiles3">
-    ${t('#2f7df6', 'drop', 'Eau', h.eau, s.eauObj, '', `<button class="btn" data-action="eau" data-d="1">+1</button>`)}
+    ${t('#2f7df6', 'drop', 'Eau', h.eau, s.eauObj, '', `<button class="btn" data-action="eau" data-d="2" title="+1 gourde (50 cl)">+1</button>`)}
     ${t('#f2564a', 'steps', 'Pas', h.pas, s.pasObj, '', `<input class="input num" type="number" min="0" step="100" inputmode="numeric" placeholder="pas" data-habit="pas" value="${h.pas || ''}" style="margin-top:2px">`)}
     ${t('#7c4dd8', 'bed', 'Sommeil', h.sommeil, s.sommeilObj, 'h', `<input class="input num" type="number" min="0" max="16" step="0.5" inputmode="decimal" placeholder="heures" data-habit="sommeil" value="${h.sommeil || ''}" style="margin-top:2px">`, 1)}
   </div>`;
@@ -1711,9 +1712,9 @@ function ecartStats() {
   return { week: sum(w7), count7: w7.length, month: sum(m28), avgWeek: Math.round(sum(m28) / span), list7: w7.sort((a, b) => b.d.localeCompare(a.d) || b.t - a.t) };
 }
 const ECART_MSGS = {
-  1: ["Un écart, ce n'est pas un échec. Bois un grand verre d'eau, marche 20 min et le prochain repas est celui du plan.", "Ça arrive à tout le monde. Une semaine ne se joue pas sur un repas : reprends au prochain."],
+  1: ["Un écart, ce n'est pas un échec. Bois une grande gourde d'eau, marche 20 min et le prochain repas est celui du plan.", "Ça arrive à tout le monde. Une semaine ne se joue pas sur un repas : reprends au prochain."],
   2: ["Deuxième écart cette semaine : respire, rien n'est perdu. Prépare ton prochain repas maintenant pour ne pas improviser.", "Tu peux te faire plaisir, mais cette semaine tu as déjà pris ta part. Cap sur le plan jusqu'à dimanche."],
-  3: ["Ça commence à peser dans la balance. Avant de craquer : 10 minutes d'attente + un verre d'eau. 9 fois sur 10, l'envie passe.", "Trois écarts : on resserre. Snacks hors de vue, repas du meal prep d'abord, on se refait une belle fin de semaine."],
+  3: ["Ça commence à peser dans la balance. Avant de craquer : 10 minutes d'attente + une gourde d'eau. 9 fois sur 10, l'envie passe.", "Trois écarts : on resserre. Snacks hors de vue, repas du meal prep d'abord, on se refait une belle fin de semaine."],
   4: ["Là, c'est ton objectif qui trinque. Rien de grave si tu corriges dès le prochain repas — et ton futur toi te dit merci.", "Quatre écarts : stop et reset. Un repas du plan, une séance faite, et on repart propre."],
 };
 function ecartMsg(n) { const a = ECART_MSGS[Math.min(4, Math.max(1, n))]; return a[(state.motdOffset + n) % a.length]; }
@@ -1730,7 +1731,7 @@ function delEcart(id) { delete state.ecarts[id]; save(); renderApp(); toast('Éc
 
 /* --- NUTRITION ------------------------------------------------------- */
 let nutTab = 'prep';
-const eauL = v => String(+((v || 0) * .25).toFixed(2)).replace('.', ',');   // verres de 25 cl → litres
+const eauL = v => String(+((v || 0) * .25).toFixed(2)).replace('.', ',');   // gourdes de 50 cl → litres
 const eauTxt = v => `${eauL(v)} L`;
 const shopWeek = () => state.shop[ymd(mondayOf(new Date()))] || {};
 function toggleShop(name, on) {
@@ -1782,7 +1783,7 @@ function renderNutrition() {
         <div class="gauge" style="margin-top:6px"><i style="width:${clamp(ec.week / (ECART_TOL * 2) * 100, 2, 100)}%"></i></div></div>
       ${ec.week ? `<p class="note ${ec.week > ECART_TOL ? 'red' : 'green'}" style="margin-top:12px">${ec.week > ECART_TOL ? `Pour compenser : <b>−${comp} kcal par jour pendant 3 jours</b> (une collation en moins, pas un repas). ` : 'Rien d\'alarmant : tu restes dans ta tolérance. '}Impact estimé dans tes résultats : <b>${p12.ecart >= .05 ? '+' + fmtNum(p12.ecart, 1) + ' kg de gras' : 'quasi nul'}</b> sur 12 semaines (déjà intégré dans l'onglet Corps).</p>` : '<p class="note green" style="margin-top:12px">Aucun écart cette semaine : bravo, c\'est ça qui fait les résultats 💪</p>'}
       ${week$ ? `<div class="ec-list" style="margin-top:10px">${week$}</div>` : ''}
-      <details style="margin-top:12px"><summary>🧠 Pour en faire moins</summary><div class="d-body" style="color:var(--ink);line-height:1.6">• Attends 10 minutes et bois un verre d'eau avant de craquer.<br>• Ne garde pas de snacks sucrés à la maison : un écart au resto vaut mieux que cinq à la maison.<br>• Mange tes protéines d'abord : tu auras moins faim.<br>• Prévois ton repas plaisir (1 par semaine, tu choisis le jour) au lieu de le subir.<br>• Dors 7 h 30 : la fatigue fait grignoter.</div></details></div>`;
+      <details style="margin-top:12px"><summary>🧠 Pour en faire moins</summary><div class="d-body" style="color:var(--ink);line-height:1.6">• Attends 10 minutes et bois une gourde d'eau avant de craquer.<br>• Ne garde pas de snacks sucrés à la maison : un écart au resto vaut mieux que cinq à la maison.<br>• Mange tes protéines d'abord : tu auras moins faim.<br>• Prévois ton repas plaisir (1 par semaine, tu choisis le jour) au lieu de le subir.<br>• Dors 7 h 30 : la fatigue fait grignoter.</div></details></div>`;
 }
 
 /* --- CORPS ----------------------------------------------------------- */
@@ -2165,7 +2166,7 @@ function renderSettings() {
         <label class="field" style="grid-column:1/-1">Objectif<select class="input" name="goal">${opt('recompo', 'Recomposition (perdre du gras, prendre du muscle)', s.goal)}${opt('seche', 'Sèche', s.goal)}${opt('masse', 'Prise de masse', s.goal)}</select></label>
       </div></section>
       <section><h4>Eau · pas · sommeil</h4><div class="set-row">
-        <label class="field">Verres d'eau / jour<input class="input" type="number" min="1" name="eauObj" value="${s.eauObj}"></label>
+        <label class="field">Gourdes d'eau (50 cl) / jour<input class="input" type="number" min="1" step="0.5" name="eauObj" value="${s.eauObj / 2}"></label>
         <label class="field">Pas / jour<input class="input" type="number" min="1000" step="500" name="pasObj" value="${s.pasObj}"></label>
         <label class="field">Sommeil (h)<input class="input" type="number" min="4" max="12" step="0.5" name="sommeilObj" value="${s.sommeilObj}"></label>
       </div></section>
@@ -2396,7 +2397,7 @@ function saveSettings(form) {
     schedule, time: f.get('time') || '18:30', startDate: f.get('startDate') || s.startDate, level: f.get('level'),
     name: (f.get('name') || 'Marco').trim(), weight: +f.get('weight') || s.weight, height: +f.get('height') || s.height,
     age: +f.get('age') || s.age, budget: +f.get('budget') || s.budget, goal: f.get('goal'),
-    rappels: f.get('rappels') === 'on', eauObj: +f.get('eauObj') || s.eauObj, pasObj: +f.get('pasObj') || s.pasObj, sommeilObj: +f.get('sommeilObj') || s.sommeilObj,
+    rappels: f.get('rappels') === 'on', eauObj: Math.max(1, Math.round((+f.get('eauObj') || s.eauObj / 2) * 2)), pasObj: +f.get('pasObj') || s.pasObj, sommeilObj: +f.get('sommeilObj') || s.sommeilObj,
   });
   save();
   toast(n !== 3 ? `Enregistré ✔ (${n} séances/sem — l'objectif était 3)` : 'Réglages enregistrés ✔');
@@ -2906,7 +2907,7 @@ function viewToday() {
   o += CV.card(852, 795, 198, 163) + CV.card(1078, 795, 210, 163) + CV.card(1304, 795, 208, 163);
   o += CV.im(878, 832, 24, 28, 'ic/drop.png') + CV.tx(916, 832, 'Eau', 22, { fw: 600, w: 100 });
   o += CV.tx(878, 882, eauTxt(hb.eau), 40, { fw: 700, w: 150 });
-  o += CV.btn(982, 881, 62, 62, 'data-action="eau" data-d="1"', '+1', 'font-size:22px;font-weight:700;color:#E9473D;background:#FCEBE8;box-shadow:none;border-radius:50%');
+  o += CV.btn(982, 881, 62, 62, 'data-action="eau" data-d="2" title="+1 gourde (50 cl)"', '+1', 'font-size:22px;font-weight:700;color:#E9473D;background:#FCEBE8;box-shadow:none;border-radius:50%');
   o += CV.im(1100, 832, 28, 28, 'ic/shoe.png') + CV.tx(1142, 832, 'Pas', 22, { fw: 600, w: 100 });
   o += CV.tx(1102, 882, `${hb.pas || 0}/${s.pasObj}`, 40, { fw: 700, w: 200 });
   o += CV.im(1328, 832, 28, 28, 'ic/bed.png') + CV.tx(1368, 832, 'Sommeil', 22, { fw: 600, w: 120 });
@@ -3412,7 +3413,7 @@ function phToday() {
   h += `<div class="pc"><div class="pt">${c.rest ? 'Jour de repos 😴' : 'Séance du jour : ' + esc(SESSION_TYPES[c.type].name) + ', ' + c.when}</div>`;
   h += c.rest ? `<div class="pm">Prochaine séance : <b>${esc(SESSION_TYPES[c.type].name)}</b>, ${c.when}. Pas de salle aujourd’hui : récupère bien 💤</div>` : x ? `<div class="pr" style="align-items:flex-start;gap:12px"><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:800">${esc(x.name)}</div><div class="pm">${x.sets}x${esc(x.reps)}, repos ${x.rest}s</div><input class="pi" id="kgIn" data-kg="${esc(x.name)}" inputmode="decimal" placeholder="kg" value="${curKg(x.name)}" style="margin:10px 0"><button class="pb" style="width:100%" data-action="serie">✓ Série faite</button></div><div id="restTxt" style="font-size:26px;font-weight:800;width:70px;text-align:center">${x.rest}s</div></div>` : '<div class="pm">Tout est fait 🔥</div>';
   h += `<div class="bar2" style="position:relative;left:0;top:0;width:100%;height:10px;margin-top:12px"><i style="width:${c.nDone / c.list.length * 100}%"></i></div><div class="pm" style="margin-top:6px">${c.nDone}/${c.list.length} exercices</div>${c.rest ? '' : `<button class="pb" style="width:100%;padding:14px;font-size:17px;margin-top:12px" data-action="view" data-v="seance">▶ Commencer la séance</button>`}</div>`;
-  h += `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">` + [['Eau', eauTxt(hb.eau), `<button class="pb" style="padding:6px;font-size:13px;width:100%" data-action="eau" data-d="1">+1</button>`], ['Pas', `${hb.pas || 0}/${s.pasObj}`, `<input class="pi" data-habit="pas" inputmode="numeric" placeholder="pas" value="${hb.pas || ''}" style="padding:6px"><button class="pb" data-action="trajets" style="padding:6px;font-size:12px;width:100%;margin-top:6px;background:#ECECEF;color:#1C1C1E;box-shadow:none">🚶 Trajets</button>`], ['Sommeil', `${hb.sommeil || 0}/${fmtNum(s.sommeilObj, 1)}h`, `<input class="pi" data-habit="sommeil" inputmode="decimal" placeholder="h" value="${hb.sommeil || ''}" style="padding:6px">`]]
+  h += `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">` + [['Eau', eauTxt(hb.eau), `<button class="pb" style="padding:6px;font-size:13px;width:100%" data-action="eau" data-d="2" title="+1 gourde (50 cl)">+1</button>`], ['Pas', `${hb.pas || 0}/${s.pasObj}`, `<input class="pi" data-habit="pas" inputmode="numeric" placeholder="pas" value="${hb.pas || ''}" style="padding:6px"><button class="pb" data-action="trajets" style="padding:6px;font-size:12px;width:100%;margin-top:6px;background:#ECECEF;color:#1C1C1E;box-shadow:none">🚶 Trajets</button>`], ['Sommeil', `${hb.sommeil || 0}/${fmtNum(s.sommeilObj, 1)}h`, `<input class="pi" data-habit="sommeil" inputmode="decimal" placeholder="h" value="${hb.sommeil || ''}" style="padding:6px">`]]
     .map(([l, v, ctl]) => `<div class="pc" style="margin:0;padding:12px"><div class="pm" style="font-weight:600">${l}</div><div style="font-size:17px;font-weight:800;margin:4px 0 8px">${v}</div>${ctl}</div>`).join('') + `</div>`;
   return h;
 }
@@ -3801,7 +3802,7 @@ function viewToday() {
   o += CV.card(852, 795, 198, 163) + CV.card(1078, 795, 210, 163) + CV.card(1304, 795, 208, 163);
   o += CV.ic(878, 832, 24, 'drop', '#2F7DF6') + CV.tx(916, 832, 'Eau', 22, { fw: 600, w: 100 });
   o += CV.tx(878, 882, eauTxt(hb.eau), 40, { fw: 700, w: 150 });
-  o += CV.btn(982, 881, 62, 62, 'data-action="eau" data-d="1"', '+1', 'font-size:22px;font-weight:700;color:#E9473D;background:#FCEBE8;box-shadow:none;border-radius:50%');
+  o += CV.btn(982, 881, 62, 62, 'data-action="eau" data-d="2" title="+1 gourde (50 cl)"', '+1', 'font-size:22px;font-weight:700;color:#E9473D;background:#FCEBE8;box-shadow:none;border-radius:50%');
   o += CV.ic(1100, 832, 28, 'shoe', '#E9473D') + CV.tx(1142, 832, 'Pas', 22, { fw: 600, w: 100 });
   o += `<button class="btn soft progbtn" data-action="trajets" title="Estimer mes pas avec mes trajets" style="left:1186px;top:814px;width:90px;height:38px;font-size:15px;font-weight:700;border-radius:19px;gap:4px">🚶 Trajets</button>`;
   { const pt = `${(hb.pas || 0).toLocaleString('fr-FR')}/${s.pasObj.toLocaleString('fr-FR')}`; o += CV.tx(1102, 882, pt, pt.length > 11 ? 26 : pt.length > 8 ? 30 : 40, { fw: 700, w: 180, st: 'white-space:nowrap' }); }
@@ -3906,7 +3907,7 @@ function nutExtras() {
     <p class="ecMsg">${ec.count7 ? ecartMsg(ec.count7) : 'Aucun écart cette semaine : bravo, c’est ça qui fait les résultats 💪'}</p>
     ${over ? `<p class="ecTip">Pour compenser : <b>−${comp} kcal par jour pendant 3 jours</b> (une collation en moins, pas un repas).</p>` : ''}
     ${list ? `<div style="margin-top:10px">${list}</div>` : ''}
-    <details style="margin-top:12px"><summary>🧠 Pour en faire moins</summary><div class="ecTips">• Prépare tes sauces à l’avance (yaourt citron-ail, soja-miel).<br>• Une collation protéinée (fromage blanc, skyr) pour ne pas arriver affamé.<br>• Planifie ton repas plaisir : une fois par semaine, le jour que tu choisis.<br>• Attends 10 minutes et bois un verre d’eau avant de craquer.<br>• Dors 7 h 30 : la fatigue fait grignoter.</div></details></div>`;
+    <details style="margin-top:12px"><summary>🧠 Pour en faire moins</summary><div class="ecTips">• Prépare tes sauces à l’avance (yaourt citron-ail, soja-miel).<br>• Une collation protéinée (fromage blanc, skyr) pour ne pas arriver affamé.<br>• Planifie ton repas plaisir : une fois par semaine, le jour que tu choisis.<br>• Attends 10 minutes et bois une gourde d’eau avant de craquer.<br>• Dors 7 h 30 : la fatigue fait grignoter.</div></details></div>`;
 }
 function corpsNote() {
   const ec = ecartStats(), p = projection(12, adherence().rate);
