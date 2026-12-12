@@ -503,7 +503,7 @@ body.phone .nmlist{max-height:none}.nbt{display:flex;gap:6px}.nbt button{flex:1;
   const btabKey = () => (lsGet('nu-btab') === 'cons' ? 'cons' : 'prep');
   const keepList = r => (r.keep && r.keep.length ? r.keep : KEEP_RP);
   const keepIco = s => (/^Congélation|congeler/i.test(s) ? '❄️' : /^Frigo/.test(s) ? '🧊' : '📦');
-  const keepTxt = s => s.replace(/^(Frigo|Congélation)\s*:\s*/, '');
+  const keepTxt = s => { const x = s.replace(/^(Frigo|Congélation)\s*:\s*/, ''); return x.charAt(0).toUpperCase() + x.slice(1); };
   function tabBody(r, big) {
     if (btabKey() === 'cons') return keepList(r).map(s => `<div class="nmk"><span class="e">${keepIco(s)}</span><span><b>${/^Congélation|congeler/i.test(s) ? 'Congélation' : /^Frigo/.test(s) ? 'Au frigo' : 'Conseil'}</b>${esc(keepTxt(s))}</span></div>`).join('');
     return r.steps.map((s, k) => `<div class="nms"><i>${k + 1}</i><span>${esc(s[0])}</span></div>`).join('');
@@ -532,11 +532,11 @@ body.phone .nmlist{max-height:none}.nbt{display:flex;gap:6px}.nbt button{flex:1;
       add = CV.card(303, 105, 647, 565) + CV.tx(321, 143, esc(r.name), long ? 26 : 30, { fw: 600, w: 600, clip: true })
         + CV.box(321, 178, 611, 252, 'border-radius:18px;overflow:hidden', `<img src="${photo(r)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 45%;display:block">`)
         + macroCanvas(r)
-        + CV.tx(321, 611, `⏱ ${r.min} min${r.k ? ' · 🎯 ' + kTxt(r) : ''}`, 24, { fw: 600, c: '#8E8E93', w: 250 }) + CV.tx(932, 611, `👥 ${r.base || 1} portion${(r.base || 1) > 1 ? 's' : ''}${r.est ? ' · estimé' : ''}`, 24, { al: 'r', fw: 600, c: '#8E8E93', w: 330 })
+        + CV.tx(321, 611, `⏱ ${r.min} min${r.k ? ' · 🎯 ' + kTxt(r) : ''}`, 24, { fw: 600, c: '#8E8E93', w: 250 }) + CV.tx(932, 611, `🍽️ Valeurs pour 1 portion${r.est ? ' · estimé' : ''}`, 22, { al: 'r', fw: 600, c: '#8E8E93', w: 380 })
         + `<button class="a nmopen" data-nu-recipe="${r.id}" style="left:321px;top:628px;width:611px;height:34px;font-size:16px">📖 Ouvrir la fiche : portions, ajouter aux repas, mode cuisine</button>`
-        + CV.card(973, 105, 539, 565) + CV.ic(996, 143, 36, 'cart', '#1C1C1E') + CV.tx(1051, 143, 'Liste de courses', 30, { fw: 600, w: 300 })
+        + CV.card(973, 105, 539, 565) + CV.ic(996, 143, 36, 'cart', '#1C1C1E') + CV.tx(1051, 138, 'Liste de courses', 30, { fw: 600, w: 300 }) + CV.tx(1051, 168, `pour ${r.base || 1} portion${(r.base || 1) > 1 ? 's' : ''} (quantités à acheter)`, 17, { fw: 500, c: '#8E8E93', w: 420 })
         + CV.tx(1493, 143, `${shopGot(r)} / ${r.ing.length}`, 28, { al: 'r', w: 160, fw: 700, c: '#EE4B3E' })
-        + `<div class="a nmlist" style="left:996px;top:182px;width:493px;height:476px">${shopRows(r)}</div>`
+        + `<div class="a nmlist" style="left:996px;top:192px;width:493px;height:466px">${shopRows(r)}</div>`
         + bottomHTML(r) + `<button class="a nmback" data-nu-pick="bowl" style="left:1330px;top:30px">↩ Revenir à mon bowl</button>`;
     }
     return tp.innerHTML + add;
@@ -545,9 +545,9 @@ body.phone .nmlist{max-height:none}.nbt{display:flex;gap:6px}.nbt button{flex:1;
   function phRecipe(r) {
     return `<div class="pc"><div class="pr" style="justify-content:space-between;align-items:flex-start;gap:8px"><div class="pt nmtx">${esc(r.name)}</div><button class="nmopen" data-nu-recipe="${r.id}" style="flex:none;padding:0 14px;height:34px;font-size:14px">Fiche ›</button></div>
       <div style="height:170px;border-radius:14px;overflow:hidden;margin-bottom:10px"><img src="${photo(r)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>${phMacros(r)}
-      <div class="pr nmmut" style="justify-content:space-between;margin-top:12px;font-weight:700"><span>⏱ ${r.min} min</span><span>👥 ${r.base || 1} portion${(r.base || 1) > 1 ? 's' : ''}${r.est ? ' · estimé' : ''}</span></div>
+      <div class="pr nmmut" style="justify-content:space-between;margin-top:12px;font-weight:700"><span>⏱ ${r.min} min</span><span>🍽️ Valeurs pour 1 portion${r.est ? ' · estimé' : ''}</span></div>
       <button class="nmback" data-nu-pick="bowl" style="width:100%;margin-top:12px;height:38px">↩ Revenir à mon bowl</button></div>
-      <div class="pc"><div class="pr" style="justify-content:space-between"><div class="pt" style="margin:0">Liste de courses</div><b style="color:#EE4B3E">${shopGot(r)} / ${r.ing.length}</b></div><div class="nmlist" style="margin-top:6px">${shopRows(r)}</div></div>`;
+      <div class="pc"><div class="pr" style="justify-content:space-between"><div><div class="pt" style="margin:0">Liste de courses</div><div class="nmmut" style="font-size:12px">pour ${r.base || 1} portion${(r.base || 1) > 1 ? 's' : ''}</div></div><b style="color:#EE4B3E">${shopGot(r)} / ${r.ing.length}</b></div><div class="nmlist" style="margin-top:6px">${shopRows(r)}</div></div>`;
   }
   document.addEventListener('pointermove', e => { const c = e.target.closest && e.target.closest('.nu .ncd'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); c.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); }, { passive: true });
   /* ---------- branchements : PC (maquette) et téléphone ---------- */
