@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Winter Arc</title>
 <!-- iPhone : « Sur l'écran d'accueil » → plein écran, icône, nom « Salle » -->
 <meta name="robots" content="noindex">
@@ -178,6 +178,11 @@ html:has(body.phone),body.phone{overflow-x:clip !important;max-width:100vw;overs
 body.phone #view{overflow-x:clip;max-width:100vw}
 body.phone #aia .bd,body.phone #aia .wk{touch-action:pan-x pan-y}
 body.phone #view{width:auto !important;zoom:1 !important;background:transparent !important;padding:calc(env(safe-area-inset-top) + 14px) 12px 112px;box-sizing:border-box;min-height:100vh}
+/* iPhone : jamais plus large que l'écran (évite le décalage à droite) */
+html:has(body.phone){width:100%;max-width:100%;overflow-x:hidden !important;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body.phone{width:100%;max-width:100vw;overflow-x:hidden !important;position:relative;left:0;margin:0}
+body.phone #app,body.phone #app>*,body.phone .shc,body.phone .ph{min-width:0;max-width:100%;box-sizing:border-box}
+body.phone input,body.phone select,body.phone textarea{font-size:16px !important}
 body.phone .tabbar{overflow:hidden;display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.97);border-top:1px solid #E6E6EA;padding:6px 2px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;box-sizing:border-box}
 body.phone .tabbar button{flex:1 1 0;width:0;min-width:0;overflow:hidden;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:600;color:#6E6E73;padding:4px 0;cursor:pointer}
 body.phone .tabbar button i{width:23px;height:23px;background:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:center;mask-position:center}
