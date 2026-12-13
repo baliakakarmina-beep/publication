@@ -505,10 +505,9 @@ async function construire() {
 
 // Ouverture : toucher le widget ouvre l'app tout de suite ; l'agenda et les rappels se préparent pendant ce temps
 const essai = (args.queryParameters || {}).test;
-const maj = (args.queryParameters || {}).maj;
-// « rafraichir » (raccourci Heure de la journée → Exécuter le script Salle, paramètre rafraichir) : silencieux, sans ouvrir l'app
+// « rafraichir » (raccourci Heure de la journée → Ouvrir les URL scriptable:///run/Winter%20arc?rafraichir=1) : silencieux, sans ouvrir l'app
 const silencieux = args.shortcutParameter === "rafraichir" || (args.queryParameters || {}).rafraichir === "1";
-const ouvrirApp = !config.runsInWidget && !essai && !maj && !silencieux;
+const ouvrirApp = !config.runsInWidget && !essai && !silencieux;   // toucher le widget (ou son bouton ↻) ouvre l'app
 const pret = construire().then(w => ({ w }), e => ({ e }));
 if (ouvrirApp) { const app = new WebView(); await app.loadURL(LIEN); await app.present(true); }
 const { w: widget, e: erreur } = await pret;
@@ -537,8 +536,4 @@ if (essai) {
   }
 }
 if (config.runsInWidget) Script.setWidget(widget);
-else if (maj) {
-  // ↻ touché : on a rechargé l'agenda et la synchro ; on montre le widget à jour
-  await widget.presentMedium();
-}
 Script.complete();
