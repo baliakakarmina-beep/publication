@@ -503,21 +503,29 @@ async function construire() {
   return w;
 }
 
-// « Tester les rappels » (bouton des réglages de l'app) : la notification arrive 40 s plus tard,
-// une fois Scriptable revenu en arrière-plan (sinon iOS ne l'affiche pas), et dit combien de rappels sont programmés
+// Ouverture : toucher le widget ouvre l'app tout de suite ; l'agenda et les rappels se préparent pendant ce temps
 const essai = (args.queryParameters || {}).test;
-let essaiErreur = null, widget = null;
-try { widget = await construire(); } catch (err) { if (!essai) throw err; essaiErreur = String(err); }
 const maj = (args.queryParameters || {}).maj;
+const ouvrirApp = !config.runsInWidget && !essai && !maj;
+const pret = construire().then(w => ({ w }), e => ({ e }));
+if (ouvrirApp) { const app = new WebView(); await app.loadURL(LIEN); await app.present(true); }
+const { w: widget, e: erreur } = await pret;
+if (erreur && !ouvrirApp && !essai) throw erreur;
 if (essai) {
+  // « Tester les rappels » : une notification 60 s plus tard (Scriptable doit être fermé, sinon iOS ne l'affiche pas)
   try {
     const nb = (await Notification.allPending()).filter(x => x.threadIdentifier === "objectif-salle").length;
     const n = new Notification();
     n.identifier = "salle-essai"; n.threadIdentifier = "objectif-salle-essai"; n.sound = "default";
-    n.title = essaiErreur ? "⚠️ Rappels : problème" : "🔔 Rappels OK";
-    n.body = essaiErreur ? "L'agenda n'a pas pu se charger : " + essaiErreur.slice(0, 120) : nb + " rappel(s) de séance programmé(s) sur ce téléphone.";
-    n.setTriggerDate(new Date(Date.now() + 40e3));
+    n.title = erreur ? "⚠️ Rappels : problème" : "🔔 Rappels OK";
+    n.body = erreur ? "L'agenda n'a pas pu se charger : " + String(erreur).slice(0, 120) : nb + " rappel(s) de séance programmé(s) sur ce téléphone.";
+    n.setTriggerDate(new Date(Date.now() + 60e3));
     await n.schedule();
+    const alerte = new Alert();
+    alerte.title = "Test programmé";
+    alerte.message = "La notification arrive dans 1 minute. Appuie sur l'accueil de l'iPhone tout de suite, sans rester dans Scriptable.\n\n" + nb + " rappel(s) de séance programmé(s) sur ce téléphone.";
+    alerte.addCancelAction("OK");
+    await alerte.present();
   } catch (err) {
     const alerte = new Alert();
     alerte.title = "Rappels";
@@ -527,14 +535,8 @@ if (essai) {
   }
 }
 if (config.runsInWidget) Script.setWidget(widget);
-else if (essai) { /* le test est déjà programmé plus haut */ }
 else if (maj) {
-  // ↻ touché : on a rechargé l'agenda et la synchro ; on montre le widget à jour, iOS recharge celui de l'écran d'accueil
+  // ↻ touché : on a rechargé l'agenda et la synchro ; on montre le widget à jour
   await widget.presentMedium();
-} else {
-  // touché depuis l'écran d'accueil (ou lancé dans Scriptable) : on ouvre ton app en plein écran
-  const app = new WebView();
-  await app.loadURL(LIEN);
-  await app.present(true);
 }
 Script.complete();
