@@ -4,7 +4,7 @@
 // Ne partage pas ce script : il contient ta clé.
 //
 // Dans les réglages du widget (appui long → Modifier le widget) :
-//   Script : Salle   ·   When Interacting : Run Script   → toucher le widget ouvre ton app ici.
+//   Script : Winter arc   ·   When Interacting : Run Script   → toucher le widget ouvre ton app ici.
 
 const LIEN = "__LIEN__";
 const REGLAGES = __REGLAGES__;
