@@ -2201,6 +2201,8 @@ function renderSettings() {
     <section style="margin-top:22px"><h4>Widget iPhone</h4>
       ${ON_PHONE ? `<p class="muted" style="font-size:13px;margin-bottom:10px">1. Installe <b>Scriptable</b> (gratuit, App Store). 2. Touche le bouton ci-dessous. 3. Dans Scriptable : <b>+</b>, colle, nomme le script « Salle ». 4. Sur l'écran d'accueil : appui long → <b>+</b> → Scriptable → taille moyenne → touche le widget → Script : « Salle », et <b>When Interacting : Run Script</b> (toucher le widget ouvrira l'app). Le widget se met à jour tout seul ensuite.</p>
         <button class="btn small primary" data-action="copy-widget">📋 Copier le code du widget</button>
+        <a class="btn small" href="scriptable:///run/Salle?test=1" style="margin-left:6px">🔔 Tester les rappels</a>
+        <p class="faint" style="font-size:12px;margin:8px 0 0">Rien n’arrive pendant une séance ? Touche « Tester » : une notification test arrive dans 10 s. Sinon, autorise Scriptable dans Réglages iPhone › Notifications, et vérifie que le mode Concentration ne les bloque pas.</p>
         <textarea class="input" id="widgetCode" readonly hidden style="margin-top:10px;width:100%;height:110px;font:11px ui-monospace,monospace"></textarea>`
       : `<p class="muted" style="font-size:13px">Ouvre l'app sur ton iPhone (bouton 💪 de Koraki), puis reviens ici : un bouton copiera le code du widget, ton agenda déjà branché.</p>`}
     </section>
