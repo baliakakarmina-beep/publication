@@ -282,7 +282,8 @@ async function rappelsAgenda(pl) {
     if (miens.length) Notification.removePending(miens);
     if (REGLAGES.rappels === false) return;
     const lien = LIEN.includes("#") ? LIEN : LIEN + "#", now = Date.now(), A = pl.A;
-    for (const e of pl.liste.filter(x => x.at.getTime() > now && x.at.getTime() < now + 36 * 36e5 && !["cours", "externe", "trajet"].includes(x.it.kind)).slice(0, 40)) {
+    // 7 jours d'avance : si iOS ne relance pas le widget pendant un moment, les rappels déjà programmés arrivent quand même (limite iOS : 64)
+    for (const e of pl.liste.filter(x => x.at.getTime() > now && x.at.getTime() < now + 7 * 864e5 && !["cours", "externe", "trajet"].includes(x.it.kind)).slice(0, 60)) {
       const n = new Notification();
       n.identifier = `salle-ia-${e.key}`; n.threadIdentifier = "objectif-salle";
       n.title = `${e.icon} ${e.title}`;
@@ -504,7 +505,23 @@ async function construire() {
 
 const widget = await construire();
 const maj = (args.queryParameters || {}).maj;
+// « Tester les rappels » (bouton des réglages de l'app) : une notification dans 10 s + le nombre de rappels programmés
+const essai = (args.queryParameters || {}).test;
+if (essai) {
+  const n = new Notification();
+  n.identifier = "salle-essai"; n.threadIdentifier = "objectif-salle-essai"; n.sound = "default";
+  n.title = "🔔 Rappels OK"; n.body = "Les notifications de la séance arrivent bien sur ce téléphone.";
+  n.setTriggerDate(new Date(Date.now() + 10e3));
+  await n.schedule();
+  const nb = (await Notification.allPending()).filter(x => x.threadIdentifier === "objectif-salle").length;
+  const alerte = new Alert();
+  alerte.title = "Rappels";
+  alerte.message = "Une notification test arrive dans 10 secondes.\n" + nb + " rappel(s) de séance programmé(s) sur ce téléphone.\n\nRien n'arrive ? Réglages iPhone > Notifications > Scriptable : autorise-les.";
+  alerte.addCancelAction("OK");
+  await alerte.present();
+}
 if (config.runsInWidget) Script.setWidget(widget);
+else if (essai) { /* l'alerte suffit */ }
 else if (maj) {
   // ↻ touché : on a rechargé l'agenda et la synchro ; on montre le widget à jour, iOS recharge celui de l'écran d'accueil
   await widget.presentMedium();
