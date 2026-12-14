@@ -98,8 +98,10 @@ input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-ca
 .modal .msg{font-size:17px;font-weight:600;line-height:1.5}
 .modal-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .modal .btn{position:relative;padding:12px 18px;font-size:16px;border-radius:14px}
-.modal .note{position:relative;padding:12px 14px;font-size:14px;line-height:1.45;border-radius:14px;background:#FFF4E0;color:#8E5600;box-shadow:none}
+.modal .note{position:relative;display:block;font-family:inherit;text-align:left;padding:12px 14px;font-size:14px;line-height:1.45;border-radius:14px;background:#FFF4E0;color:#8E5600;box-shadow:none}
 .modal .note.blue{background:#E9F1FF;color:#1D4FA8}
+.modal .trend{list-style:disc;margin:6px 0 8px 20px;padding:0}
+.modal .trend li{margin:3px 0}
 .modal .note.red{background:#FDE8E6;color:#B3261E}
 .modal .note.green{background:#E6F6EC;color:#1B7A3D}
 .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -2070,6 +2072,11 @@ function showMissed() {
   });
 }
 
+/** Phrase d'évolution : « augmente de 0,5 kg », « diminue de 0,6 cm », ou la forme « stable » si l'écart est invisible */
+function evolPhrase(n, dec, unite, [hausse, baisse, stable]) {
+  if (Math.abs(n) < Math.pow(10, -dec) / 2) return stable;
+  return `${n > 0 ? hausse : baisse} de ${fmtNum(Math.abs(n), dec)} ${unite}`;
+}
 function showBilan(monday = mondayOf(new Date())) {
   queueModal(() => {
     const wk = weekInfo(monday), adh = adherence(), p = projection(12, adh.rate);
@@ -2094,7 +2101,9 @@ function showBilan(monday = mondayOf(new Date())) {
         <div class="stat"><b class="num">${dWaist == null ? '—' : signed(dWaist, 1, ' cm')}</b><small>tour de taille</small></div>
         <div class="stat"><b class="num">🔥 ${streak()}</b><small>série actuelle</small></div>
       </div>
-      <p class="note blue">📈 À ce rythme, dans 12 semaines : <b>${signed(p.waist, 1, ' cm')}</b> de tour de taille, <b>${signed(p.muscle, 1, ' kg')}</b> de muscle, <b>${signed(p.str * 100, 0, ' %')}</b> sur tes charges. <i>Estimation indicative.</i></p>
+      <div class="note blue">📈 Si tu gardes ton rythme actuel (assiduité ${Math.round(adh.rate * 100)} %), dans 12 semaines :
+        <ul class="trend"><li>ton tour de taille ${evolPhrase(p.waist, 1, 'cm', ['augmente', 'diminue', 'reste stable'])}</li><li>ta masse musculaire ${evolPhrase(p.muscle, 1, 'kg', ['augmente', 'diminue', 'reste stable'])}</li><li>tes charges ${evolPhrase(p.str * 100, 0, '%', ['augmentent', 'diminuent', 'restent stables'])}</li></ul>
+        <i>Estimation indicative, pas une certitude.</i></div>
       <div class="modal-actions"><button class="btn primary" data-action="close-modal">Let's go semaine suivante 🚀</button></div>`);
   });
 }
@@ -2335,7 +2344,64 @@ async function remoteWrite(paquet) {
   const g = await gh('POST', '/gists', { description: 'Winter Arc (synchro chiffrée PC + iPhone)', public: false, files: { [SYNC_FILE]: { content } } });
   lsPut('salle-sync-id', g.id);
 }
-const syncPayload = st => { const { photos, ...rest } = st; return rest; };   // les photos restent sur chaque appareil
+/* Photos (progrès + plats) : un fichier chiffré à part, dans le même gist (les séances ne bougent pas).
+   Chaque appareil garde l'empreinte de la dernière version synchronisée : si seul l'autre appareil a changé,
+   on prend sa version (suppressions comprises) ; si les deux ont changé, on fusionne sans rien perdre. */
+const PHOTOS_FILE = 'objectif-salle-photos.json';
+let photosBase = lsGet('salle-photos-h') || '';
+const empreinte = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + ':' + s.length; };
+const photosSupported = () => !pcBridge() || !!pcBridge().sync_fichier_lire;
+function photosLocal() {
+  const nu = {};
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('nu-img-')) nu[k.slice(7)] = localStorage.getItem(k); } } catch (e) { /* rien */ }
+  return { start: state.photos.start || null, list: [...(state.photos.list || [])].sort((a, b) => a.date.localeCompare(b.date)), nu: Object.fromEntries(Object.keys(nu).sort().map(k => [k, nu[k]])) };
+}
+const photosVides = p => !p.start && !(p.list || []).length && !Object.keys(p.nu || {}).length;
+function photosMerge(a, b) {
+  const jours = new Map();
+  for (const x of [...(b.list || []), ...(a.list || [])]) jours.set(x.date, x);   // même jour des deux côtés : celui de cet appareil gagne
+  const nu = {}, na = a.nu || {}, nb = b.nu || {};
+  for (const k of Object.keys({ ...nb, ...na }).sort()) nu[k] = na[k] || nb[k];
+  return { start: a.start || b.start || null, list: [...jours.values()].sort((x, y) => x.date.localeCompare(y.date)), nu };
+}
+function photosApply(doc) {
+  state.photos = { ...state.photos, start: doc.start || null, list: doc.list || [] };
+  try {
+    const garde = new Set(Object.keys(doc.nu || {}));
+    for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('nu-img-') && !garde.has(k.slice(7))) localStorage.removeItem(k); }
+    for (const [id, src] of Object.entries(doc.nu || {})) localStorage.setItem('nu-img-' + id, src);
+  } catch (e) { /* stockage plein : on garde ce qu'on peut */ }
+  save(true); if (typeof renderApp === 'function') renderApp();
+}
+async function photosRemoteRead() {
+  if (pcBridge()) { const t = await pcBridge().sync_fichier_lire(PHOTOS_FILE); return t ? JSON.parse(t) : null; }
+  const id = lsGet('salle-sync-id');
+  const g = id ? await gh('GET', '/gists/' + id) : null;
+  const f = g && g.files && g.files[PHOTOS_FILE];
+  if (!f) return null;
+  return JSON.parse(f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content);
+}
+async function photosRemoteWrite(paquet) {
+  const content = JSON.stringify(paquet);
+  if (pcBridge()) { await pcBridge().sync_fichier_ecrire(PHOTOS_FILE, content); return; }
+  const id = lsGet('salle-sync-id');
+  if (id) await gh('PATCH', '/gists/' + id, { files: { [PHOTOS_FILE]: { content } } });
+}
+async function syncPhotos(key) {
+  if (!photosSupported()) return;
+  const local = photosLocal(), hL = empreinte(JSON.stringify(local));
+  const p = await photosRemoteRead();
+  const remote = p ? await unseal(key, p) : null;
+  const hR = remote ? empreinte(JSON.stringify(remote)) : null;
+  let doc = local, envoyer = false;
+  if (!remote) envoyer = !photosVides(local);
+  else if (hR === photosBase) envoyer = hL !== photosBase;                                 // l'autre appareil n'a rien changé : on envoie les tiennes
+  else if (hL === photosBase) { doc = remote; photosApply(remote); }                        // seul l'autre a changé : on prend sa version
+  else { doc = photosMerge(local, remote); photosApply(doc); envoyer = true; }              // les deux ont changé : fusion sans perte
+  if (envoyer && canWrite()) await photosRemoteWrite(await seal(key, doc));
+  photosBase = empreinte(JSON.stringify(doc)); lsPut('salle-photos-h', photosBase);
+}
+const syncPayload = st => { const { photos, ...rest } = st; return rest; };   // les photos ont leur propre fichier (voir syncPhotos)
 /** Fusion : rien ne se perd (séances, tâches, charges, mesures, eau…), le plus récent gagne en cas de conflit */
 function mergeStates(a, b) {
   const [n, o] = (b.updatedAt || 0) > (a.updatedAt || 0) ? [b, a] : [a, b];
@@ -2384,6 +2450,7 @@ async function syncNow(push = false) {
       push = push || JSON.stringify(syncPayload(next)) !== JSON.stringify(remote);
     }
     if ((push || !remote) && canWrite()) await remoteWrite(await seal(key, syncPayload(state)));
+    try { await syncPhotos(key); } catch (e) { console.warn('Photos', e); }
     syncInfo = { ok: true, err: '', when: new Date().toTimeString().slice(0, 5) };
   } catch (e) {
     console.warn('Synchro', e);
