@@ -321,7 +321,7 @@ body.dark .nu .nchip.on{color:#7ED36A}
   function rvClick(e) {
     if (e.target === rvRoot && innerWidth > 900) return closeRecipe();   // clic sur le fond : on ferme
     const el = e.target.closest('[data-rv]'); if (!el) return; const a = el.dataset.rv, r = recipes().find(x => x.id === RV.id); if (!r) return;
-    if (a === 'phreset') { try { localStorage.removeItem('nu-img-' + r.id); } catch (x) { /* rien */ } return rvRender(); }
+    if (a === 'phreset') { try { localStorage.removeItem('nu-img-' + r.id); } catch (x) { /* rien */ } if (typeof scheduleSyncPush === 'function') scheduleSyncPush(); return rvRender(); }
     if (a === 'pickbg') { if (e.target === el) { RV.pick = false; rvRender(); } return; }
     if (a === 'close') return closeRecipe();
     if (a === 'minus') { RV.n = Math.max(1, RV.n - 1); return rvRender(); }
@@ -339,7 +339,7 @@ body.dark .nu .nchip.on{color:#7ED36A}
   }
   document.addEventListener('change', e => {
     const f = e.target; if (!f.matches || !f.matches('[data-rv-file]') || !f.files[0] || !RV.id) return; const id = RV.id, fr = new FileReader();
-    fr.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); try { localStorage.setItem('nu-img-' + id, c.toDataURL('image/jpeg', .82)); } catch (x) { toast('Photo trop lourde pour la mémoire de l’appareil'); } rvRender(); }; im.src = fr.result; };
+    fr.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); try { localStorage.setItem('nu-img-' + id, c.toDataURL('image/jpeg', .82)); } catch (x) { toast('Photo trop lourde pour la mémoire de l’appareil'); } if (typeof scheduleSyncPush === 'function') scheduleSyncPush(); rvRender(); }; im.src = fr.result; };
     fr.readAsDataURL(f.files[0]);
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && RV.id) closeRecipe(); });
