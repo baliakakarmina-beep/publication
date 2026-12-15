@@ -718,13 +718,13 @@ const ON_PHONE = !!(GIST && GIST_KEY);
 const STORE_KEY = 'objectif-salle-v1';
 function defaultState() {
   return {
-    version: 6,
+    version: 7,
     demo: true,                // données d'exemple (effaçables dans le dashboard ou les réglages)
     settings: {
       name: 'Marco',
       schedule: { 0: 'A', 2: 'B', 4: 'L' },   // lundi=0 … dimanche=6 → lun, mer, ven : un jour de salle, un jour de repos
       time: '18:30',
-      startDate: '2026-11-30',
+      startDate: '2026-11-30', reposExo: 120,
       level: 'debutant',       // debutant | intermediaire
       weight: 75, height: 178, age: 24,
       goal: 'recompo',         // masse | seche | recompo
@@ -744,7 +744,7 @@ function defaultState() {
     photos: { start: null, list: [] },
     tasks: [
       { id: 't-vaisselle', title: 'Faire la vaisselle', kind: 'daily', time: '21:00', icon: '🍽️' },
-      { id: 't-mealprep', title: 'Meal prep samedi', kind: 'weekly', day: 5, time: '10:00', icon: '🍱' },
+      { id: 't-mealprep', title: 'Marché + meal prep', kind: 'weekly', day: 6, time: '11:00', icon: '🍱' },
       { id: 't-courses',  title: 'Courses du meal prep', kind: 'weekly', day: 3, time: '18:00', icon: '🛒' },
       { id: 't-chambre',  title: 'Ranger ma chambre', kind: 'weekly', day: 6, time: '11:00', icon: '🧹' },
     ],
@@ -759,7 +759,7 @@ function defaultState() {
     feedback: {}, skip: {}, raised: {},  // progression des charges : retours, « ne pas monter », charges montées
     defis: ['No backhand', '10 pushups / sub', 'No heal'],
     routine: [{ id: 'r1', t: 'Routine barbe' }, { id: 'r2', t: 'Se laver le visage' }, { id: 'r3', t: 'Parfum' }, { id: 'r4', t: 'Boire une gourde d’eau' }],
-    routineDone: {}, last: {},           // routine du matin cochée par jour ; dernière fois d'une corvée
+    routineDone: {}, last: {}, routineSoir: DEFAULT_SOIR(), routineSoirDone: {},           // routine du matin cochée par jour ; dernière fois d'une corvée
     prog: {}, setReps: {}, chores: DEFAULT_CHORES(), koraki: null, coachHist: [],
     updatedAt: 0,                        // pour la synchro PC + iPhone
   };
@@ -1547,10 +1547,13 @@ function restRing(big) {
     <div class="lbl" id="restLbl" ${big ? '' : 'style="font-size:15px"'}>Repos</div>${big ? `<button class="btn small" data-action="rest-stop" id="restStop" ${idle ? 'hidden' : ''}>Stop</button>` : ''}</div>`;
 }
 function paintRest() {
-  const ring = $('#restRing'), txt = $('#restTxt'); if (!ring || !txt) return;
+  const ring = $('#restRing'), txt = $('#restTxt'), running = !!rest.end && Date.now() < rest.end;
+  ['#restM', '#restP'].forEach(q => { const b = $(q); if (b) b.style.display = running ? '' : 'none'; });   // boutons −15 s / +15 s
+  if (!txt) return;   // l'anneau n'existe pas sur le téléphone : le texte suffit
   const left = Math.max(0, rest.end - Date.now());
-  if (!rest.end || left <= 0) { ring.style.setProperty('--p', 0); txt.textContent = rest.end ? 'Go !' : '—'; const s = $('#restStop'); if (s) s.hidden = true; return; }
-  ring.style.setProperty('--p', (left / (rest.total * 1000) * 100).toFixed(1)); txt.textContent = Math.ceil(left / 1000) + 's';
+  if (!rest.end || left <= 0) { if (ring) ring.style.setProperty('--p', 0); txt.textContent = rest.end ? 'Go !' : '—'; const s = $('#restStop'); if (s) s.hidden = true; return; }
+  if (ring) ring.style.setProperty('--p', (left / (rest.total * 1000) * 100).toFixed(1));
+  txt.textContent = Math.ceil(left / 1000) + 's';
   const s = $('#restStop'); if (s) s.hidden = false;
 }
 function startRest(sec) {
@@ -2165,6 +2168,7 @@ function renderSettings() {
       <section><h4>Horaires & niveau</h4><div class="set-row">
         <label class="field">Heure des séances<input class="input" type="time" name="time" value="${s.time}"></label>
         <label class="field">Début du programme<input class="input" type="date" name="startDate" value="${s.startDate}"></label>
+        <label class="field">Repos entre exercices (s)<input class="input" type="number" min="15" max="600" step="15" name="reposExo" value="${s.reposExo || 120}"></label>
         <label class="field">Niveau<select class="input" name="level">${opt('debutant', 'Débutant', s.level)}${opt('intermediaire', 'Intermédiaire', s.level)}</select></label>
         <label class="field">Prénom<input class="input" name="name" value="${esc(s.name)}" maxlength="20"></label>
       </div></section>
@@ -2473,7 +2477,7 @@ function saveSettings(form) {
   if (n >= 7) { toast('⚠️ Garde au moins 1 jour de repos !'); return; }
   if (n === 0) { toast('⚠️ Choisis au moins un jour de séance'); return; }
   Object.assign(s, {
-    schedule, time: f.get('time') || '18:30', startDate: f.get('startDate') || s.startDate, level: f.get('level'),
+    schedule, time: f.get('time') || '18:30', startDate: f.get('startDate') || s.startDate, level: f.get('level'), reposExo: clamp(+f.get('reposExo') || s.reposExo || 120, 15, 600),
     name: (f.get('name') || 'Marco').trim(), weight: +f.get('weight') || s.weight, height: +f.get('height') || s.height,
     age: +f.get('age') || s.age, budget: +f.get('budget') || s.budget, goal: f.get('goal'),
     rappels: f.get('rappels') === 'on', eauObj: Math.max(1, Math.round((+f.get('eauObj') || s.eauObj / 2) * 2)), pasObj: +f.get('pasObj') || s.pasObj, sommeilObj: +f.get('sommeilObj') || s.sommeilObj,
@@ -2699,6 +2703,7 @@ document.addEventListener('click', e => {
     case 'fb': giveFeedback(ds.name, ds.f); break;
     case 'rest': startRest(+ds.sec); break;
     case 'rest-stop': clearInterval(restInt); rest = { end: 0, total: 0 }; paintRest(); break;
+    case 'rest-adj': if (rest.end && Date.now() < rest.end) { const d = +ds.step; rest.end += d * 1000; rest.total = Math.max(1, rest.total + d); paintRest(); } break;
     case 'nut-tab': nutTab = ds.t; renderApp(); break;
     case 'ecart': addEcart(ds.l, ds.k, ds.e); break;
     case 'del-ecart': delEcart(ds.id); break;
@@ -2775,6 +2780,7 @@ document.addEventListener('change', async e => {
   if (t.matches('[data-habit]')) return setHabit(t.dataset.habit, parseFloat(String(t.value).replace(',', '.')));
   if (t.matches('[data-shop]')) return toggleShop(t.dataset.shop, t.checked);
   if (t.matches('[data-tl]')) return toggleTimeline(t.dataset.tl, t.dataset.key, t.dataset.date, t.checked);
+  if (t.matches('[data-soir]')) { const k = ymd(new Date()); state.routineSoirDone = state.routineSoirDone || {}; state.routineSoirDone[k] = { ...(state.routineSoirDone[k] || {}), [t.dataset.soir]: t.checked }; save(); renderApp(); if (soirItems().every(i => soirDone()[i.id])) toast('Étirements du soir faits ✨'); return; }
   if (t.matches('[data-routine]')) { const k = ymd(new Date()); state.routineDone[k] = { ...(state.routineDone[k] || {}), [t.dataset.routine]: t.checked }; save(); renderApp(); if (routineStreak() && state.routine.every(i => routineDone()[i.id])) toast('Routine complète ✨'); return; }
   if (t.matches('[data-ptask]')) { if (t.checked) { state.taskDone[t.dataset.ptask] = 'done'; noteChore(t.dataset.ptask); } else delete state.taskDone[t.dataset.ptask]; save(); renderApp(); renderWidget(true); return; }
   if (t.matches('[data-check]')) {
@@ -3058,6 +3064,7 @@ function viewSeance() {
   }
   o += CV.dv(835, 368, 2, 434, '#E6E6EA');
   o += CV.ring(868, 410, 190, 0, '', 14, 'restRing');
+  o += `<button class="a btn soft" id="restM" data-action="rest-adj" data-step="-15" style="display:none;left:877px;top:584px;width:76px;height:42px;font-size:17px;font-weight:600;border-radius:14px">−15 s</button><button class="a btn soft" id="restP" data-action="rest-adj" data-step="15" style="display:none;left:973px;top:584px;width:76px;height:42px;font-size:17px;font-weight:600;border-radius:14px">+15 s</button>`;
   o += CV.tx(963, 512, x ? `${x.rest}s` : '—', 54, { al: 'c', w: 170, fw: 700, id: 'restTxt' });
   o += CV.tx(963, 642, 'Repos', 24, { al: 'c', w: 200, c: '#6E6E73' });
   // exercices suivants
@@ -3616,10 +3623,32 @@ const OLLAMA_URL_DEF = 'http://localhost:11434';
 const COACH_SYSTEM = 'Tu es le coach de l’app Winter Arc : sport (un jour de salle, un jour de repos), nutrition (meal prep, écarts) et organisation (planning, Live, routine). Tu t’appuies uniquement sur les données fournies. Réponds en français, de façon concrète et bienveillante, sans culpabiliser. Pas de conseil médical. Reste bref (quelques phrases ou une courte liste).';
 const FREQ = { hebdo: 'Hebdo', quotidien: 'Quotidien', ponctuel: 'Ponctuel' };
 function DEFAULT_CHORES() { return [{ id: 'c-lessive', t: 'Lessive', freq: 'hebdo', last: null }, { id: 'c-chambre', t: 'Ranger ma chambre', freq: 'hebdo', last: null }, { id: 'c-vetements', t: 'Vêtements', freq: 'hebdo', last: null }, { id: 'c-vaisselle', t: 'Faire la vaisselle', freq: 'quotidien', last: null }]; }
+/* Étirements du soir : posture et mobilité, 30 min, cochés chaque jour (la taille ne bouge plus à 24 ans) */
+function DEFAULT_SOIR() { return [
+  { id: 's1', t: 'Suspension à la barre · 3 × 30 s', min: 2 },
+  { id: 's2', t: 'Chat-vache, dos · 2 min', min: 2 },
+  { id: 's3', t: 'Cobra, haut du corps · 2 min', min: 2 },
+  { id: 's4', t: 'Ischio-jambiers · 2 × 1 min', min: 2 },
+  { id: 's5', t: 'Fente basse, hanches · 2 × 2 min', min: 4 },
+  { id: 's6', t: 'Pigeon, hanches · 2 × 2 min', min: 4 },
+  { id: 's7', t: 'Pectoraux contre le mur · 2 × 1 min', min: 2 },
+  { id: 's8', t: 'Posture de l’enfant · 3 min', min: 3 },
+  { id: 's9', t: 'Respiration allongé, relâchement · 7 min', min: 7 },
+  { id: 's10', t: 'Rotation de la colonne allongé · 2 × 1 min', min: 2 },
+]; }
+function soirItems() { return state.routineSoir || DEFAULT_SOIR(); }
+function soirDone(k = ymd(new Date())) { return (state.routineSoirDone || {})[k] || {}; }
+function soirTotal() { return soirItems().reduce((a, i) => a + (i.min || 0), 0); }
+function reposExo() { return clamp(+state.settings.reposExo || 120, 15, 600); }
 /* Migration v5 → v6 (on garde tout l'existant) */
 function migrate(s, d) {
   s = migrateOld(s, d);
   if ((s.version || 0) < 6) { s.prog = s.prog || {}; s.setReps = s.setReps || {}; s.chores = s.chores || DEFAULT_CHORES(); s.koraki = s.koraki || null; s.coachHist = s.coachHist || []; s.version = 6; }
+  if ((s.version || 0) < 7) {   // v7 : marché le dimanche 11h (au lieu de meal prep samedi 10h) + étirements du soir
+    (s.tasks || []).forEach(t => { if (t.id === 't-mealprep' && t.day === 5) Object.assign(t, { title: 'Marché + meal prep', day: 6, time: '11:00' }); });
+    s.routineSoir = s.routineSoir || DEFAULT_SOIR(); s.routineSoirDone = s.routineSoirDone || {};
+    s.version = 7;
+  }
   return s;
 }
 /* ---------- Reps, séries, progression ---------- */
@@ -3674,6 +3703,7 @@ function serieFaite() {
     evalExercise(x, c.key);
     toast(x.cardio ? 'Cardio fait 🚴' : `${x.name} terminé ✔`);
     clearInterval(restInt); rest = { end: 0, total: 0 };
+    if (!x.cardio && svCtx().cur) startRest(reposExo());   // repos entre deux exercices
   } else if (x.rest) startRest(x.rest);
   save(); renderApp(); checkBadges();
   const c2 = svCtx(); if (c2.nDone === c2.list.length && c2.pending) toast('Tout est coché 🔥 Clique sur « Terminer la séance »');
@@ -3945,6 +3975,7 @@ function viewSeance() {
   } else o += CV.tx(234, 440, 'Tout est fait 🔥', 40, { fw: 700, w: 500 });
   o += CV.dv(835, 368, 2, 434, '#E6E6EA');
   o += CV.ring(868, 410, 190, 0, '', 14, 'restRing');
+  o += `<button class="a btn soft" id="restM" data-action="rest-adj" data-step="-15" style="display:none;left:877px;top:584px;width:76px;height:42px;font-size:17px;font-weight:600;border-radius:14px">−15 s</button><button class="a btn soft" id="restP" data-action="rest-adj" data-step="15" style="display:none;left:973px;top:584px;width:76px;height:42px;font-size:17px;font-weight:600;border-radius:14px">+15 s</button>`;
   o += CV.tx(963, 512, x ? `${x.rest}s` : '—', 54, { al: 'c', w: 170, fw: 700, id: 'restTxt' });
   o += CV.tx(963, 642, 'Repos', 24, { al: 'c', w: 200, c: '#6E6E73' });
   o += CV.card(1113, 245, 395, 605) + CV.tx(1138, 288, 'Exercices suivants', 33, { fw: 700, w: 340 });
@@ -3983,6 +4014,11 @@ function viewPerso() {
     o += CV.box(750, y, 472, h, 'border-radius:16px;background:#EFEFF3') + CV.im(764, y + 37, iw, ih, ico);
     o += `<div class="tx" style="left:822px;top:${y + 12}px;width:380px;white-space:normal;font-size:19px;line-height:26px;font-weight:400">${esc(r.txt)}</div>`;
     o += CV.btn(1009, by, 200, 40, `data-action="reco" data-i="${k}"`, 'Ajouter au planning', 'font-size:17px;font-weight:600;border-radius:12px;background:#F26A5B;box-shadow:none'); });
+  o += CV.card(728, 628, 520, 360) + CV.tx(749, 664, `Étirements du soir · ${soirTotal()} min`, 24, { fw: 700, w: 480 });
+  o += CV.tx(749, 700, 'Posture et mobilité, chaque soir', 15, { fw: 400, w: 480, c: '#6E6E73' });
+  const sdD = soirDone();
+  soirItems().forEach((it, k) => { const cy = 732 + k * 25;
+    o += CV.cb(749, cy - 11, 22, `data-soir="${it.id}"`, !!sdD[it.id]) + CV.tx(784, cy, `${esc(it.t)} · ${it.min} min`, 16, { fw: 400, w: 440, clip: true }); });
   return o;
 }
 /* ---------- Compléments sous les maquettes ---------- */
@@ -4036,7 +4072,7 @@ function phSeance() {
     h += `<div class="pr" style="gap:8px"><input class="pi" id="kgIn" ${c.rest ? 'disabled' : ''} data-kg="${esc(x.name)}" inputmode="decimal" placeholder="kg" value="${curKg(x.name)}"><input class="pi" id="repsIn" ${c.rest ? 'disabled' : ''} inputmode="numeric" placeholder="reps"></div>`;
     h += `<button class="pb" style="width:100%;padding:16px;font-size:18px;margin-top:10px" ${c.rest ? 'disabled' : 'data-action="serie"'}>✓ Série faite</button>`;
     h += exoSrc(x.name) ? `<div class="exo-pic" style="position:relative;margin:12px auto 0;width:100%;max-width:320px;aspect-ratio:1;border-radius:18px"><img src="${exoSrc(x.name)}" alt="${esc(x.name)}"></div>` : `<div style="display:flex;justify-content:center;margin-top:12px"><svg data-fig="${motionFor(x.name)}" width="180" height="190" viewBox="25 5 190 180"></svg></div>`;
-    h += `<div class="pr" style="justify-content:center;gap:10px;margin-top:6px"><div id="restTxt" style="font-size:34px;font-weight:800">${x.rest}s</div><button class="pb" style="padding:8px 14px;font-size:13px;background:#ECECEF;color:#1C1C1E;box-shadow:none" data-action="fig-pause">${window.figPaused ? '▶ Lire' : '❚❚ Pause'}</button></div></div>`; }
+    h += `<div class="pr" style="justify-content:center;gap:10px;margin-top:6px"><button class="pb" id="restM" data-action="rest-adj" data-step="-15" style="display:none;padding:8px 12px;font-size:14px">−15 s</button><div id="restTxt" style="font-size:34px;font-weight:800">${x.rest}s</div><button class="pb" id="restP" data-action="rest-adj" data-step="15" style="display:none;padding:8px 12px;font-size:14px">+15 s</button><button class="pb" style="padding:8px 14px;font-size:13px;background:#ECECEF;color:#1C1C1E;box-shadow:none" data-action="fig-pause">${window.figPaused ? '▶ Lire' : '❚❚ Pause'}</button></div></div>`; }
   h += `<div class="pc"><div class="pt">Exercices suivants</div>${c.list.filter(y => y !== x).map(y => { const d = c.isDone(y); return `<div class="pr" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-check="${c.key}" data-idx="${y.i}" ${c.rest ? 'disabled' : ''} ${d ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><svg width="46" height="36" viewBox="25 5 190 180" style="flex:none">${figFrame(motionFor(y.name), .5)}</svg><button data-action="pick-ex" data-i="${y.i}" style="flex:1;text-align:left;border:0;background:none;font-size:16px;padding:0;${d ? 'opacity:.45;text-decoration:line-through' : ''}">${esc(y.name)} <span class="pm">${y.cardio ? y.reps : `${y.sets}×${esc(y.reps)}`}</span></button></div>`; }).join('')}</div>`;
   if (c.pending) h += `<button class="pb" style="width:100%;padding:16px;font-size:18px" data-action="session-done" data-date="${c.tk}">🏁 Terminer la séance</button>`;
   return h;
@@ -4045,6 +4081,8 @@ function phPerso() {
   const items = state.routine, done = routineDone(), rs = routineStreak(), chores = state.chores || [];
   let h = PH_HEAD('Perso');
   h += `<div class="pc"><div class="pr" style="justify-content:space-between"><div class="pt" style="margin:0">Routine du matin</div><span style="font-size:13px;font-weight:700;color:#D2412F;background:#FCE3DF;padding:5px 10px;border-radius:12px">🔥 ${rs} jour${rs > 1 ? 's' : ''}</span></div>` + items.map(it => `<div class="pr" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-routine="${it.id}" ${done[it.id] ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><span style="flex:1;font-size:16px">${esc(it.t)}</span></div>`).join('') + `<button data-action="add-routine" style="margin-top:8px;border:0;background:none;color:#E9473D;font-weight:700;font-size:15px;padding:0">+ Ajouter</button></div>`;
+  const sd = soirDone();
+  h += `<div class="pc"><div class="pr" style="justify-content:space-between"><div class="pt" style="margin:0">Étirements du soir</div><span style="font-size:13px;font-weight:700;color:#1C1C1E;background:#ECECF0;padding:5px 10px;border-radius:12px">${soirTotal()} min</span></div><div class="pm" style="margin:4px 0 2px">Posture et mobilité, chaque soir</div>` + soirItems().map(it => `<div class="pr" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-soir="${it.id}" ${sd[it.id] ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><span style="flex:1;font-size:15px">${esc(it.t)}</span><span class="pm">${it.min} min</span></div>`).join('') + `</div>`;
   h += `<div class="pc"><div class="pt">À faire</div>` + chores.map(c => { const d = choreDone(c), ago = choreAgeOf(c); return `<div class="pr" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-chore="${c.id}" ${d ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><span style="flex:1"><span style="font-size:16px">${esc(c.t)}</span><br><span class="pm">${ago == null ? 'jamais faite' : ago === 0 ? 'faite aujourd’hui' : 'il y a ' + ago + ' j'}</span></span><span class="pm">${FREQ[c.freq] || ''}</span></div>`; }).join('') + `</div>`;
   h += `<div class="pc"><div class="pt">Recommandations pour toi</div>` + recos().map((r, k) => `<div style="background:#EFEFF3;border-radius:14px;padding:12px;margin-bottom:8px"><div style="font-size:16px;line-height:1.4">${esc(r.txt)}</div><button class="pb" style="margin-top:10px;padding:9px 14px;font-size:14px" data-action="reco" data-i="${k}">Ajouter au planning</button></div>`).join('') + `</div>`;
   return h;
@@ -4845,11 +4883,11 @@ exoProbe();
 })();
 
 </script>
-<script src="agenda-ia.js"></script>
-<script src="agenda-ia-ui.js"></script>
-<script src="nutrition-ui.js"></script>
-<script src="seg-anim.js"></script>
-<script src="defis-ui.js"></script>
-<script src="glow-anim.js"></script>
+<script src="agenda-ia.js?v=20261215"></script>
+<script src="agenda-ia-ui.js?v=20261215"></script>
+<script src="nutrition-ui.js?v=20261215"></script>
+<script src="seg-anim.js?v=20261215"></script>
+<script src="defis-ui.js?v=20261215"></script>
+<script src="glow-anim.js?v=20261215"></script>
 </body>
 </html>
