@@ -663,6 +663,7 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
   function phDay(S) {
     const k = U.day, r = S.plan.days[k], nk = todayKey(), isT = k === nk, mon = mondayKey(k), now = absNow();
     let o = `<div class="nv"><button class="b" data-pnav="-1" aria-label="Jour précédent">‹</button><div class="tt">${dLabel(k)}</div><button class="b" data-pnav="1" aria-label="Jour suivant">›</button></div>`;
+    o += `<div class="nv nvw"><button class="b" data-pweek="-1" aria-label="Semaine précédente">‹ Semaine</button><div class="tt">${shortD(mon)} → ${shortD(addK(mon, 6))}</div><button class="b" data-pweek="1" aria-label="Semaine suivante">Semaine ›</button></div>`;
     o += '<div class="st">' + Array.from({ length: 7 }, (_, i) => {
       const d = addK(mon, i), rr = S.plan.days[d], cats = rr ? [...new Set(chipsOf(rr).map(catC))].slice(0, 3) : [];
       return `<button data-pday="${d}" class="${d === k ? 'on' : ''} ${d === nk ? 'td' : ''}">${DAYS_SHORT[i]}<b>${parseYmd(d).getDate()}</b><span class="dots">${cats.map(c => `<i class="k-${c}"></i>`).join('')}</span></button>`;
@@ -723,6 +724,7 @@ body.widget-mode #waZoom,body.phone #waZoom{display:none}
     const w = e.target.closest('.aia-ph'); if (!w) return; let el;
     if ((el = e.target.closest('[data-pm]'))) { pm = el.dataset.pm; lsSet('aia-pm', pm); needNow = pm === 'day' && U.day === todayKey(); return void renderApp(); }
     if ((el = e.target.closest('[data-pnav]'))) { const n = +el.dataset.pnav; U.day = n === 0 ? todayKey() : pm === 'month' ? addMonths(U.day, n) : addK(U.day, n * (pm === 'week' ? 7 : 1)); needNow = U.day === todayKey(); window.scrollTo(0, 0); return void renderApp(); }
+    if ((el = e.target.closest('[data-pweek]'))) { U.day = addK(U.day, +el.dataset.pweek * 7); needNow = U.day === todayKey(); window.scrollTo(0, 0); return void renderApp(); }
     if ((el = e.target.closest('[data-pday]'))) { U.day = el.dataset.pday; pm = 'day'; lsSet('aia-pm', 'day'); needNow = U.day === todayKey(); window.scrollTo(0, 0); return void renderApp(); }
   });
   EXTRAS.planning = () => {
