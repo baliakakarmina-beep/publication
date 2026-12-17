@@ -125,6 +125,18 @@ body.phone .notesbtn .nb{position:absolute;top:-6px;right:-6px}
 body.phone .modal-wrap:has(.note-field){place-items:start center;padding-top:calc(env(safe-area-inset-top) + 14px)}
 body.phone .modal:has(.note-field){max-height:56dvh;padding:18px;gap:10px}
 body.phone .modal .note-field textarea{min-height:92px}
+/* Pendant le repos, le minuteur prend la place de l'image de l'exercice */
+.restface{display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;container-type:inline-size}
+body.resting .restface{display:flex;animation:rf-in .35s cubic-bezier(.2,.8,.2,1)}
+body.resting .exoface{visibility:hidden}
+body.resting #restRing,body.resting #restTxt,body.resting #restWord{visibility:hidden}
+body.phone.resting #restTxt{display:none}
+.rf-ring{position:relative;display:grid;place-items:center;width:min(78cqw,230px);aspect-ratio:1}
+.rf-ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#FF6A3D calc(var(--rf,100)*1%),rgba(128,128,140,.22) 0);-webkit-mask:radial-gradient(closest-side,transparent 85%,#000 86%);mask:radial-gradient(closest-side,transparent 85%,#000 86%)}
+.rf-t{font-size:clamp(38px,22cqw,66px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.rf-lbl{font-size:16px;font-weight:600;opacity:.6}
+.rf-skip{border:0;border-radius:18px;padding:8px 20px;font-weight:700;font-size:14px;cursor:pointer;background:rgba(249,115,22,.16);color:#EA580C}
+@keyframes rf-in{from{opacity:0;transform:scale(.85)}}
 .exnote{font-size:15px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:290px;margin-top:4px}.modal h2{font-size:26px;font-weight:800;letter-spacing:-.02em}
 .modal .emoji{font-size:42px;line-height:1}
 .modal .msg{font-size:17px;font-weight:600;line-height:1.5}
@@ -1578,7 +1590,20 @@ function restRing(big) {
   return `<div class="rest-wrap"><div class="rw" ${big ? '' : 'style="width:104px;height:104px"'}><div class="ringx" id="restRing" style="--p:0"></div><div class="rin"><b class="num" id="restTxt" ${big ? '' : 'style="font-size:24px"'}>—</b></div></div>
     <div class="lbl" id="restLbl" ${big ? '' : 'style="font-size:15px"'}>Repos</div>${big ? `<button class="btn small" data-action="rest-stop" id="restStop" ${idle ? 'hidden' : ''}>Stop</button>` : ''}</div>`;
 }
+/* Grand minuteur posé sur l'image de l'exercice */
+function restLeft() { return rest.end ? Math.max(0, rest.end - Date.now()) : 0; }
+function restFace(style) {
+  const l = restLeft();
+  return `<div class="restface" style="${style}"><div class="rf-ring" style="--rf:${l ? (l / (rest.total * 1000) * 100).toFixed(1) : 0}"><b class="rf-t">${Math.ceil(l / 1000)}s</b></div><span class="rf-lbl">Repos</span><button class="rf-skip" data-action="rest-stop">Passer ⏭</button></div>`;
+}
+function paintRestFace() {
+  const l = restLeft();
+  document.body.classList.toggle('resting', l > 0);
+  if (!l) return;
+  $$('.rf-ring').forEach(r => { r.style.setProperty('--rf', (l / (rest.total * 1000) * 100).toFixed(1)); r.firstElementChild.textContent = Math.ceil(l / 1000) + 's'; });
+}
 function paintRest() {
+  paintRestFace();
   const ring = $('#restRing'), txt = $('#restTxt');
   if (!txt) return;   // l'anneau n'existe pas sur le téléphone : le texte suffit
   const left = Math.max(0, rest.end - Date.now());
@@ -3037,7 +3062,7 @@ function viewToday() {
   } else o += CV.tx(1075, 340, 'Tout est fait 🔥', 26, { fw: 700, w: 300 });
   if (!c.rest) { o += CV.ring(1330, 258, 162, 0, '', 12, 'restRing');
     o += CV.tx(1411, 332, x ? mmss(x.rest) : '—', 42, { al: 'c', w: 160, fw: 700, id: 'restTxt' });
-    o += CV.tx(1411, 366, 'repos', 19, { al: 'c', w: 160, c: '#6E6E73' }); }
+    o += CV.tx(1411, 366, 'repos', 19, { al: 'c', w: 160, c: '#6E6E73', id: 'restWord' }); }
   o += CV.bar(875, 490, 560, 13, c.nDone / tot * 100);
   o += CV.tx(1472, 497, `${c.nDone}/${tot}`, 24, { al: 'c', w: 70, fw: 700 });
   c.list.filter(y => !c.isDone(y) && y !== x).slice(0, 3).forEach((y, n) => { const cy = [546, 596, 646][n];
@@ -3119,7 +3144,7 @@ function viewSeance() {
   o += CV.ring(868, 410, 190, 0, '', 14, 'restRing');
   o += `<button class="a btn soft" data-action="rest-pick" style="left:863px;top:684px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">Modifier le repos</button><button class="a btn soft" data-action="exo-notes" data-name="${esc(x.name)}" style="left:863px;top:734px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">📝 Notes</button>`;
   o += CV.tx(963, 512, x ? `${x.rest}s` : '—', 54, { al: 'c', w: 170, fw: 700, id: 'restTxt' });
-  o += CV.tx(963, 642, 'Repos', 24, { al: 'c', w: 200, c: '#6E6E73' });
+  o += CV.tx(963, 642, 'Repos', 24, { al: 'c', w: 200, c: '#6E6E73', id: 'restWord' });
   // exercices suivants
   o += CV.card(1113, 245, 395, 605);
   o += CV.tx(1138, 288, 'Exercices suivants', 33, { fw: 700, w: 340 });
@@ -3985,7 +4010,8 @@ function viewToday() {
   const c = svCtx(), x = c.cur, tot = c.list.length, sx = SESSION_TYPES[c.type];
   o += CV.card(852, 127, 660, 643) + CV.ic(874, 162, 30, 'dumb', '#E9473D');
   o += CV.tx(921, 162, c.rest ? 'Jour de repos 😴' : `Séance du jour : ${esc(sx.name)}, ${c.when}`, 26, { fw: 600, w: 600 });
-  o += x && exoSrc(x.name) ? exoPic(x.name, 873, 220, 180, 250, 18) : CV.box(873, 220, 180, 250, 'border-radius:18px;background:#F4F4F7;overflow:hidden', `<svg class="a" data-fig="${x ? motionFor(x.name) : 'squat'}" style="left:0;top:0" width="180" height="250" viewBox="25 5 190 180"></svg>`);
+  o += x && exoSrc(x.name) ? exoPic(x.name, 873, 220, 180, 250, 18).replace('class="a ', 'class="a exoface ') : CV.box(873, 220, 180, 250, 'border-radius:18px;background:#F4F4F7;overflow:hidden', `<svg class="a exoface" data-fig="${x ? motionFor(x.name) : 'squat'}" style="left:0;top:0" width="180" height="250" viewBox="25 5 190 180"></svg>`);
+  if (x && !c.rest) o += restFace('position:absolute;left:873px;top:220px;width:180px;height:250px');
   if (c.rest) {
     // jour de repos : pas de cercle « repos », le texte prend toute la largeur (2 lignes max pour le nom)
     o += CV.tx(1075, 247, 'Prochaine séance', 22, { fw: 500, c: '#6E6E73', w: 410 });
@@ -4001,7 +4027,7 @@ function viewToday() {
   } else o += CV.tx(1075, 340, 'Tout est fait 🔥', 26, { fw: 700, w: 300 });
   if (!c.rest) { o += CV.ring(1330, 258, 162, 0, '', 12, 'restRing');
     o += CV.tx(1411, 332, x ? mmss(x.rest) : '—', 42, { al: 'c', w: 160, fw: 700, id: 'restTxt' });
-    o += CV.tx(1411, 366, 'repos', 19, { al: 'c', w: 160, c: '#6E6E73' }); }
+    o += CV.tx(1411, 366, 'repos', 19, { al: 'c', w: 160, c: '#6E6E73', id: 'restWord' }); }
   o += CV.bar(875, 490, 560, 13, c.nDone / tot * 100) + CV.tx(1472, 497, `${c.nDone}/${tot}`, 24, { al: 'c', w: 70, fw: 700 });
   c.list.filter(y => !c.isDone(y) && y !== x).slice(0, 3).forEach((y, n) => { const cy = [546, 596, 646][n];
     o += figMini(y.name, 874, cy - 22, 44, 44) + CV.tx(931, cy, `<span style="font-weight:500">${esc(y.name)}</span> <span style="color:#6E6E73">— ${y.sets}x${esc(y.reps)}, repos ${y.rest}s</span>`, 21, { w: 550, clip: true });
@@ -4060,15 +4086,16 @@ function viewSeance() {
     o += CV.box(366, 612, 132, 82, 'border-radius:22px;background:#fff;box-shadow:inset 0 0 0 2px #E8E8EC');
     o += `<input id="repsIn" ${c.rest ? 'disabled' : ''} inputmode="numeric" placeholder="reps" style="position:absolute;left:382px;top:632px;width:100px;height:44px;border:0;background:transparent;font-size:28px;font-weight:600;color:#1C1C1E;outline:0">`;
     o += CV.btn(224, 724, 274, 92, c.rest ? 'disabled' : 'data-action="serie"', CHK(30) + '<span>Série faite</span>', 'font-size:34px;font-weight:600;border-radius:22px;gap:16px');
-    o += exoSrc(x.name) ? exoPic(x.name, 520, 392, 300, 360, 22) : `<svg class="a" data-fig="${motionFor(x.name)}" style="left:560px;top:372px" width="220" height="400" viewBox="25 5 190 180"></svg>`;
-    o += `<button class="roundbtn" data-action="fig-pause" aria-label="Animation pause ou lecture" style="left:650px;top:768px;width:40px;height:40px;font-size:15px">${window.figPaused ? '▶' : '❚❚'}</button>`;
+    o += restFace('position:absolute;left:520px;top:368px;width:300px;height:410px');
+    o += exoSrc(x.name) ? exoPic(x.name, 520, 392, 300, 360, 22).replace('class="a ', 'class="a exoface ') : `<svg class="a exoface" data-fig="${motionFor(x.name)}" style="left:560px;top:372px" width="220" height="400" viewBox="25 5 190 180"></svg>`;
+    o += `<button class="roundbtn exoface" data-action="fig-pause" aria-label="Animation pause ou lecture" style="left:650px;top:768px;width:40px;height:40px;font-size:15px">${window.figPaused ? '▶' : '❚❚'}</button>`;
     o += CV.tx(234, 836, 'Monte la charge quand toutes les séries atteignent le haut de la fourchette, 2 séances de suite.', 16, { fw: 400, c: '#6E6E73', w: 640 });
   } else o += CV.tx(234, 440, 'Tout est fait 🔥', 40, { fw: 700, w: 500 });
   o += CV.dv(835, 368, 2, 434, '#E6E6EA');
   o += CV.ring(868, 410, 190, 0, '', 14, 'restRing');
   o += `<button class="a btn soft" data-action="rest-pick" style="left:863px;top:684px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">Modifier le repos</button><button class="a btn notesbtn" data-action="exo-notes" data-name="${esc(x.name)}" style="left:863px;top:346px;width:200px;height:50px;font-size:20px;border-radius:25px">📝 Mes notes${exoNotes(x.name).length ? `<span class="nb">${exoNotes(x.name).length}</span>` : ''}</button>`;
   o += CV.tx(963, 512, x ? `${x.rest}s` : '—', 54, { al: 'c', w: 170, fw: 700, id: 'restTxt' });
-  o += CV.tx(963, 642, 'Repos', 24, { al: 'c', w: 200, c: '#6E6E73' });
+  o += CV.tx(963, 642, 'Repos', 24, { al: 'c', w: 200, c: '#6E6E73', id: 'restWord' });
   o += CV.card(1113, 245, 395, 605) + CV.tx(1138, 288, 'Exercices suivants', 33, { fw: 700, w: 340 });
   c.list.filter(y => y !== x).forEach((y, n) => { const cy = [371, 457, 543, 628, 713, 797][n]; if (cy == null) return;
     const d = c.isDone(y);
@@ -4162,7 +4189,7 @@ function phSeance() {
     h += `<div class="pr" style="gap:8px;margin:12px 0">${Array.from({ length: nB }, (_, j) => `<button ${c.rest ? 'disabled' : 'data-action="bub"'} data-n="${j + 1}" style="width:44px;height:44px;border-radius:50%;border:0;font-weight:700;${j < done ? 'background:#2B2F38;color:#fff' : j === done ? 'background:var(--grad);color:#fff' : 'background:#ECECF0;color:#1C1C1E'}">${j + 1}</button>`).join('')}</div>`;
     h += `<div class="pr" style="gap:8px"><input class="pi" id="kgIn" ${c.rest ? 'disabled' : ''} data-kg="${esc(x.name)}" inputmode="decimal" placeholder="kg" value="${curKg(x.name)}"><input class="pi" id="repsIn" ${c.rest ? 'disabled' : ''} inputmode="numeric" placeholder="reps"></div>`;
     h += `<button class="pb" style="width:100%;padding:16px;font-size:18px;margin-top:10px" ${c.rest ? 'disabled' : 'data-action="serie"'}>✓ Série faite</button>`;
-    h += exoSrc(x.name) ? `<div class="exo-pic" style="position:relative;margin:12px auto 0;width:100%;max-width:320px;aspect-ratio:1;border-radius:18px"><img src="${exoSrc(x.name)}" alt="${esc(x.name)}"></div>` : `<div style="display:flex;justify-content:center;margin-top:12px"><svg data-fig="${motionFor(x.name)}" width="180" height="190" viewBox="25 5 190 180"></svg></div>`;
+    h += `<div style="position:relative"><div class="exoface">` + (exoSrc(x.name) ? `<div class="exo-pic" style="position:relative;margin:12px auto 0;width:100%;max-width:320px;aspect-ratio:1;border-radius:18px"><img src="${exoSrc(x.name)}" alt="${esc(x.name)}"></div>` : `<div style="display:flex;justify-content:center;margin-top:12px"><svg data-fig="${motionFor(x.name)}" width="180" height="190" viewBox="25 5 190 180"></svg></div>`) + `</div>${restFace('position:absolute;inset:0')}</div>`;
     h += `<div class="pr" style="justify-content:center;gap:10px;margin-top:6px"><div id="restTxt" style="font-size:34px;font-weight:800">${x.rest}s</div><button class="pb" data-action="rest-pick" style="padding:8px 12px;font-size:14px">✎ Modifier</button><button class="pb" style="padding:8px 14px;font-size:13px;background:#ECECEF;color:#1C1C1E;box-shadow:none" data-action="fig-pause">${window.figPaused ? '▶ Lire' : '❚❚ Pause'}</button></div></div>`; }
   h += `<div class="pc"><div class="pt">Exercices suivants</div>${c.list.filter(y => y !== x).map(y => { const d = c.isDone(y); return `<div class="pr" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-check="${c.key}" data-idx="${y.i}" ${c.rest ? 'disabled' : ''} ${d ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><svg width="46" height="36" viewBox="25 5 190 180" style="flex:none">${figFrame(motionFor(y.name), .5)}</svg><button data-action="pick-ex" data-i="${y.i}" style="flex:1;text-align:left;border:0;background:none;font-size:16px;padding:0;${d ? 'opacity:.45;text-decoration:line-through' : ''}">${esc(y.name)} <span class="pm">${y.cardio ? y.reps : `${y.sets}×${esc(y.reps)}`}</span></button></div>`; }).join('')}</div>`;
   if (c.pending) h += `<button class="pb" style="width:100%;padding:16px;font-size:18px" data-action="session-done" data-date="${c.tk}">🏁 Terminer la séance</button>`;
