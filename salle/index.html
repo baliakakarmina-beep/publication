@@ -390,6 +390,12 @@ body.dark .shi img.im[src*="ex_"],body.dark .shi img.im[src*="squat"],body.dark 
 /* diaporama départ / peak */
 .duo img.duo-b{position:absolute;inset:0;opacity:0;animation:duoFade 3.2s ease-in-out infinite;animation-delay:var(--dd,0s)}
 .xo-img{flex:none;width:64px;height:64px;object-fit:contain;border-radius:14px;background:white;box-shadow:0 0 0 1px rgba(60,60,67,.08);pointer-events:none;-webkit-touch-callout:none}
+.xo-grp{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#E8483D;margin:14px 0 2px}
+.xo-pc{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 6px;border-bottom:1px solid rgba(127,127,135,.18)}
+#xoList .xo-grp{font-size:15px;margin:10px 6px 2px}
+#xoList .xo-grp:first-child{margin-top:0}
+.xo-pc .cb{position:relative;left:auto;top:auto;width:30px;height:30px;flex:none}
+.xo-pc button{flex:1;min-width:0;align-self:stretch;text-align:left;border:0;background:none;color:inherit;font:500 19px/1.2 inherit;font-family:inherit;padding:0;cursor:pointer}
 .duo-tag{position:absolute;left:10px;bottom:10px;width:78px;height:26px;pointer-events:none}
 .duo-tag b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:999px;font-size:13px;font-weight:700;color:#fff;background:rgba(28,28,30,.72)}
 .duo-tag b+b{background:var(--grad);opacity:0;animation:duoFade 3.2s ease-in-out infinite;animation-delay:var(--dd,0s)}
@@ -3924,6 +3930,7 @@ function svCtx() {
     list.push({ i: 'c', name: `${m === 'velo' ? 'Vélo' : 'Escalier'} ${mn} min`, sets: 1, reps: `${mn} min`, rest: 0, tip: m === 'velo' ? 'Rythme régulier' : 'Buste bien droit', cardio: true }); }
   const ord = (state.exoOrder || {})[type];
   if (ord) { const at = x => { const k = ord.indexOf(x.name); return k < 0 ? ord.length : k; }; list.sort((a, b) => (a.cardio ? 1 : 0) - (b.cardio ? 1 : 0) || at(a) - at(b)); }
+  parMuscle(list);
   const isDone = x => !!ck[x.i];
   const cur = list.find(x => String(x.i) === String(sv.cur) && !isDone(x)) || list.find(x => !isDone(x)) || null;
   const nDone = list.filter(isDone).length, isToday = type === tToday, pending = isToday && !state.status[tk];
@@ -3936,6 +3943,17 @@ const CARDIO_DEBUT = '2026-12-17';
 function cardioMachine(tk) {
   const jours = new Set(Object.keys(state.sets || {}).filter(k => state.sets[k] > 0).map(k => k.split('|')[0]).filter(d => d >= CARDIO_DEBUT && d < tk));
   return jours.size % 2 ? 'escalier' : 'velo';
+}
+/* Sous-groupes de la liste d'exercices (l'ordre des tests compte : « curl incliné » avant « développé ») */
+const MUSCLES = [[/leg curl|soulev|hip thrust/, 'Ischios · Fessiers'], [/squat|presse|fente|leg ext/, 'Quadriceps'], [/mollet/, 'Mollets'],
+  [/elevation|oiseau|epaule|militaire/, 'Épaules'], [/triceps|dips/, 'Triceps'], [/planche|gainage|jackknife|talons|russian|crunch|releve/, 'Abdos'],
+  [/curl/, 'Biceps'], [/developpe|pec|ecarte|pompes/, 'Pecs'], [/traction|tirage|rowing/, 'Dos']];
+const muscle = x => { if (x.cardio) return 'Cardio'; const n = x.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); const m = MUSCLES.find(([re]) => re.test(n)); return m ? m[1] : 'Autres'; };
+/* les exos d'un même muscle se suivent ; les groupes gardent l'ordre de leur premier exo, le cardio finit */
+function parMuscle(list) {
+  const rang = [...new Set(list.filter(x => !x.cardio).map(muscle))];
+  const r = x => x.cardio ? rang.length : rang.indexOf(muscle(x));
+  return list.sort((a, b) => r(a) - r(b));
 }
 /* ---------- Routine « À faire » (lessive, chambre, vêtements, vaisselle) ---------- */
 function choreDone(c) { if (!c.last) return false; const d = daysBetween(parseYmd(c.last), new Date()); return c.freq === 'quotidien' ? d === 0 : c.freq === 'hebdo' ? d < 7 : true; }
@@ -4200,12 +4218,9 @@ function viewSeance() {
   o += CV.tx(963, 642, 'Repos', 24, { al: 'c', w: 200, c: '#6E6E73', id: 'restWord' });
   } else o += `<button class="a btn notesbtn" data-action="exo-notes" data-name="${esc(x.name)}" style="left:863px;top:346px;width:200px;height:50px;font-size:20px;border-radius:25px">${NOTE_IC}<span>Mes notes</span></button>`;
   o += CV.card(1113, 245, 395, 605) + CV.tx(1138, 288, 'Exercices suivants', 33, { fw: 700, w: 340 });
-  c.list.filter(y => y !== x).forEach((y, n) => { const cy = [371, 457, 543, 628, 713, 797][n]; if (cy == null) return;
-    const d = c.isDone(y);
-    o += `<button class="a xo-row" data-xo="${y.i}" data-name="${esc(y.name)}" title="Clique pour le faire, glisse pour le déplacer" data-action="pick-ex" data-i="${y.i}" style="left:1113px;top:${cy - 42}px;width:395px;height:84px;background:none;border:0;cursor:pointer"></button>`;
-    o += CV.cb(1140, cy - 18, 36, c.rest ? 'disabled' : `data-check="${c.key}" data-idx="${y.i}"`, d);
-    o += figMini(y.name, 1190, cy - 37, 104, 75);
-    o += CV.tx(1306, cy, esc(y.name), 23, { fw: 500, w: 205, clip: true, st: d ? 'opacity:.45;text-decoration:line-through' : '' }); });
+  o += `<div class="a" id="xoList" style="left:1122px;top:318px;width:377px;height:522px;overflow-y:auto;overscroll-behavior:contain">${c.list.filter(y => y !== x).map((y, n, L) => { const d = c.isDone(y), g = muscle(y);
+    return (!n || muscle(L[n - 1]) !== g ? `<div class="xo-grp">${g}</div>` : '') + `<div class="xo-row xo-pc" data-xo="${y.i}" data-name="${esc(y.name)}"><input type="checkbox" class="cb" data-check="${c.key}" data-idx="${y.i}" ${c.rest ? 'disabled' : ''} ${d ? 'checked' : ''}>${exoSrc(y.name) ? `<img class="xo-img" src="${exoSrc(y.name)}" alt="" draggable="false">` : `<svg width="64" height="64" viewBox="25 5 190 180" style="flex:none">${figFrame(motionFor(y.name), .5)}</svg>`}<button data-action="pick-ex" data-i="${y.i}" title="Clique pour le faire, glisse pour le déplacer" style="${d ? 'opacity:.45;text-decoration:line-through' : ''}">${esc(y.name)}</button></div>`; }).join('')}</div>`;
+  setTimeout(() => { const l = document.getElementById('xoList'); if (l) { l.scrollTop = window.xoScroll || 0; l.onscroll = () => { window.xoScroll = l.scrollTop; }; } }, 0);
   o += CV.dv(214, 878, 1284, 1, '#E6E6EA');
   o += CV.btn(214, 900, 1284, 72, c.pending ? `data-action="session-done" data-date="${c.tk}"` : 'disabled', '<span style="font-size:32px">🏁</span><span>Terminer la séance</span>', 'font-size:35px;font-weight:600;border-radius:22px;gap:14px');
   return o;
@@ -4295,7 +4310,7 @@ function phSeance() {
     h += `<button class="pb" style="width:100%;padding:16px;font-size:18px;margin-top:10px" ${c.rest ? 'disabled' : 'data-action="serie"'}>✓ ${x.cardio ? 'Cardio fait' : 'Série faite'}</button>`;
     h += `<div style="position:relative"><div class="exoface">` + (exoSrc(x.name) ? `<div class="exo-pic${duoCls(x.name)}" style="position:relative;margin:12px auto 0;width:100%;max-width:320px;aspect-ratio:1;border-radius:18px${duoBg(x.name)}"><img src="${exoSrc(x.name)}" alt="${esc(x.name)}">${duoMore(x.name)}</div>` : `<div style="display:flex;justify-content:center;margin-top:12px"><svg data-fig="${motionFor(x.name)}" width="180" height="190" viewBox="25 5 190 180"></svg></div>`) + `</div>${restFace('position:absolute;inset:0')}</div>`;
     if (x.cardio) h += `</div>`; else h += `<div class="pr" style="justify-content:center;gap:10px;margin-top:6px"><div id="restTxt" style="font-size:34px;font-weight:800">${x.rest}s</div><button class="pb" data-action="rest-pick" style="padding:8px 12px;font-size:14px">✎ Modifier</button><button class="pb" style="padding:8px 14px;font-size:13px;background:#ECECEF;color:#1C1C1E;box-shadow:none" data-action="fig-pause">${window.figPaused ? '▶ Lire' : '❚❚ Pause'}</button></div></div>`; }
-  h += `<div class="pc"><div class="pt">Exercices suivants</div><div class="pm" style="margin:-4px 0 4px">Maintiens un exercice, puis glisse-le pour le ranger.</div>${c.list.filter(y => y !== x).map(y => { const d = c.isDone(y); return `<div class="pr xo-row" data-xo="${y.i}" data-name="${esc(y.name)}" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-check="${c.key}" data-idx="${y.i}" ${c.rest ? 'disabled' : ''} ${d ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px">${exoSrc(y.name) ? `<img class="xo-img" src="${exoSrc(y.name)}" alt="" draggable="false">` : `<svg width="46" height="36" viewBox="25 5 190 180" style="flex:none">${figFrame(motionFor(y.name), .5)}</svg>`}<button data-action="pick-ex" data-i="${y.i}" style="flex:1;text-align:left;border:0;background:none;font-size:16px;padding:0;${d ? 'opacity:.45;text-decoration:line-through' : ''}">${esc(y.name)} <span class="pm">${y.cardio ? y.reps : `${y.sets}×${esc(y.reps)}`}</span></button><span class="xo-grip" aria-label="Déplacer">${GRIP_IC}</span></div>`; }).join('')}</div>`;
+  h += `<div class="pc"><div class="pt">Exercices suivants</div><div class="pm" style="margin:-4px 0 4px">Maintiens un exercice, puis glisse-le pour le ranger.</div>${c.list.filter(y => y !== x).map((y, n, L) => { const d = c.isDone(y), g = muscle(y); return (!n || muscle(L[n - 1]) !== g ? `<div class="xo-grp">${g}</div>` : '') + `<div class="pr xo-row" data-xo="${y.i}" data-name="${esc(y.name)}" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-check="${c.key}" data-idx="${y.i}" ${c.rest ? 'disabled' : ''} ${d ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px">${exoSrc(y.name) ? `<img class="xo-img" src="${exoSrc(y.name)}" alt="" draggable="false">` : `<svg width="46" height="36" viewBox="25 5 190 180" style="flex:none">${figFrame(motionFor(y.name), .5)}</svg>`}<button data-action="pick-ex" data-i="${y.i}" style="flex:1;text-align:left;border:0;background:none;font-size:16px;padding:0;${d ? 'opacity:.45;text-decoration:line-through' : ''}">${esc(y.name)} <span class="pm">${y.cardio ? y.reps : `${y.sets}×${esc(y.reps)}`}</span></button><span class="xo-grip" aria-label="Déplacer">${GRIP_IC}</span></div>`; }).join('')}</div>`;
   if (c.pending) h += `<button class="pb" style="width:100%;padding:16px;font-size:18px" data-action="session-done" data-date="${c.tk}">🏁 Terminer la séance</button>`;
   return h;
 }
