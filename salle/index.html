@@ -143,6 +143,14 @@ body.phone.resting #restTxt,body.phone.resting [data-action="fig-pause"]{display
 .rf-of{font-size:clamp(11px,5cqw,14px);font-weight:600;color:#8E8E93}
 .rf-skip{border:0;border-radius:22px;padding:11px 26px;font-weight:700;font-size:15px;cursor:pointer;color:#fff;background:var(--grad);box-shadow:0 10px 20px -12px rgba(238,75,62,.9)}
 @keyframes rf-in{from{opacity:0;transform:scale(.85)}}
+/* Ranger les exercices en les glissant */
+.xo-row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+.xo-row *{-webkit-user-drag:none;-webkit-touch-callout:none}
+.xo-grip{flex:none;display:grid;place-items:center;width:36px;height:44px;margin-right:-6px;touch-action:none;color:#8E8E93}
+.xo-grip svg{width:20px;height:20px}
+.xo-src{opacity:.35}
+.xo-ghost{position:fixed;z-index:80;pointer-events:none;transform:translate(-50%,-50%) scale(1.04);max-width:82vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:13px 18px;border-radius:18px;background:var(--grad);color:#fff;font-weight:700;font-size:15px;box-shadow:0 18px 34px -12px rgba(238,75,62,.7)}
+.xo-line{position:fixed;z-index:79;pointer-events:none;height:4px;border-radius:2px;background:var(--grad);transition:top .15s cubic-bezier(.2,.8,.2,1)}
 .exnote{font-size:15px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:290px;margin-top:4px}.modal h2{font-size:26px;font-weight:800;letter-spacing:-.02em}
 .modal .emoji{font-size:42px;line-height:1}
 .modal .msg{font-size:17px;font-weight:600;line-height:1.5}
@@ -2480,6 +2488,7 @@ function mergeStates(a, b) {
   // notes par exercice : on garde celles des deux appareils (pas d'écrasement)
   out.exoNotes = {}; for (const k of new Set([...Object.keys(o.exoNotes || {}), ...Object.keys(n.exoNotes || {})])) { const seen = new Map(); [...((o.exoNotes || {})[k] || []), ...((n.exoNotes || {})[k] || [])].forEach(x => seen.set(x.d + '|' + x.t, x)); out.exoNotes[k] = [...seen.values()].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)); }
   out.defis = [...new Set([...(o.defis || []), ...(n.defis || [])])];
+  out.exoOrder = { ...(o.exoOrder || {}), ...(n.exoOrder || {}) };
   out.habits = {}; for (const k of new Set([...Object.keys(o.habits || {}), ...Object.keys(n.habits || {})])) out.habits[k] = { ...(o.habits || {})[k], ...(n.habits || {})[k] };
   out.shop = {};   for (const k of new Set([...Object.keys(o.shop || {}), ...Object.keys(n.shop || {})])) out.shop[k] = { ...(o.shop || {})[k], ...(n.shop || {})[k] };
   out.charges = {};
@@ -2845,7 +2854,7 @@ function goHome() {
   if (view !== 'today') setView('today'); else window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
 }
 let swipe0 = null;
-document.addEventListener('touchstart', e => { const t = e.touches[0]; swipe0 = e.touches.length === 1 && !e.target.closest('input, textarea, select, .seg, .tabs, .photos, #aia') ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true });
+document.addEventListener('touchstart', e => { const t = e.touches[0]; swipe0 = e.touches.length === 1 && !e.target.closest('input, textarea, select, .seg, .tabs, .photos, #aia, .xo-row') ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true });
 document.addEventListener('touchend', e => {
   if (!swipe0 || document.body.classList.contains('widget-mode')) return;
   const t = e.changedTouches[0], dx = t.clientX - swipe0.x, dy = t.clientY - swipe0.y;
@@ -3726,6 +3735,64 @@ function soirDone(k = ymd(new Date())) { return (state.routineSoirDone || {})[k]
 function soirTotal() { return soirItems().reduce((a, i) => a + (i.min || 0), 0); }
 function reposExo() { return clamp(+state.settings.reposExo || 120, 15, 600); }
 const NOTE_IC = '<svg class="note-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.9a1.9 1.9 0 0 1 2.7 2.7L12.5 14.2 9 15l.8-3.5z"/></svg>';
+const GRIP_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';
+/* Rangement des exercices : souris = glisser ; doigt = maintenir (ou la poignée) puis glisser */
+(function () {
+  let d = null, noClick = 0;
+  const rows = () => [...document.querySelectorAll('.xo-row')];
+  function begin() {
+    if (!d || d.on) return;
+    d.on = true; d.row.classList.add('xo-src');
+    d.ghost = document.createElement('div'); d.ghost.className = 'xo-ghost'; d.ghost.textContent = d.row.dataset.name;
+    d.line = document.createElement('div'); d.line.className = 'xo-line';
+    document.body.append(d.line, d.ghost); move(d.x, d.y);
+  }
+  function move(x, y) {
+    d.ghost.style.left = (d.touch ? innerWidth / 2 : x) + 'px'; d.ghost.style.top = y + 'px';
+    const l = rows(); let k = l.findIndex(r => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+    d.to = k < 0 ? l.length : k;
+    const b = (l[d.to] || l[l.length - 1]).getBoundingClientRect();
+    d.line.style.left = (b.left + 6) + 'px'; d.line.style.width = (b.width - 12) + 'px'; d.line.style.top = ((k < 0 ? b.bottom : b.top) - 2) + 'px';
+    if (y < 90) window.scrollBy(0, -9); else if (y > innerHeight - 110) window.scrollBy(0, 9);
+  }
+  function drop(keep) {
+    if (!d) return;
+    clearTimeout(d.t);
+    if (d.on) {
+      d.ghost.remove(); d.line.remove(); d.row.classList.remove('xo-src'); noClick = Date.now() + 400;
+      if (keep) {
+        const c = svCtx(), shown = rows().map(r => r.dataset.name), from = shown.indexOf(d.row.dataset.name);
+        const moved = shown.splice(from, 1)[0]; shown.splice(d.to > from ? d.to - 1 : d.to, 0, moved);
+        const set = new Set(shown); let n = 0;   // les exos affichés changent de place entre eux, l'exo en cours garde la sienne
+        state.exoOrder = state.exoOrder || {}; state.exoOrder[c.type] = c.list.map(e => set.has(e.name) ? shown[n++] : e.name);
+        save(); renderApp();
+      }
+    }
+    d = null;
+  }
+  document.addEventListener('pointerdown', e => {
+    if (e.button || !e.target.closest || e.target.closest('input, .cb, [data-check], .modal-wrap')) return;
+    // sur PC, les textes sont posés par-dessus la zone cliquable : on cherche aussi la ligne en dessous
+    const row = e.target.closest('.xo-row') || document.elementsFromPoint(e.clientX, e.clientY).find(el => el.classList.contains('xo-row'));
+    if (!row) return;
+    if (e.pointerType === 'mouse') e.preventDefault();
+    drop(false);
+    d = { row, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, touch: e.pointerType !== 'mouse', on: false };
+    if (e.target.closest('.xo-grip')) begin(); else if (d.touch) d.t = setTimeout(begin, 320);
+  });
+  document.addEventListener('pointermove', e => {
+    if (!d) return;
+    d.x = e.clientX; d.y = e.clientY;
+    const far = Math.hypot(d.x - d.x0, d.y - d.y0) > 8;
+    if (!d.on) { if (!far) return; if (d.touch) return drop(false); begin(); }   // doigt qui glisse avant le maintien = défilement normal
+    move(d.x, d.y);
+  });
+  document.addEventListener('touchmove', e => { if (d && d.on) e.preventDefault(); }, { passive: false });
+  document.addEventListener('pointerup', () => drop(true));
+  document.addEventListener('pointercancel', () => drop(false));
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.xo-row')) e.preventDefault(); });
+  window.addEventListener('click', e => { if (Date.now() < noClick) { e.preventDefault(); e.stopPropagation(); } }, true);
+})();
 /* Notes par exercice : ce que tu en penses, affiché la prochaine fois que tu fais l'exo */
 function exoNotes(name) { return ((state.exoNotes || {})[name]) || []; }
 function lastExoNote(name) { const l = exoNotes(name); return l.length ? l[l.length - 1] : null; }
@@ -3839,6 +3906,8 @@ function svCtx() {
   const prog = levelProg()[type], key = `${tk}|${type}`, ck = state.checks[key] || {};
   const list = prog.ex.map(([n, s, r, rst, tip], i) => ({ i, name: n, sets: s, reps: r, rest: rst, tip }));
   if (prog.cardio) list.push({ i: 'c', name: `Cardio ${prog.cardio[0]} min`, sets: 1, reps: `${prog.cardio[0]} min`, rest: 0, tip: prog.cardio[1], cardio: true });
+  const ord = (state.exoOrder || {})[type];
+  if (ord) { const at = x => { const k = ord.indexOf(x.name); return k < 0 ? ord.length : k; }; list.sort((a, b) => at(a) - at(b)); }
   const isDone = x => !!ck[x.i];
   const cur = list.find(x => String(x.i) === String(sv.cur) && !isDone(x)) || list.find(x => !isDone(x)) || null;
   const nDone = list.filter(isDone).length, isToday = type === tToday, pending = isToday && !state.status[tk];
@@ -4107,7 +4176,7 @@ function viewSeance() {
   o += CV.card(1113, 245, 395, 605) + CV.tx(1138, 288, 'Exercices suivants', 33, { fw: 700, w: 340 });
   c.list.filter(y => y !== x).forEach((y, n) => { const cy = [371, 457, 543, 628, 713, 797][n]; if (cy == null) return;
     const d = c.isDone(y);
-    o += `<button class="a" data-action="pick-ex" data-i="${y.i}" style="left:1113px;top:${cy - 42}px;width:395px;height:84px;background:none;border:0;cursor:pointer"></button>`;
+    o += `<button class="a xo-row" data-xo="${y.i}" data-name="${esc(y.name)}" title="Clique pour le faire, glisse pour le déplacer" data-action="pick-ex" data-i="${y.i}" style="left:1113px;top:${cy - 42}px;width:395px;height:84px;background:none;border:0;cursor:pointer"></button>`;
     o += CV.cb(1140, cy - 18, 36, c.rest ? 'disabled' : `data-check="${c.key}" data-idx="${y.i}"`, d);
     o += figMini(y.name, 1190, cy - 37, 104, 75);
     o += CV.tx(1306, cy, esc(y.name), 23, { fw: 500, w: 205, clip: true, st: d ? 'opacity:.45;text-decoration:line-through' : '' }); });
@@ -4199,7 +4268,7 @@ function phSeance() {
     h += `<button class="pb" style="width:100%;padding:16px;font-size:18px;margin-top:10px" ${c.rest ? 'disabled' : 'data-action="serie"'}>✓ Série faite</button>`;
     h += `<div style="position:relative"><div class="exoface">` + (exoSrc(x.name) ? `<div class="exo-pic" style="position:relative;margin:12px auto 0;width:100%;max-width:320px;aspect-ratio:1;border-radius:18px"><img src="${exoSrc(x.name)}" alt="${esc(x.name)}"></div>` : `<div style="display:flex;justify-content:center;margin-top:12px"><svg data-fig="${motionFor(x.name)}" width="180" height="190" viewBox="25 5 190 180"></svg></div>`) + `</div>${restFace('position:absolute;inset:0')}</div>`;
     h += `<div class="pr" style="justify-content:center;gap:10px;margin-top:6px"><div id="restTxt" style="font-size:34px;font-weight:800">${x.rest}s</div><button class="pb" data-action="rest-pick" style="padding:8px 12px;font-size:14px">✎ Modifier</button><button class="pb" style="padding:8px 14px;font-size:13px;background:#ECECEF;color:#1C1C1E;box-shadow:none" data-action="fig-pause">${window.figPaused ? '▶ Lire' : '❚❚ Pause'}</button></div></div>`; }
-  h += `<div class="pc"><div class="pt">Exercices suivants</div>${c.list.filter(y => y !== x).map(y => { const d = c.isDone(y); return `<div class="pr" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-check="${c.key}" data-idx="${y.i}" ${c.rest ? 'disabled' : ''} ${d ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><svg width="46" height="36" viewBox="25 5 190 180" style="flex:none">${figFrame(motionFor(y.name), .5)}</svg><button data-action="pick-ex" data-i="${y.i}" style="flex:1;text-align:left;border:0;background:none;font-size:16px;padding:0;${d ? 'opacity:.45;text-decoration:line-through' : ''}">${esc(y.name)} <span class="pm">${y.cardio ? y.reps : `${y.sets}×${esc(y.reps)}`}</span></button></div>`; }).join('')}</div>`;
+  h += `<div class="pc"><div class="pt">Exercices suivants</div><div class="pm" style="margin:-4px 0 4px">Maintiens un exercice, puis glisse-le pour le ranger.</div>${c.list.filter(y => y !== x).map(y => { const d = c.isDone(y); return `<div class="pr xo-row" data-xo="${y.i}" data-name="${esc(y.name)}" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-check="${c.key}" data-idx="${y.i}" ${c.rest ? 'disabled' : ''} ${d ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><svg width="46" height="36" viewBox="25 5 190 180" style="flex:none">${figFrame(motionFor(y.name), .5)}</svg><button data-action="pick-ex" data-i="${y.i}" style="flex:1;text-align:left;border:0;background:none;font-size:16px;padding:0;${d ? 'opacity:.45;text-decoration:line-through' : ''}">${esc(y.name)} <span class="pm">${y.cardio ? y.reps : `${y.sets}×${esc(y.reps)}`}</span></button><span class="xo-grip" aria-label="Déplacer">${GRIP_IC}</span></div>`; }).join('')}</div>`;
   if (c.pending) h += `<button class="pb" style="width:100%;padding:16px;font-size:18px" data-action="session-done" data-date="${c.tk}">🏁 Terminer la séance</button>`;
   return h;
 }
