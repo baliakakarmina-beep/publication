@@ -3156,7 +3156,7 @@ function viewSeance() {
   o += CV.box(222, 97, 666, 51, 'border-radius:26px;background:#ECEDF1');
   c.types.forEach((t, n) => { const bx = 222 + n * 222, on = t === c.type;
     if (on) o += CV.box(bx + 2, 99, 218, 47, 'border-radius:24px;background:var(--grad);box-shadow:0 10px 20px -12px rgba(238,75,62,.95)');
-    o += CV.tx(bx + 111, 122, SESSION_TYPES[t].short, 22, { al: 'c', w: 200, fw: on ? 600 : 500, c: on ? '#fff' : '#6E6E73' });
+    o += CV.tx(bx + 111, 122, SESSION_TYPES[t].short, SESSION_TYPES[t].short.length > 14 ? 18 : 22, { al: 'c', w: 214, fw: on ? 600 : 500, c: on ? '#fff' : '#6E6E73' });
     o += `<button class="a" data-action="sv-type" data-type="${t}" style="left:${bx}px;top:97px;width:222px;height:51px;background:none;border:0;cursor:pointer"></button>`; });
   o += CV.bar(1063, 113, 352, 18, c.nDone / tot * 100) + CV.tx(1472, 122, `${c.nDone}/${tot}`, 24, { al: 'c', w: 70, fw: 700 });
   o += CV.tx(214, 200, `${esc(SESSION_TYPES[c.type].name)} · ${c.when}`, 44, { fw: 800, w: 900, ls: -.02 });
@@ -3952,7 +3952,7 @@ const muscle = x => { if (x.cardio) return 'Cardio'; const n = x.name.normalize(
 /* les exos d'un même muscle se suivent ; les groupes gardent l'ordre de leur premier exo, le cardio finit */
 function parMuscle(list) {
   const rang = [...new Set(list.filter(x => !x.cardio).map(muscle))];
-  const r = x => x.cardio ? rang.length : rang.indexOf(muscle(x));
+  const r = x => x.cardio ? 99 : muscle(x) === 'Abdos' ? 98 : rang.indexOf(muscle(x));
   return list.sort((a, b) => r(a) - r(b));
 }
 /* ---------- Routine « À faire » (lessive, chambre, vêtements, vaisselle) ---------- */
@@ -4178,7 +4178,7 @@ function viewSeance() {
   o += CV.box(222, 97, 666, 51, 'border-radius:26px;background:#ECEDF1');
   c.types.forEach((t, n) => { const bx = 222 + n * 222, on = t === c.type;
     if (on) o += CV.box(bx + 2, 99, 218, 47, 'border-radius:24px;background:var(--grad);box-shadow:0 10px 20px -12px rgba(238,75,62,.95)');
-    o += CV.tx(bx + 111, 122, SESSION_TYPES[t].short, 22, { al: 'c', w: 200, fw: on ? 600 : 500, c: on ? '#fff' : '#6E6E73' });
+    o += CV.tx(bx + 111, 122, SESSION_TYPES[t].short, SESSION_TYPES[t].short.length > 14 ? 18 : 22, { al: 'c', w: 214, fw: on ? 600 : 500, c: on ? '#fff' : '#6E6E73' });
     o += `<button class="a" data-action="sv-type" data-type="${t}" style="left:${bx}px;top:97px;width:222px;height:51px;background:none;border:0;cursor:pointer"></button>`; });
   if (!c.rest) o += `<button class="btn soft progbtn" data-action="reset-seance" style="left:1308px;top:176px;width:200px;height:48px;font-size:19px;font-weight:600;border-radius:24px">↺ Réinitialiser</button>`;
   o += `<button class="btn soft progbtn" data-action="edit-prog" style="left:904px;top:99px;width:142px;height:47px;font-size:19px;font-weight:600;border-radius:24px">✎ Programme</button>`;
@@ -4762,6 +4762,10 @@ const USER_PROG = {
 const clone = o => JSON.parse(JSON.stringify(o));
 if (!state.program) { state.program = clone(USER_PROG); save(); }
 const PROGP = () => state.program || USER_PROG;
+/* les abdos se font avec les pecs et les triceps : on les sort de la séance dos, y compris d'un programme enregistré avant */
+{ const P = state.program, abdo = /planche|gainage|jackknife|talons|russian|crunch|relevé/i;
+  if (P && P.A && P.B) { const m = P.B.ex.filter(e => abdo.test(e[0]));
+    if (m.length) { P.A.ex = [...P.A.ex, ...m.filter(e => !P.A.ex.some(a => a[0] === e[0]))]; P.B.ex = P.B.ex.filter(e => !abdo.test(e[0])); } } }
 /* chaque séance finit par du cardio, y compris sur un programme enregistré avant */
 ['A', 'B', 'L'].forEach(k => { const P = state.program && state.program[k]; if (P && !P.cardio) P.cardio = [k === 'L' ? 10 : 15, '']; });
 function epVariant(dateKey) {
@@ -4772,11 +4776,11 @@ function epVariant(dateKey) {
 const epPart = () => epVariant() ? PROGP().E2 : PROGP().E1;
 function effProg() { const P = PROGP(); return { A: { ex: [...P.A.ex, ...epPart().ex], cardio: P.A.cardio }, B: P.B, L: P.L }; }
 ['debutant', 'intermediaire'].forEach(k => Object.defineProperty(PROGRAMS, k, { get: effProg, configurable: true, enumerable: true }));
-Object.assign(SESSION_TYPES.B, { name: 'Dos · Biceps · Abdos', short: 'Dos', focus: 'Dos · Biceps · Abdos' });
+Object.assign(SESSION_TYPES.B, { name: 'Dos · Bras', short: 'Dos · Bras', focus: 'Dos · Biceps' });
 Object.assign(SESSION_TYPES.L, { name: 'Jambes', short: 'Jambes', focus: 'Jambes · Fessiers · Mollets' });
-SESSION_TYPES.A.short = 'Pecs';
-Object.defineProperty(SESSION_TYPES.A, 'name', { get: () => `Pecs · Triceps + ${epPart().name}`, configurable: true });
-Object.defineProperty(SESSION_TYPES.A, 'focus', { get: () => `Pecs · Triceps · ${epPart().name}`, configurable: true });
+SESSION_TYPES.A.short = 'Pecs · Triceps · Abdos';
+Object.defineProperty(SESSION_TYPES.A, 'name', { get: () => `Pecs · Triceps · Abdos + ${epPart().name}`, configurable: true });
+Object.defineProperty(SESSION_TYPES.A, 'focus', { get: () => `Pecs · Triceps · Abdos · ${epPart().name}`, configurable: true });
 const progEx = name => { const P = PROGP(); for (const k of ['A', 'E1', 'E2', 'B', 'L']) { const e = (P[k].ex || []).find(x => x[0] === name); if (e) return e; } return null; };
 { const ck0 = curKg; curKg = function (name) { const r = ck0(name); if (r !== '' && r != null) return r; const e = progEx(name); return e && e[5] ? e[5] : ''; }; }
 { const pa0 = progAdvice; progAdvice = function (name) { const e = progEx(name); return e && e[6] === 'assist' ? null : pa0(name); }; }
