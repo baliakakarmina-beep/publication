@@ -112,7 +112,8 @@ input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-ca
 .notesbtn{background:#FFF1E6;color:#C2410C;box-shadow:inset 0 0 0 2px #FDBA74;font-weight:700}
 .notesbtn .nb{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--grad);color:#fff;font-size:13px}
 body.phone .notesbtn{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:74px;height:66px;border:0;border-radius:18px;font-size:13px;cursor:pointer;position:relative}
-body.phone .notesbtn .ic{font-size:22px;line-height:1}
+.note-ic{width:22px;height:22px;flex:none}
+body.phone .note-ic{width:26px;height:26px}
 body.phone .notesbtn .nb{position:absolute;top:-6px;right:-6px}
 .modal .note-field{display:flex;flex-direction:column;gap:8px;font-weight:600;font-size:15px}
 .modal .note-field textarea{width:100%;min-height:112px;resize:vertical;padding:14px;border:2px solid var(--line);border-radius:16px;background:transparent;line-height:1.4;font-size:17px;font-weight:400;outline:0}
@@ -3718,6 +3719,7 @@ function soirItems() { return state.routineSoir || DEFAULT_SOIR(); }
 function soirDone(k = ymd(new Date())) { return (state.routineSoirDone || {})[k] || {}; }
 function soirTotal() { return soirItems().reduce((a, i) => a + (i.min || 0), 0); }
 function reposExo() { return clamp(+state.settings.reposExo || 120, 15, 600); }
+const NOTE_IC = '<svg class="note-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.9a1.9 1.9 0 0 1 2.7 2.7L12.5 14.2 9 15l.8-3.5z"/></svg>';
 /* Notes par exercice : ce que tu en penses, affiché la prochaine fois que tu fais l'exo */
 function exoNotes(name) { return ((state.exoNotes || {})[name]) || []; }
 function lastExoNote(name) { const l = exoNotes(name); return l.length ? l[l.length - 1] : null; }
@@ -4093,7 +4095,7 @@ function viewSeance() {
   } else o += CV.tx(234, 440, 'Tout est fait 🔥', 40, { fw: 700, w: 500 });
   o += CV.dv(835, 368, 2, 434, '#E6E6EA');
   o += CV.ring(868, 410, 190, 0, '', 14, 'restRing');
-  o += `<button class="a btn soft" data-action="rest-pick" style="left:863px;top:684px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">Modifier le repos</button><button class="a btn notesbtn" data-action="exo-notes" data-name="${esc(x.name)}" style="left:863px;top:346px;width:200px;height:50px;font-size:20px;border-radius:25px">📝 Mes notes${exoNotes(x.name).length ? `<span class="nb">${exoNotes(x.name).length}</span>` : ''}</button>`;
+  o += `<button class="a btn soft" data-action="rest-pick" style="left:863px;top:684px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">Modifier le repos</button><button class="a btn notesbtn" data-action="exo-notes" data-name="${esc(x.name)}" style="left:863px;top:346px;width:200px;height:50px;font-size:20px;border-radius:25px">${NOTE_IC}<span>Mes notes</span>${exoNotes(x.name).length ? `<span class="nb">${exoNotes(x.name).length}</span>` : ''}</button>`;
   o += CV.tx(963, 512, x ? `${x.rest}s` : '—', 54, { al: 'c', w: 170, fw: 700, id: 'restTxt' });
   o += CV.tx(963, 642, 'Repos', 24, { al: 'c', w: 200, c: '#6E6E73', id: 'restWord' });
   o += CV.card(1113, 245, 395, 605) + CV.tx(1138, 288, 'Exercices suivants', 33, { fw: 700, w: 340 });
@@ -4185,7 +4187,7 @@ function phSeance() {
   h += `<div class="pc" style="padding:6px;display:flex;gap:4px;border-radius:16px">${c.types.map(t => `<button data-action="sv-type" data-type="${t}" style="flex:1;border:0;border-radius:12px;padding:10px 4px;font-weight:700;font-size:14px;${t === c.type ? 'background:var(--grad);color:#fff' : 'background:transparent;color:#6E6E73'}">${SESSION_TYPES[t].short}</button>`).join('')}</div>`;
   h += `<h2 style="font-size:23px;font-weight:800;letter-spacing:-.02em;margin:8px 2px 4px">${c.rest ? `Jour de repos · ${esc(SESSION_TYPES[c.type].short)}, ${c.when}` : `${esc(SESSION_TYPES[c.type].name)} · ${c.when}`}</h2>`;
   if (x) { const done = setsDone(c.key, x.i), nB = Math.min(4, x.sets);
-    h += `<div class="pc"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1;min-width:0"><div style="font-size:24px;font-weight:800;line-height:1.1">${esc(x.name)}</div><div style="font-size:20px;font-weight:800;color:#E8483D;margin:4px 0">${x.sets} × ${esc(x.reps)}</div><div class="pm">repos ${x.rest} s</div></div><button class="notesbtn" data-action="exo-notes" data-name="${esc(x.name)}"><span class="ic">📝</span>Notes${exoNotes(x.name).length ? `<span class="nb">${exoNotes(x.name).length}</span>` : ''}</button></div>${lastExoNote(x.name) ? `<div class="pm" style="margin-top:6px">💬 ${esc(lastExoNote(x.name).t)}</div>` : ''}`;
+    h += `<div class="pc"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1;min-width:0"><div style="font-size:24px;font-weight:800;line-height:1.1">${esc(x.name)}</div><div style="font-size:20px;font-weight:800;color:#E8483D;margin:4px 0">${x.sets} × ${esc(x.reps)}</div><div class="pm">repos ${x.rest} s</div></div><button class="notesbtn" data-action="exo-notes" data-name="${esc(x.name)}">${NOTE_IC}<span>Notes</span>${exoNotes(x.name).length ? `<span class="nb">${exoNotes(x.name).length}</span>` : ''}</button></div>${lastExoNote(x.name) ? `<div class="pm" style="margin-top:6px">💬 ${esc(lastExoNote(x.name).t)}</div>` : ''}`;
     h += `<div class="pr" style="gap:8px;margin:12px 0">${Array.from({ length: nB }, (_, j) => `<button ${c.rest ? 'disabled' : 'data-action="bub"'} data-n="${j + 1}" style="width:44px;height:44px;border-radius:50%;border:0;font-weight:700;${j < done ? 'background:#2B2F38;color:#fff' : j === done ? 'background:var(--grad);color:#fff' : 'background:#ECECF0;color:#1C1C1E'}">${j + 1}</button>`).join('')}</div>`;
     h += `<div class="pr" style="gap:8px"><input class="pi" id="kgIn" ${c.rest ? 'disabled' : ''} data-kg="${esc(x.name)}" inputmode="decimal" placeholder="kg" value="${curKg(x.name)}"><input class="pi" id="repsIn" ${c.rest ? 'disabled' : ''} inputmode="numeric" placeholder="reps"></div>`;
     h += `<button class="pb" style="width:100%;padding:16px;font-size:18px;margin-top:10px" ${c.rest ? 'disabled' : 'data-action="serie"'}>✓ Série faite</button>`;
