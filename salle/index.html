@@ -3124,8 +3124,8 @@ function exoProbe() {
     tryExt('webp'); });
 }
 /* Exos avec deux images (départ + peak) affichées en diaporama ; la valeur = couleur du fond */
-const EXO_DUO = {"developpe-incline-halteres": "rgb(236,236,235)", "dips-assistes-a-genoux": "rgb(252,253,252)", "extension-triceps-au-dessus-de-la-tete": "rgb(253,253,253)", "elevations-frontales-halteres": "rgb(231,231,230)", "tractions-assistees": "rgb(230,230,230)", "rowing-barre-buste-penche": "rgb(217,217,217)", "tirage-vertical-barre": "rgb(234,234,234)", "tirage-horizontal-assis-a-la-corde": "rgb(245,246,245)", "curl-incline-halteres": "rgb(230,230,230)", "curl-marteau-croise": "rgb(232,233,232)", "planche-avec-rotation": "rgb(244,245,244)", "jackknife": "rgb(220,221,221)", "rowing-arriere-d-epaule-a-la-corde": "rgb(236,236,236)", "curl-inverse-barre": "rgb(231,231,231)", "russian-twist": "rgb(223,223,223)", "oiseau-halteres": "rgb(240,240,240)"};
-const EXO_ONE = ["curl-inverse-barre", "russian-twist", "oiseau-halteres"];   // une seule image : affichée fixe
+const EXO_DUO = {"developpe-incline-halteres": "rgb(236,236,235)", "dips-assistes-a-genoux": "rgb(252,253,252)", "extension-triceps-au-dessus-de-la-tete": "rgb(253,253,253)", "elevations-frontales-halteres": "rgb(231,231,230)", "tractions-assistees": "rgb(230,230,230)", "rowing-barre-buste-penche": "rgb(217,217,217)", "tirage-vertical-barre": "rgb(234,234,234)", "tirage-horizontal-assis-a-la-corde": "rgb(245,246,245)", "curl-incline-halteres": "rgb(230,230,230)", "curl-marteau-croise": "rgb(232,233,232)", "planche-avec-rotation": "rgb(244,245,244)", "jackknife": "rgb(220,221,221)", "rowing-arriere-d-epaule-a-la-corde": "rgb(236,236,236)", "curl-inverse-barre": "rgb(231,231,231)", "russian-twist": "rgb(223,223,223)"};
+const EXO_ONE = ["curl-inverse-barre", "russian-twist"];   // une seule image : affichée fixe
 const duoBg = n => EXO_DUO[exoSlug(n)] ? `;background:${EXO_DUO[exoSlug(n)]}` : '';
 const duoCls = n => EXO_DUO[exoSlug(n)] ? ' duo' : '';
 /* délai négatif : un nouvel affichage de l'écran ne fait pas repartir le diaporama à zéro */
