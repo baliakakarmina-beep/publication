@@ -93,7 +93,19 @@ input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-ca
 .modal{width:min(580px,100%);max-height:90vh;overflow:auto;padding:26px;display:flex;flex-direction:column;gap:14px;background:#fff;border-radius:26px;box-shadow:0 30px 80px -20px rgba(0,0,0,.4);transform:translateY(18px) scale(.96);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
 .modal.wide{width:min(860px,100%)}
 .modal-wrap.show .modal{transform:none}
-.modal h2{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.modal .rp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.modal .rp-tile{height:58px;padding:0;border-radius:16px;font-size:18px;font-weight:600;background:var(--line);color:var(--ink);box-shadow:none}
+.modal .rp-tile.on{background:var(--grad);color:#fff;box-shadow:0 12px 22px -14px rgba(236,74,61,.9)}
+.modal .rp-or{text-align:center;font-size:15px;font-weight:700;color:var(--faint)}
+.modal .rp-custom{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal .rp-custom label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
+.modal .cdone-list{display:flex;flex-direction:column;gap:8px}
+.modal .cdone-row{display:flex;align-items:center;gap:10px;font-size:15px;padding:10px 12px;border-radius:14px;background:var(--line);cursor:pointer}
+.modal .cdone-row input{width:20px;height:20px;accent-color:#EC4A3D;flex:none}
+.modal .exo-notes-list{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto}
+.modal .en-row{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:var(--line);font-size:15px}
+.modal .en-row b{font-size:12px;color:var(--mut)}
+.exnote{font-size:15px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:290px;margin-top:4px}.modal h2{font-size:26px;font-weight:800;letter-spacing:-.02em}
 .modal .emoji{font-size:42px;line-height:1}
 .modal .msg{font-size:17px;font-weight:600;line-height:1.5}
 .modal-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
@@ -759,7 +771,7 @@ function defaultState() {
     feedback: {}, skip: {}, raised: {},  // progression des charges : retours, « ne pas monter », charges montées
     defis: ['No backhand', '10 pushups / sub', 'No heal'],
     routine: [{ id: 'r1', t: 'Routine barbe' }, { id: 'r2', t: 'Se laver le visage' }, { id: 'r3', t: 'Parfum' }, { id: 'r4', t: 'Boire une gourde d’eau' }],
-    routineDone: {}, last: {}, routineSoir: DEFAULT_SOIR(), routineSoirDone: {},           // routine du matin cochée par jour ; dernière fois d'une corvée
+    routineDone: {}, last: {}, routineSoir: DEFAULT_SOIR(), routineSoirDone: {}, exoNotes: {},           // routine du matin cochée par jour ; dernière fois d'une corvée
     prog: {}, setReps: {}, chores: DEFAULT_CHORES(), koraki: null, coachHist: [],
     updatedAt: 0,                        // pour la synchro PC + iPhone
   };
@@ -1547,8 +1559,7 @@ function restRing(big) {
     <div class="lbl" id="restLbl" ${big ? '' : 'style="font-size:15px"'}>Repos</div>${big ? `<button class="btn small" data-action="rest-stop" id="restStop" ${idle ? 'hidden' : ''}>Stop</button>` : ''}</div>`;
 }
 function paintRest() {
-  const ring = $('#restRing'), txt = $('#restTxt'), running = !!rest.end && Date.now() < rest.end;
-  ['#restM', '#restP'].forEach(q => { const b = $(q); if (b) b.style.display = running ? '' : 'none'; });   // boutons −15 s / +15 s
+  const ring = $('#restRing'), txt = $('#restTxt');
   if (!txt) return;   // l'anneau n'existe pas sur le téléphone : le texte suffit
   const left = Math.max(0, rest.end - Date.now());
   if (!rest.end || left <= 0) { if (ring) ring.style.setProperty('--p', 0); txt.textContent = rest.end ? 'Go !' : '—'; const s = $('#restStop'); if (s) s.hidden = true; return; }
@@ -2064,12 +2075,14 @@ function showMissed() {
     openModal(`
       <div class="emoji">${icon}</div>
       <h2>${pending.length > 1 ? `${pending.length} séances manquées` : `${SESSION_TYPES[type].name} manquée`}</h2>
-      <p class="muted">${pending.map(k => `${cap(DAYS_LONG[dowMon(parseYmd(k))])} ${fmtDate(parseYmd(k))}`).join(' · ')}</p>
+      <div class="cdone-list">${pending.map(k => `<label class="cdone-row"><input type="checkbox" data-cdone="${k}"> ${cap(DAYS_LONG[dowMon(parseYmd(k))])} ${fmtDate(parseYmd(k))} · <b>c'est fait</b></label>`).join('')}</div>
       ${twoInRow ? `<p class="note" style="background:rgba(255,59,48,.1);color:#d70015">🚨 2 d'affilée : la règle est cassée. La prochaine séance est <b>non négociable</b>.</p>` : ''}
       <p class="msg">${msg}</p>
       ${slot ? `<p class="note blue">🗓️ Créneau de rattrapage dispo : <b>${relDay(slot).toLowerCase()} à ${state.settings.time}</b>.</p>` : '<p class="muted">Ta semaine est pleine : concentre-toi sur la prochaine.</p>'}
+      ${slot && ymd(slot) === ymd(new Date()) ? `<label class="cdone-row"><input type="checkbox" data-cslot="${ymd(slot)}" data-type="${type}"> Séance d'aujourd'hui déjà faite · <b>c'est fait</b></label>` : ''}
       <div class="modal-actions">
         <button class="btn" data-action="close-modal">Plus tard</button>
+        <button class="btn" id="cdoneBtn" data-action="missed-done" disabled>✓ Enregistrer « c'est fait »</button>
         ${slot ? `<button class="btn primary" data-action="catchup" data-date="${ymd(slot)}" data-type="${type}">Caler le rattrapage ${relDay(slot).toLowerCase()}</button>` : ''}
       </div>`);
   });
@@ -2412,6 +2425,8 @@ function mergeStates(a, b) {
   const out = { ...o, ...n, photos: a.photos, demo: !!(a.demo && b.demo), updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0) };
   for (const f of ['status', 'overrides', 'taskDone', 'badgesSeen', 'checks', 'sets', 'ecarts', 'feedback', 'skip', 'raised', 'last']) out[f] = { ...(o[f] || {}), ...(n[f] || {}) };
   out.routineDone = {}; for (const k of new Set([...Object.keys(o.routineDone || {}), ...Object.keys(n.routineDone || {})])) out.routineDone[k] = { ...(o.routineDone || {})[k], ...(n.routineDone || {})[k] };
+  // notes par exercice : on garde celles des deux appareils (pas d'écrasement)
+  out.exoNotes = {}; for (const k of new Set([...Object.keys(o.exoNotes || {}), ...Object.keys(n.exoNotes || {})])) { const seen = new Map(); [...((o.exoNotes || {})[k] || []), ...((n.exoNotes || {})[k] || [])].forEach(x => seen.set(x.d + '|' + x.t, x)); out.exoNotes[k] = [...seen.values()].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)); }
   out.defis = [...new Set([...(o.defis || []), ...(n.defis || [])])];
   out.habits = {}; for (const k of new Set([...Object.keys(o.habits || {}), ...Object.keys(n.habits || {})])) out.habits[k] = { ...(o.habits || {})[k], ...(n.habits || {})[k] };
   out.shop = {};   for (const k of new Set([...Object.keys(o.shop || {}), ...Object.keys(n.shop || {})])) out.shop[k] = { ...(o.shop || {})[k], ...(n.shop || {})[k] };
@@ -2703,7 +2718,16 @@ document.addEventListener('click', e => {
     case 'fb': giveFeedback(ds.name, ds.f); break;
     case 'rest': startRest(+ds.sec); break;
     case 'rest-stop': clearInterval(restInt); rest = { end: 0, total: 0 }; paintRest(); break;
-    case 'rest-adj': if (rest.end && Date.now() < rest.end) { const d = +ds.step; rest.end += d * 1000; rest.total = Math.max(1, rest.total + d); paintRest(); } break;
+    case 'exo-notes': openExoNotes(ds.name); break;
+    case 'exo-note-save': { // une note ajoutée = ce qu'on verra la prochaine fois que l'exo est à l'écran
+      const t = (document.querySelector('#exoNoteIn')?.value || '').trim();
+      if (!t) { toast('Écris une note avant d’enregistrer'); break; }
+      state.exoNotes = state.exoNotes || {}; (state.exoNotes[ds.name] = state.exoNotes[ds.name] || []).push({ d: ymd(new Date()), t: t.slice(0, 300) });
+      save(); closeModal(); toast('Note enregistrée 📝'); renderApp(); break;
+    }
+    case 'rest-pick': openRestPicker(); break;
+    case 'rest-preset': restPick = +ds.s; restPickPaint(); break;
+    case 'rest-apply': closeModal(); applyRest(restPick); break;
     case 'nut-tab': nutTab = ds.t; renderApp(); break;
     case 'ecart': addEcart(ds.l, ds.k, ds.e); break;
     case 'del-ecart': delEcart(ds.id); break;
@@ -2723,6 +2747,12 @@ document.addEventListener('click', e => {
     case 'del-defi': confirmedDo('Supprimer ce défi ?', () => { state.defis.splice(+ds.i, 1); save(); renderApp(); }); break;
     case 'del-routine': state.routine = state.routine.filter(i => i.id !== ds.id); save(); renderApp(); break;
     case 'reco': { const r = recos()[+ds.i]; if (r) addToPlanning(r.title, r.time, r.ic); break; }
+    case 'missed-done': { // séances déjà faites mais jamais cochées : on les marque faites au lieu de les rattraper
+      const ks = [...document.querySelectorAll('[data-cdone]:checked')].map(i => i.dataset.cdone), sl = document.querySelector('[data-cslot]:checked');
+      ks.forEach(k => { state.status[k] = 'done'; });
+      if (sl) { state.overrides[sl.dataset.cslot] = sl.dataset.type; state.status[sl.dataset.cslot] = 'done'; }
+      save(); closeModal(); confetti(); toast('Séance enregistrée comme faite ✔'); renderWidget(true); renderApp(); break;
+    }
     case 'close-modal': closeModal(); break;
     case 'modal-bg': if (e.target === a) closeModal(); break;
     case 'reset-moves': { if (state.agenda) { state.agenda.moves = {}; save(); } toast('Créneaux remis à leur heure d’origine ✔'); try { renderApp(); } catch (e) { /* rien */ } renderSettings(); break; }
@@ -2780,6 +2810,8 @@ document.addEventListener('change', async e => {
   if (t.matches('[data-habit]')) return setHabit(t.dataset.habit, parseFloat(String(t.value).replace(',', '.')));
   if (t.matches('[data-shop]')) return toggleShop(t.dataset.shop, t.checked);
   if (t.matches('[data-tl]')) return toggleTimeline(t.dataset.tl, t.dataset.key, t.dataset.date, t.checked);
+  if (t.matches('[data-cdone],[data-cslot]')) { const b = document.querySelector('#cdoneBtn'); if (b) b.disabled = !document.querySelector('[data-cdone]:checked, [data-cslot]:checked'); return; }
+  if (t.matches('[data-rest-custom]')) { restPick = (+document.querySelector('[data-rest-custom="m"]').value) * 60 + (+document.querySelector('[data-rest-custom="s"]').value); restPickPaint(); return; }
   if (t.matches('[data-soir]')) { const k = ymd(new Date()); state.routineSoirDone = state.routineSoirDone || {}; state.routineSoirDone[k] = { ...(state.routineSoirDone[k] || {}), [t.dataset.soir]: t.checked }; save(); renderApp(); if (soirItems().every(i => soirDone()[i.id])) toast('Étirements du soir faits ✨'); return; }
   if (t.matches('[data-routine]')) { const k = ymd(new Date()); state.routineDone[k] = { ...(state.routineDone[k] || {}), [t.dataset.routine]: t.checked }; save(); renderApp(); if (routineStreak() && state.routine.every(i => routineDone()[i.id])) toast('Routine complète ✨'); return; }
   if (t.matches('[data-ptask]')) { if (t.checked) { state.taskDone[t.dataset.ptask] = 'done'; noteChore(t.dataset.ptask); } else delete state.taskDone[t.dataset.ptask]; save(); renderApp(); renderWidget(true); return; }
@@ -3064,7 +3096,7 @@ function viewSeance() {
   }
   o += CV.dv(835, 368, 2, 434, '#E6E6EA');
   o += CV.ring(868, 410, 190, 0, '', 14, 'restRing');
-  o += `<button class="a btn soft" id="restM" data-action="rest-adj" data-step="-15" style="display:none;left:877px;top:584px;width:76px;height:42px;font-size:17px;font-weight:600;border-radius:14px">−15 s</button><button class="a btn soft" id="restP" data-action="rest-adj" data-step="15" style="display:none;left:973px;top:584px;width:76px;height:42px;font-size:17px;font-weight:600;border-radius:14px">+15 s</button>`;
+  o += `<button class="a btn soft" data-action="rest-pick" style="left:863px;top:684px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">Modifier le repos</button><button class="a btn soft" data-action="exo-notes" data-name="${esc(x.name)}" style="left:863px;top:734px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">📝 Notes</button>`;
   o += CV.tx(963, 512, x ? `${x.rest}s` : '—', 54, { al: 'c', w: 170, fw: 700, id: 'restTxt' });
   o += CV.tx(963, 642, 'Repos', 24, { al: 'c', w: 200, c: '#6E6E73' });
   // exercices suivants
@@ -3640,6 +3672,43 @@ function soirItems() { return state.routineSoir || DEFAULT_SOIR(); }
 function soirDone(k = ymd(new Date())) { return (state.routineSoirDone || {})[k] || {}; }
 function soirTotal() { return soirItems().reduce((a, i) => a + (i.min || 0), 0); }
 function reposExo() { return clamp(+state.settings.reposExo || 120, 15, 600); }
+/* Notes par exercice : ce que tu en penses, affiché la prochaine fois que tu fais l'exo */
+function exoNotes(name) { return ((state.exoNotes || {})[name]) || []; }
+function lastExoNote(name) { const l = exoNotes(name); return l.length ? l[l.length - 1] : null; }
+function exoNotesHtml(name) {
+  const list = exoNotes(name).slice().reverse();
+  return `<h3 style="margin:0">Mes notes</h3><p class="muted" style="margin:0">${esc(name)}</p>
+    <div class="exo-notes-list">${list.length ? list.map(n => `<div class="en-row"><b>${fmtDate(parseYmd(n.d))}</b><span>${esc(n.t)}</span></div>`).join('') : '<p class="muted" style="margin:0">Pas encore de note sur cet exercice.</p>'}</div>
+    <label class="field">Ce que tu en penses<textarea class="input" id="exoNoteIn" rows="3" maxlength="300" placeholder="Ex : trop lourd sur les dernières reps, bien sentir le pec…"></textarea></label>
+    <div class="modal-actions"><button class="btn" data-action="close-modal">Fermer</button><button class="btn primary" data-action="exo-note-save" data-name="${esc(name)}">Ajouter la note</button></div>`;
+}
+function openExoNotes(name) { queueModal(() => openModal(exoNotesHtml(name))); }
+/* Temps de repos : préréglages + minutes/secondes, comme dans les applis de muscu */
+const REST_PRESETS = [[0, '0s'], [15, '15s'], [30, '30s'], [60, '1min'], [120, '2min'], [180, '3min'], [240, '4min'], [300, '5min'], [600, '10min'], [1200, '20min']];
+let restPick = 0;
+function fmtRest(sec) { const m = Math.floor(sec / 60), s = sec % 60; return m && s ? `${m}min ${s}s` : m ? `${m}min` : `${s}s`; }
+function restPickHtml() {
+  const mm = Math.floor(restPick / 60), ss = restPick % 60;
+  const opts = (max, cur) => Array.from({ length: max + 1 }, (_, i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>${String(i).padStart(2, '0')}</option>`).join('');
+  return `<div class="rp-grid">${REST_PRESETS.map(([v, l]) => `<button class="btn rp-tile ${v === restPick ? 'on' : ''}" data-action="rest-preset" data-s="${v}">${l}</button>`).join('')}</div>
+    <div class="rp-or">ou</div>
+    <div class="rp-custom"><label>Minutes<select class="input" data-rest-custom="m">${opts(20, mm)}</select></label><label>Secondes<select class="input" data-rest-custom="s">${opts(59, ss)}</select></label></div>
+    <button class="btn primary wide" data-action="rest-apply">Sélectionner · ${fmtRest(restPick)}</button>`;
+}
+function restPickPaint() { const b = $('#restPickBox'); if (b) b.innerHTML = restPickHtml(); }
+function openRestPicker() {
+  const x = svCtx().cur;
+  if (!x || x.cardio) { toast('Pas de repos à régler ici'); return; }
+  restPick = +x.rest || 0;
+  queueModal(() => openModal(`<h3 style="margin:0">Temps de repos</h3><p class="muted" style="margin:0">${esc(x.name)}</p><div id="restPickBox">${restPickHtml()}</div>`));
+}
+/* Enregistre le repos de cet exercice (utilisé à chaque série) et relance le repos en cours s'il tourne */
+function applyRest(sec) {
+  const x = svCtx().cur;
+  if (x && !x.cardio) { const e = progEx(x.name); if (e) e[3] = sec; }
+  if (rest.end && Date.now() < rest.end) { if (sec > 0) startRest(sec); else { clearInterval(restInt); rest = { end: 0, total: 0 }; paintRest(); } }
+  save(); renderApp(); toast(`Repos : ${fmtRest(sec)} ✔`);
+}
 /* Migration v5 → v6 (on garde tout l'existant) */
 function migrate(s, d) {
   s = migrateOld(s, d);
@@ -3960,7 +4029,7 @@ function viewSeance() {
       o += `<div class="a exhead" style="left:234px;top:348px;width:290px;height:160px">
         <div class="exname" style="font-size:${fs}px;line-height:${Math.round(fs * 1.08)}px">${esc(main)}</div>
         <div class="exreps" style="color:#E8483D">${x.sets} × ${esc(x.reps)}</div>
-        <div class="exrest">repos ${x.rest} s${note ? ` · ${esc(note)}` : ''}</div></div>`; }
+        <div class="exrest">repos ${x.rest} s${note ? ` · ${esc(note)}` : ''}</div>${lastExoNote(x.name) ? `<div class="exnote" title="${esc(lastExoNote(x.name).t)}">💬 ${esc(lastExoNote(x.name).t)}</div>` : ''}</div>`; }
     const done = setsDone(c.key, x.i), nB = Math.min(4, x.sets);
     for (let j = 0; j < nB; j++) { const cx = 263 + j * 78;
       o += `<button class="btn" ${c.rest ? 'disabled' : 'data-action="bub"'} data-n="${j + 1}" style="left:${cx - 29}px;top:520px;width:58px;height:58px;border-radius:50%;font-size:26px;font-weight:600;color:${j <= done ? '#fff' : '#1C1C1E'};background:${j < done ? '#2B2F38' : j === done ? 'var(--grad)' : '#ECECF0'};box-shadow:none">${j + 1}</button>`; }
@@ -3975,7 +4044,7 @@ function viewSeance() {
   } else o += CV.tx(234, 440, 'Tout est fait 🔥', 40, { fw: 700, w: 500 });
   o += CV.dv(835, 368, 2, 434, '#E6E6EA');
   o += CV.ring(868, 410, 190, 0, '', 14, 'restRing');
-  o += `<button class="a btn soft" id="restM" data-action="rest-adj" data-step="-15" style="display:none;left:877px;top:584px;width:76px;height:42px;font-size:17px;font-weight:600;border-radius:14px">−15 s</button><button class="a btn soft" id="restP" data-action="rest-adj" data-step="15" style="display:none;left:973px;top:584px;width:76px;height:42px;font-size:17px;font-weight:600;border-radius:14px">+15 s</button>`;
+  o += `<button class="a btn soft" data-action="rest-pick" style="left:863px;top:684px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">Modifier le repos</button><button class="a btn soft" data-action="exo-notes" data-name="${esc(x.name)}" style="left:863px;top:734px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">📝 Notes</button>`;
   o += CV.tx(963, 512, x ? `${x.rest}s` : '—', 54, { al: 'c', w: 170, fw: 700, id: 'restTxt' });
   o += CV.tx(963, 642, 'Repos', 24, { al: 'c', w: 200, c: '#6E6E73' });
   o += CV.card(1113, 245, 395, 605) + CV.tx(1138, 288, 'Exercices suivants', 33, { fw: 700, w: 340 });
@@ -4067,12 +4136,12 @@ function phSeance() {
   h += `<div class="pc" style="padding:6px;display:flex;gap:4px;border-radius:16px">${c.types.map(t => `<button data-action="sv-type" data-type="${t}" style="flex:1;border:0;border-radius:12px;padding:10px 4px;font-weight:700;font-size:14px;${t === c.type ? 'background:var(--grad);color:#fff' : 'background:transparent;color:#6E6E73'}">${SESSION_TYPES[t].short}</button>`).join('')}</div>`;
   h += `<h2 style="font-size:23px;font-weight:800;letter-spacing:-.02em;margin:8px 2px 4px">${c.rest ? `Jour de repos · ${esc(SESSION_TYPES[c.type].short)}, ${c.when}` : `${esc(SESSION_TYPES[c.type].name)} · ${c.when}`}</h2>`;
   if (x) { const done = setsDone(c.key, x.i), nB = Math.min(4, x.sets);
-    h += `<div class="pc"><div style="font-size:24px;font-weight:800;line-height:1.1">${esc(x.name)}</div><div style="font-size:20px;font-weight:800;color:#E8483D;margin:4px 0">${x.sets} × ${esc(x.reps)}</div><div class="pm">repos ${x.rest} s</div>`;
+    h += `<div class="pc"><div style="font-size:24px;font-weight:800;line-height:1.1">${esc(x.name)}</div><div style="font-size:20px;font-weight:800;color:#E8483D;margin:4px 0">${x.sets} × ${esc(x.reps)}</div><div class="pm">repos ${x.rest} s</div>${lastExoNote(x.name) ? `<div class="pm" style="margin-top:6px">💬 ${esc(lastExoNote(x.name).t)}</div>` : ''}<button class="pb" data-action="exo-notes" data-name="${esc(x.name)}" style="margin-top:10px;padding:8px 14px;font-size:14px;background:#ECECF0;color:#1C1C1E;box-shadow:none">📝 Notes</button>`;
     h += `<div class="pr" style="gap:8px;margin:12px 0">${Array.from({ length: nB }, (_, j) => `<button ${c.rest ? 'disabled' : 'data-action="bub"'} data-n="${j + 1}" style="width:44px;height:44px;border-radius:50%;border:0;font-weight:700;${j < done ? 'background:#2B2F38;color:#fff' : j === done ? 'background:var(--grad);color:#fff' : 'background:#ECECF0;color:#1C1C1E'}">${j + 1}</button>`).join('')}</div>`;
     h += `<div class="pr" style="gap:8px"><input class="pi" id="kgIn" ${c.rest ? 'disabled' : ''} data-kg="${esc(x.name)}" inputmode="decimal" placeholder="kg" value="${curKg(x.name)}"><input class="pi" id="repsIn" ${c.rest ? 'disabled' : ''} inputmode="numeric" placeholder="reps"></div>`;
     h += `<button class="pb" style="width:100%;padding:16px;font-size:18px;margin-top:10px" ${c.rest ? 'disabled' : 'data-action="serie"'}>✓ Série faite</button>`;
     h += exoSrc(x.name) ? `<div class="exo-pic" style="position:relative;margin:12px auto 0;width:100%;max-width:320px;aspect-ratio:1;border-radius:18px"><img src="${exoSrc(x.name)}" alt="${esc(x.name)}"></div>` : `<div style="display:flex;justify-content:center;margin-top:12px"><svg data-fig="${motionFor(x.name)}" width="180" height="190" viewBox="25 5 190 180"></svg></div>`;
-    h += `<div class="pr" style="justify-content:center;gap:10px;margin-top:6px"><button class="pb" id="restM" data-action="rest-adj" data-step="-15" style="display:none;padding:8px 12px;font-size:14px">−15 s</button><div id="restTxt" style="font-size:34px;font-weight:800">${x.rest}s</div><button class="pb" id="restP" data-action="rest-adj" data-step="15" style="display:none;padding:8px 12px;font-size:14px">+15 s</button><button class="pb" style="padding:8px 14px;font-size:13px;background:#ECECEF;color:#1C1C1E;box-shadow:none" data-action="fig-pause">${window.figPaused ? '▶ Lire' : '❚❚ Pause'}</button></div></div>`; }
+    h += `<div class="pr" style="justify-content:center;gap:10px;margin-top:6px"><div id="restTxt" style="font-size:34px;font-weight:800">${x.rest}s</div><button class="pb" data-action="rest-pick" style="padding:8px 12px;font-size:14px">✎ Modifier</button><button class="pb" style="padding:8px 14px;font-size:13px;background:#ECECEF;color:#1C1C1E;box-shadow:none" data-action="fig-pause">${window.figPaused ? '▶ Lire' : '❚❚ Pause'}</button></div></div>`; }
   h += `<div class="pc"><div class="pt">Exercices suivants</div>${c.list.filter(y => y !== x).map(y => { const d = c.isDone(y); return `<div class="pr" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-check="${c.key}" data-idx="${y.i}" ${c.rest ? 'disabled' : ''} ${d ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><svg width="46" height="36" viewBox="25 5 190 180" style="flex:none">${figFrame(motionFor(y.name), .5)}</svg><button data-action="pick-ex" data-i="${y.i}" style="flex:1;text-align:left;border:0;background:none;font-size:16px;padding:0;${d ? 'opacity:.45;text-decoration:line-through' : ''}">${esc(y.name)} <span class="pm">${y.cardio ? y.reps : `${y.sets}×${esc(y.reps)}`}</span></button></div>`; }).join('')}</div>`;
   if (c.pending) h += `<button class="pb" style="width:100%;padding:16px;font-size:18px" data-action="session-done" data-date="${c.tk}">🏁 Terminer la séance</button>`;
   return h;
