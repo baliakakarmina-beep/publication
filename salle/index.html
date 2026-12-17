@@ -387,6 +387,13 @@ body.dark .shmtn{filter:brightness(.45) saturate(1.3)}
 body.dark .shi img.im[src*="ex_"],body.dark .shi img.im[src*="squat"],body.dark .shi img.im[src*="man"]{filter:brightness(.92)}
 
 /* images d'exercices sur fond blanc (aussi en mode sombre, comme une fiche) */
+/* diaporama départ / peak */
+.duo img.duo-b{position:absolute;inset:0;opacity:0;animation:duoFade 3.2s ease-in-out infinite;animation-delay:var(--dd,0s)}
+.duo-tag{position:absolute;left:10px;bottom:10px;width:78px;height:26px;pointer-events:none}
+.duo-tag b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:999px;font-size:13px;font-weight:700;color:#fff;background:rgba(28,28,30,.72)}
+.duo-tag b+b{background:var(--grad);opacity:0;animation:duoFade 3.2s ease-in-out infinite;animation-delay:var(--dd,0s)}
+body.figpaused .duo img.duo-b,body.figpaused .duo-tag b+b{animation-play-state:paused}
+@keyframes duoFade{0%,38%{opacity:0}50%,88%{opacity:1}100%{opacity:0}}
 .exo-pic{position:absolute;overflow:hidden;background:white;box-shadow:0 0 0 1px rgba(60,60,67,.08)}
 .exo-pic img{display:block;width:100%;height:100%;object-fit:contain}
 .exo-pic:has(img[src$=".webp"]){box-shadow:none;background:transparent;border-radius:0 !important}
@@ -3116,8 +3123,15 @@ function exoProbe() {
     const tryExt = ext => { const im = new Image(); im.onload = () => ok(ext); if (ext === 'webp') im.onerror = () => tryExt('gif'); else if (ext === 'gif') im.onerror = () => tryExt('png'); im.src = `img/exos/${sl}.${ext}`; };
     tryExt('webp'); });
 }
-const exoSrc = n => EXO_HAVE.has(exoSlug(n)) ? `img/exos/${exoSlug(n)}.${EXO_EXT[exoSlug(n)] || 'png'}` : null;
-const exoPic = (n, x, y, w, h, r) => `<div class="a exo-pic" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r == null ? 14 : r}px"><img src="${exoSrc(n)}" alt="${esc(n)}"></div>`;
+/* Exos avec deux images (départ + peak) affichées en diaporama ; la valeur = couleur du fond */
+const EXO_DUO = {"developpe-incline-halteres": "rgb(236,236,235)", "dips-assistes-a-genoux": "rgb(252,253,252)", "extension-triceps-au-dessus-de-la-tete": "rgb(253,253,253)", "elevations-frontales-halteres": "rgb(231,231,230)", "tractions-assistees": "rgb(230,230,230)", "rowing-barre-buste-penche": "rgb(217,217,217)", "tirage-vertical-barre": "rgb(234,234,234)", "tirage-horizontal-assis-a-la-corde": "rgb(245,246,245)", "curl-incline-halteres": "rgb(230,230,230)", "curl-marteau-croise": "rgb(232,233,232)", "planche-avec-rotation": "rgb(244,245,244)", "jackknife": "rgb(220,221,221)", "rowing-arriere-d-epaule-a-la-corde": "rgb(236,236,236)", "curl-inverse-barre": "rgb(231,231,231)", "russian-twist": "rgb(223,223,223)", "oiseau-halteres": "rgb(240,240,240)"};
+const EXO_ONE = ["curl-inverse-barre", "russian-twist", "oiseau-halteres"];   // une seule image : affichée fixe
+const duoBg = n => EXO_DUO[exoSlug(n)] ? `;background:${EXO_DUO[exoSlug(n)]}` : '';
+const duoCls = n => EXO_DUO[exoSlug(n)] ? ' duo' : '';
+/* délai négatif : un nouvel affichage de l'écran ne fait pas repartir le diaporama à zéro */
+const duoMore = n => EXO_DUO[exoSlug(n)] && !EXO_ONE.includes(exoSlug(n)) ? `<img class="duo-b" style="--dd:-${Date.now() % 3200}ms" src="img/exos/${exoSlug(n)}-peak.jpg" alt=""><span class="duo-tag" style="--dd:-${Date.now() % 3200}ms"><b>Départ</b><b>Peak</b></span>` : '';
+const exoSrc = n => EXO_DUO[exoSlug(n)] ? `img/exos/${exoSlug(n)}-depart.jpg` : EXO_HAVE.has(exoSlug(n)) ? `img/exos/${exoSlug(n)}.${EXO_EXT[exoSlug(n)] || 'png'}` : null;
+const exoPic = (n, x, y, w, h, r) => `<div class="a exo-pic${h >= 200 ? duoCls(n) : ''}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r == null ? 14 : r}px${duoBg(n)}"><img src="${exoSrc(n)}" alt="${esc(n)}">${h >= 200 ? duoMore(n) : ''}</div>`;
 const figMini = (name, x, y, w, h) => exoSrc(name) ? exoPic(name, x, y, w, h, Math.min(14, h / 4)) : `<svg class="a" style="left:${x}px;top:${y}px" width="${w}" height="${h}" viewBox="25 5 190 180">${figFrame(motionFor(name), .5)}</svg>`;
 /* Barre du haut « Séance » : points de fenêtre, marque, cloche et synchro */
 function topSeance() {
@@ -4130,7 +4144,7 @@ function viewToday() {
    ===================================================================== */
 /* Figures animées (SVG) : on remonte l'animation, ou on la fige si l'utilisateur a mis pause */
 function mountFigures() { $$('svg[data-fig]').forEach(s => { if (window.figPaused) s.innerHTML = figFrame(s.dataset.fig, .5); else figMount(s, s.dataset.fig); }); }
-function figToggle() { window.figPaused = !window.figPaused; figLive.clear(); renderApp(); }
+function figToggle() { window.figPaused = !window.figPaused; document.body.classList.toggle('figpaused', window.figPaused); figLive.clear(); renderApp(); }
 /* ---------- SÉANCE (1536 × 1024) ---------- */
 function viewSeance() {
   const c = svCtx(), x = c.cur, tot = c.list.length;
@@ -4266,7 +4280,7 @@ function phSeance() {
     h += `<div class="pr" style="gap:8px;margin:12px 0">${Array.from({ length: nB }, (_, j) => `<button ${c.rest ? 'disabled' : 'data-action="bub"'} data-n="${j + 1}" style="width:44px;height:44px;border-radius:50%;border:0;font-weight:700;${j < done ? 'background:#2B2F38;color:#fff' : j === done ? 'background:var(--grad);color:#fff' : 'background:#ECECF0;color:#1C1C1E'}">${j + 1}</button>`).join('')}</div>`;
     h += `<div class="pr" style="gap:8px"><input class="pi" id="kgIn" ${c.rest ? 'disabled' : ''} data-kg="${esc(x.name)}" inputmode="decimal" placeholder="kg" value="${curKg(x.name)}"><input class="pi" id="repsIn" ${c.rest ? 'disabled' : ''} inputmode="numeric" placeholder="reps"></div>`;
     h += `<button class="pb" style="width:100%;padding:16px;font-size:18px;margin-top:10px" ${c.rest ? 'disabled' : 'data-action="serie"'}>✓ Série faite</button>`;
-    h += `<div style="position:relative"><div class="exoface">` + (exoSrc(x.name) ? `<div class="exo-pic" style="position:relative;margin:12px auto 0;width:100%;max-width:320px;aspect-ratio:1;border-radius:18px"><img src="${exoSrc(x.name)}" alt="${esc(x.name)}"></div>` : `<div style="display:flex;justify-content:center;margin-top:12px"><svg data-fig="${motionFor(x.name)}" width="180" height="190" viewBox="25 5 190 180"></svg></div>`) + `</div>${restFace('position:absolute;inset:0')}</div>`;
+    h += `<div style="position:relative"><div class="exoface">` + (exoSrc(x.name) ? `<div class="exo-pic${duoCls(x.name)}" style="position:relative;margin:12px auto 0;width:100%;max-width:320px;aspect-ratio:1;border-radius:18px${duoBg(x.name)}"><img src="${exoSrc(x.name)}" alt="${esc(x.name)}">${duoMore(x.name)}</div>` : `<div style="display:flex;justify-content:center;margin-top:12px"><svg data-fig="${motionFor(x.name)}" width="180" height="190" viewBox="25 5 190 180"></svg></div>`) + `</div>${restFace('position:absolute;inset:0')}</div>`;
     h += `<div class="pr" style="justify-content:center;gap:10px;margin-top:6px"><div id="restTxt" style="font-size:34px;font-weight:800">${x.rest}s</div><button class="pb" data-action="rest-pick" style="padding:8px 12px;font-size:14px">✎ Modifier</button><button class="pb" style="padding:8px 14px;font-size:13px;background:#ECECEF;color:#1C1C1E;box-shadow:none" data-action="fig-pause">${window.figPaused ? '▶ Lire' : '❚❚ Pause'}</button></div></div>`; }
   h += `<div class="pc"><div class="pt">Exercices suivants</div><div class="pm" style="margin:-4px 0 4px">Maintiens un exercice, puis glisse-le pour le ranger.</div>${c.list.filter(y => y !== x).map(y => { const d = c.isDone(y); return `<div class="pr xo-row" data-xo="${y.i}" data-name="${esc(y.name)}" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-check="${c.key}" data-idx="${y.i}" ${c.rest ? 'disabled' : ''} ${d ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><svg width="46" height="36" viewBox="25 5 190 180" style="flex:none">${figFrame(motionFor(y.name), .5)}</svg><button data-action="pick-ex" data-i="${y.i}" style="flex:1;text-align:left;border:0;background:none;font-size:16px;padding:0;${d ? 'opacity:.45;text-decoration:line-through' : ''}">${esc(y.name)} <span class="pm">${y.cardio ? y.reps : `${y.sets}×${esc(y.reps)}`}</span></button><span class="xo-grip" aria-label="Déplacer">${GRIP_IC}</span></div>`; }).join('')}</div>`;
   if (c.pending) h += `<button class="pb" style="width:100%;padding:16px;font-size:18px" data-action="session-done" data-date="${c.tk}">🏁 Terminer la séance</button>`;
