@@ -4804,6 +4804,27 @@ fixProg(state.program);
 { const B = state.program && state.program.B;
   if (B && !B.mig4) { B.mig4 = true;
     if (!B.ex.some(e => /finger/i.test(e[0]))) { const i = B.ex.findIndex(e => /curl invers/i.test(e[0])); B.ex.splice(i >= 0 ? i + 1 : B.ex.length, 0, ['Finger curls haltères (avant-bras)', 3, '15', 45, 'Avant-bras posés sur les cuisses, laisse rouler l’haltère jusqu’au bout des doigts puis referme la main', 8]); } } }
+/* Notes de Marco du 18/12 : collées dans « Mes notes » de chaque exo (même date et même texte sur tous les appareils : jamais de doublon) */
+{ const D = '2026-12-18', LAT = ['Élévations latérales', 'Élévations latérales (après le développé)'];
+  const NOTES = [
+    ['Dips assistés à genoux (machine)', 'Assistance : 50, 57, 57. Objectif : 3 séries parfaites à 50.'],
+    ['Extension triceps poulie haute (pushdown)', '10 kg. Essayer à la poulie un bras à la fois pour plus de sûreté dans le mouvement.'],
+    ['Extension triceps au-dessus de la tête (poulie)', '7,5 kg, un bras à la fois, collé à la poulie : très efficace, à garder. 3 séries de 10 parfaites avant de monter la charge, puis passer à 8 kg.'],
+    ['Élévations frontales haltères', '12,5 kg, 3 × 10.'],
+    [LAT, 'Machine : 20 kg.'],
+    [LAT, '27,5 kg × 3 parfaites : passer à la charge au-dessus.'],
+    ['Delt fly machine (deltoïdes arrière)', 'Horizontal : charge à trouver (pas encore noté).'],
+    ['Tractions assistées', '3 × 42,7 kg d’assistance, la dernière à 57 kg.'],
+    ['Rowing barre buste penché', 'Rowing machine essayé à 20 kg : pas efficace, je travaille plus avec les bras qu’avec le dos. On reste sur la barre.'],
+    ['Tirage vertical barre (poulie)', '21 kg × 3, mouvement pas maîtrisé : passer à une charge au-dessus à la prochaine séance, puis réessayer 21 × 3 la séance d’après pour être sûr du mouvement.'],
+    ['Tirage horizontal assis à la corde', '3 × 10 faits à 42,5 kg : passer à 50 kg à la prochaine séance.'],
+    ['Curl incliné haltères', '2 × 10 et 1 × 8. Essayer la machine la prochaine fois.'],
+    ['Curl marteau croisé', '8 kg × 3. Le but : faire en sorte que la main gauche suive.'],
+    ['Pec deck (écarté machine)', 'Machine : la 3e machine de pecs en partant de l’entrée (Isolate Lateral Wide Chest).'],
+    ['Pec deck (écarté machine)', 'À faire en premier. 42,7 kg : réussir 15 reps parfaites à la prochaine séance. Quand je monte, je commence par 10, puis 12, et ainsi de suite.'],
+    ['Développé couché haltères', 'Je galère avec les 20 kg : descendu à 15 kg. Essayer 10 reps sur la première série, puis 8 sur les autres.']];
+  state.exoNotes = state.exoNotes || {};
+  NOTES.forEach(([names, t]) => [].concat(names).forEach(n => { const l = (state.exoNotes[n] = state.exoNotes[n] || []); if (!l.some(x => x.d === D && x.t === t)) l.push({ d: D, t }); })); }
 /* chaque séance finit par du cardio, y compris sur un programme enregistré avant */
 ['A', 'B', 'L'].forEach(k => { const P = state.program && state.program[k]; if (P && !P.cardio) P.cardio = [k === 'L' ? 10 : 15, '']; });
 /* Variante de la séance : A = + épaules, B = + abdos. Par défaut : lundi pecs A, jeudi pecs B, mardi dos B, vendredi dos A ; tu peux changer dans l'onglet Séance. */
