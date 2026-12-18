@@ -107,6 +107,22 @@ input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-ca
 .modal .en-row{position:relative}
 .modal .en-del{align-self:flex-end;margin-top:4px;padding:5px 12px;border:0;border-radius:14px;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .modal .en-del:hover{color:var(--red,#E8483D)}
+.rk-pill{border:0;border-radius:24px;background:var(--line);color:var(--ink);font:inherit;font-weight:700;font-size:18px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center}
+.rk-pill.ph{display:inline-block;background:var(--line);color:var(--ink)}
+.modal .rk-hero{display:flex;align-items:center;gap:14px;margin:12px 0 10px}
+.modal .rk-em{font-size:52px;line-height:1}
+.modal .rk-hero b{display:block;font-size:26px}
+.modal .rk-hero small{color:var(--mut);font-size:14px}
+.modal .rk-bar{height:12px;border-radius:8px;background:var(--line);overflow:hidden}
+.modal .rk-bar i{display:block;height:100%;border-radius:8px;background:var(--grad)}
+.modal .rk-parts{display:grid;gap:4px;margin:14px 0}
+.modal .rk-parts div{display:flex;justify-content:space-between;padding:8px 12px;border-radius:12px;background:var(--line);font-size:14px}
+.modal .rk-ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.modal .rk-ladder div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;background:var(--line);opacity:.5;font-size:13px}
+.modal .rk-ladder div.past{opacity:.8}
+.modal .rk-ladder div.on{opacity:1;box-shadow:0 0 0 2px var(--red)}
+.modal .rk-ladder span{font-size:24px}
+.modal .rk-ladder small{color:var(--mut);font-size:11px}
 .modal .en-row b{font-size:12px;color:var(--mut)}
 /* Fiche note, bouton Notes, sélecteur de repos */
 .modal #restPickBox{display:flex;flex-direction:column;gap:14px}
@@ -1784,7 +1800,37 @@ function badgeContext() {
     sage: weeksSinceStart() >= 1 && ecartStats().count7 === 0 && daysBetween(parseYmd(state.settings.startDate), new Date()) >= 7,
     decDone: Object.entries(state.status).filter(([k, v]) => v === 'done' && k.startsWith('2026-12')).length };
 }
+/* ---------- Rang : de la Recrue à la Légende (calculé, rien à stocker) ---------- */
+const RANKS = [
+  { n: 'Recrue', e: '🌱', xp: 0 }, { n: 'Bronze', e: '🥉', xp: 300 }, { n: 'Argent', e: '🥈', xp: 800 }, { n: 'Or', e: '🥇', xp: 1600 },
+  { n: 'Platine', e: '💠', xp: 2800 }, { n: 'Diamant', e: '💎', xp: 4500 }, { n: 'Titan', e: '⚡', xp: 7000 }, { n: 'Légende', e: '👑', xp: 10000 }];
+function rankInfo() {
+  const c = badgeContext(), bd = BADGES.filter(b => state.badgesSeen[b.id]).length;
+  const parts = [['Séances faites', c.done, 100], ['Records de charge', c.records, 50], ['Semaines validées', c.bestWeek, 150], ['Badges débloqués', bd, 30]];
+  const xp = parts.reduce((a, [, n, v]) => a + n * v, 0);
+  let i = 0; RANKS.forEach((r, k) => { if (xp >= r.xp) i = k; });
+  const cur = RANKS[i], nxt = RANKS[i + 1] || null;
+  return { xp, i, cur, nxt, parts, pct: nxt ? Math.round((xp - cur.xp) / (nxt.xp - cur.xp) * 100) : 100 };
+}
+function rankChip() { const r = rankInfo(); return `${r.cur.e} ${r.cur.n}`; }
+function rankHtml() {
+  const r = rankInfo();
+  return `<h3 style="margin:0">Ton rang</h3>
+    <div class="rk-hero"><span class="rk-em">${r.cur.e}</span><div><b>${r.cur.n}</b><small>${r.xp} points</small></div></div>
+    <div class="rk-bar" role="progressbar" aria-valuenow="${r.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${r.pct}%"></i></div>
+    <p class="muted" style="margin:6px 0 0">${r.nxt ? `Encore ${r.nxt.xp - r.xp} points pour ${r.nxt.e} ${r.nxt.n}` : 'Rang maximum atteint. Respect.'}</p>
+    <div class="rk-parts">${r.parts.map(([t, n, v]) => `<div><span>${t}</span><b>${n} × ${v}</b></div>`).join('')}</div>
+    <div class="rk-ladder">${RANKS.map((k, j) => `<div class="${j === r.i ? 'on' : j < r.i ? 'past' : ''}"><span>${k.e}</span><b>${k.n}</b><small>${k.xp} pts</small></div>`).join('')}</div>
+    <div class="note-actions"><button class="btn primary" data-action="close-modal">Fermer</button></div>`;
+}
+function showRank() { queueModal(() => openModal(rankHtml())); }
+function checkRank() {
+  const i = rankInfo().i;
+  if (state.rankSeen == null) { state.rankSeen = i; save(); return; }
+  if (i > state.rankSeen) { state.rankSeen = i; save(); toast(`Nouveau rang ${RANKS[i].e} ${RANKS[i].n} !`); confetti(); }
+}
 function checkBadges() {
+  checkRank();
   const c = badgeContext(), fresh = BADGES.filter(b => b.test(c) && !state.badgesSeen[b.id]);
   if (!fresh.length) return;
   fresh.forEach(b => state.badgesSeen[b.id] = ymd(new Date()));
@@ -2827,6 +2873,7 @@ document.addEventListener('click', e => {
     case 'proj-metric': projMetric = ds.m; renderApp(); break;
     case 'motd-next': state.motdOffset++; save(); renderApp(); break;
     case 'show-bilan': showBilan(); break;
+    case 'show-rank': showRank(); break;
     case 'show-evo': closeModal(); setTimeout(showEvolution, 280); break;
     case 'upload-start': $('#fileStart').click(); break;
     case 'upload-photo': $('#filePhoto').click(); break;
@@ -3044,9 +3091,10 @@ function topToday() {
   o += CV.dv(275, 24, 1, 52, '#E4E4E8');
   o += CV.tx(318, 48, `Salut ${esc(state.settings.name)}`, 23, { fw: 600, w: 150 });
   o += CV.im(452, 48, 28, 28, 'ic/wave.png');
-  o += CV.pl(575, 24, 115, 48, '#FCE7E4') + CV.im(596, 48, 22, 22, 'ic/cal_r.png') + CV.tx(628, 48, `J-${left}`, 21, { fw: 600, c: '#E9473D', w: 60 });
-  o += CV.pl(716, 24, 177, 48, '#F1F1F4') + CV.im(722, 48, 26, 26, 'ic/bars.png') + CV.tx(758, 48, `Assiduité ${Math.round(adh.rate * 100)} %`, 19, { fw: 600, c: '#2C2C2E', w: 150 });
-  o += CV.pl(912, 24, 133, 48, '#FCE7E4') + CV.im(929, 48, 26, 26, 'ic/flame.png') + CV.tx(967, 48, `Série ${str}`, 21, { fw: 600, c: '#2C2C2E', w: 80 });
+  o += CV.pl(560, 24, 100, 48, '#FCE7E4') + CV.im(576, 48, 22, 22, 'ic/cal_r.png') + CV.tx(606, 48, `J-${left}`, 20, { fw: 600, c: '#E9473D', w: 50 });
+  o += CV.pl(672, 24, 165, 48, '#F1F1F4') + CV.im(678, 48, 24, 24, 'ic/bars.png') + CV.tx(710, 48, `Assiduité ${Math.round(adh.rate * 100)} %`, 18, { fw: 600, c: '#2C2C2E', w: 125 });
+  o += CV.pl(849, 24, 118, 48, '#FCE7E4') + CV.im(863, 48, 24, 24, 'ic/flame.png') + CV.tx(895, 48, `Série ${str}`, 20, { fw: 600, c: '#2C2C2E', w: 66 });
+  o += `<button class="a pill rk-pill" data-action="show-rank" title="Ton rang" aria-label="Ton rang" style="left:979px;top:24px;width:104px;height:48px">${rankChip()}</button>`;
   o += CV.dv(1090, 24, 1, 52, '#E4E4E8');
   o += CV.btn(1116, 24, 127, 49, 'data-action="show-bilan"', ICI('chart_on', 22, '#fff') + '<span>Bilan</span>', 'font-size:21px;font-weight:600;border-radius:24px;gap:10px');
   o += CV.btn(1256, 24, 150, 49, 'data-action="open-settings"', ICI('gear', 24, '#1C1C1E') + '<span>Réglages</span>', 'font-size:21px;font-weight:600;border-radius:24px;gap:10px;background:#fff;color:#1C1C1E;box-shadow:0 0 0 1px #E6E6EA,0 2px 8px -4px rgba(0,0,0,.12)');
@@ -3629,7 +3677,7 @@ function phToday() {
   const e = nextEvent(), st = e ? stepState(e) : null, cat = CATC[actKey(e)] || CATC.perso, tk = ymd(new Date()), c = svCtx(), x = c.cur, s = state.settings, hb = state.habits[tk] || {};
   const left = daysBetween(new Date(), new Date(2026, 11, 31)), adh = adherence();
   let h = `<div class="pr" style="justify-content:space-between;margin:4px 2px 10px"><div class="pr" style="gap:8px"><img src="img/ic/logo_t.png" alt="" style="width:30px;height:26px;object-fit:contain"><b style="font-size:14px;letter-spacing:.02em">WINTER ARC</b></div><div class="pr" style="gap:8px"><button data-action="w-refresh" aria-label="Actualiser" title="Actualiser" style="width:38px;height:38px;border-radius:50%;border:0;background:#F1F1F4;font-size:18px;font-weight:700;color:#1C1C1E">↻</button>${PH_BELL()}</div></div>`;
-  h += `<div class="pr" style="gap:6px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;font-weight:700"><span style="padding:5px 9px;border-radius:12px;background:#FCE7E4;color:#E9473D">J-${left}</span><span style="padding:5px 9px;border-radius:12px;background:#F1F1F4">Assiduité ${Math.round(adh.rate * 100)} %</span><span style="padding:5px 9px;border-radius:12px;background:#FCE7E4">Série ${streak()}</span></div>`;
+  h += `<div class="pr" style="gap:6px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;font-weight:700"><span style="padding:5px 9px;border-radius:12px;background:#FCE7E4;color:#E9473D">J-${left}</span><span style="padding:5px 9px;border-radius:12px;background:#F1F1F4">Assiduité ${Math.round(adh.rate * 100)} %</span><span style="padding:5px 9px;border-radius:12px;background:#FCE7E4">Série ${streak()}</span><button class="rk-pill ph" data-action="show-rank" style="padding:5px 9px;border-radius:12px;border:0;font:inherit;font-weight:700">${rankChip()}</button></div>`;
   h += `<h1 style="font-size:30px;font-weight:800;letter-spacing:-.02em;margin:2px 2px 12px">Aujourd’hui</h1>`;
   // comme sur l'ordi : le paysage remplit toute la carte, fondu sur la gauche pour lire le texte, le cercle en haut à droite
   h += `<div class="pc ph-hero" style="--hb:${cat.bg}">${heroScene(catKeyOf(e)).replace('xMidYMid slice', 'xMaxYMid slice')}<div class="ph-fade"></div>`;
