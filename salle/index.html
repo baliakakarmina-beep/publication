@@ -4828,7 +4828,9 @@ fixProg(state.program);
 /* chaque séance finit par du cardio, y compris sur un programme enregistré avant */
 ['A', 'B', 'L'].forEach(k => { const P = state.program && state.program[k]; if (P && !P.cardio) P.cardio = [k === 'L' ? 10 : 15, '']; });
 /* Variante de la séance : A = + épaules, B = + abdos. Par défaut : lundi pecs A, jeudi pecs B, mardi dos B, vendredi dos A ; tu peux changer dans l'onglet Séance. */
-function sessDate(type) { const t = new Date(); for (let i = 0; i < 8; i++) { const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i); if (plannedType(d) === type) return d; } return t; }
+/* planning de base (sans l'agenda intelligent) : le nom d'une séance est lu par l'agenda, il ne doit donc jamais le rappeler */
+function schedType(d) { const k = ymd(d); if (k in state.overrides) return state.overrides[k] || null; if (k < state.settings.startDate) return null; return state.settings.schedule[dowMon(d)] || null; }
+function sessDate(type) { const t = new Date(); for (let i = 0; i < 8; i++) { const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i); if (schedType(d) === type) return d; } return t; }
 function sessVariant(type) {
   const s = state.vari && state.vari[`${ymd(new Date())}|${type}`]; if (s) return s;
   const dw = sessDate(type).getDay(); return (type === 'A' && dw === 4) || (type === 'B' && dw === 2) ? 'B' : 'A';
