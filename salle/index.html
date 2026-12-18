@@ -4729,6 +4729,7 @@ function phoneAnimate() {
    Dos·Biceps·Abdos + vélo, Jambes. ex : [nom, séries, reps, repos (s), conseil, kg de départ, 'assist' ?]
    ===================================================================== */
 const USER_PROG = {
+  mig3: true,
   A: { ex: [
     ['Développé couché haltères', 4, '10', 90, 'Omoplates serrées, descente lente (2 s)', 20],
     ['Développé incliné haltères', 3, '10', 90, 'Banc à 30°, coudes à 45°', 18],
@@ -4737,16 +4738,16 @@ const USER_PROG = {
     ['Extension triceps poulie haute (pushdown)', 3, '10', 30, 'Superset : enchaîne direct avec l’extension au-dessus de la tête', 14],
     ['Extension triceps au-dessus de la tête (poulie)', 3, '10', 75, 'Superset : repos seulement après ce 2e exercice', 10]
   ], cardio: null },
-  E1: { name: 'Épaules (Lundi)', ex: [
+  E1: { name: 'Épaules (Lundi)', mig2: true, ex: [
+    ['Développé épaules haltères assis', 4, '10', 90, 'Gainé, ne cambre pas le dos', 14],
+    ['Élévations latérales (après le développé)', 3, '15', 60, 'Contrôle la descente', 6],
+    ['Élévations frontales haltères', 2, '12', 60, 'Bras tendus jusqu’à hauteur d’épaules', 8]
+  ] },
+  E2: { name: 'Épaules (Vendredi)', ex: [
     ['Élévations latérales', 4, '15', 60, 'Monte jusqu’aux épaules, pas plus', 8],
     ['Archer pull', 3, '10 / côté', 75, 'Un bras tire, l’autre reste tendu ; garde les épaules basses', 10],
     ['Delt fly machine (deltoïdes arrière)', 3, '15', 60, 'Coudes à hauteur d’épaules, serre les omoplates 1 s en fin de mouvement', 20],
     ['Rowing arrière d’épaule à la corde (poulie)', 3, '15', 60, 'Tire la corde vers le visage, coudes hauts', 20]
-  ] },
-  E2: { name: 'Épaules (Vendredi)', ex: [
-    ['Développé épaules haltères assis', 4, '10', 90, 'Gainé, ne cambre pas le dos', 14],
-    ['Élévations latérales (après le développé)', 3, '15', 60, 'Contrôle la descente', 6],
-    ['Élévations frontales haltères', 2, '12', 60, 'Bras tendus jusqu’à hauteur d’épaules', 8]
   ] },
   ABD: { name: 'Abdos', ex: [
     ['Planche avec rotation', 2, '60 s', 30, 'Circuit abdos : gainé, hanches stables', 0],
@@ -4787,6 +4788,9 @@ function fixProg(P) {
   return P;
 }
 fixProg(state.program);
+/* épaules : Développé assis + frontales vont avec les pecs ; Archer pull + Delt fly vont avec le dos (échange fait une seule fois) */
+{ const P = state.program;
+  if (P && P.E1 && P.E2 && !P.mig3) { P.mig3 = true; [P.E1.ex, P.E2.ex] = [P.E2.ex, P.E1.ex]; } }
 /* épaules du lundi : « Oiseau haltères » est remplacé par Archer pull + Delt fly machine (une seule fois, tes réglages ensuite restent les tiens) */
 { const E = state.program && state.program.E1;
   if (E && !E.mig2) { E.mig2 = true; E.ex = E.ex || [];
