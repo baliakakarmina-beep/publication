@@ -2503,6 +2503,7 @@ function mergeStates(a, b) {
   out.exoNotes = {}; for (const k of new Set([...Object.keys(o.exoNotes || {}), ...Object.keys(n.exoNotes || {})])) { const seen = new Map(); [...((o.exoNotes || {})[k] || []), ...((n.exoNotes || {})[k] || [])].forEach(x => seen.set(x.d + '|' + x.t, x)); out.exoNotes[k] = [...seen.values()].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)); }
   out.defis = [...new Set([...(o.defis || []), ...(n.defis || [])])];
   out.exoOrder = { ...(o.exoOrder || {}), ...(n.exoOrder || {}) };
+  out.vari = { ...(o.vari || {}), ...(n.vari || {}) };
   out.habits = {}; for (const k of new Set([...Object.keys(o.habits || {}), ...Object.keys(n.habits || {})])) out.habits[k] = { ...(o.habits || {})[k], ...(n.habits || {})[k] };
   out.shop = {};   for (const k of new Set([...Object.keys(o.shop || {}), ...Object.keys(n.shop || {})])) out.shop[k] = { ...(o.shop || {})[k], ...(n.shop || {})[k] };
   out.charges = {};
@@ -2779,6 +2780,10 @@ document.addEventListener('click', e => {
     case 'task-done': completeTask(ds.key); break;
     case 'open-settings': openDrawer(); break;
     case 'close-settings': closeDrawer(); break;
+    case 'sv-var': { const c0 = svCtx(), base = (fixProg(PROGP())[c0.type] || { ex: [] }).ex.length, pre = c0.key + '|';
+      for (const m of [state.sets, state.setReps]) if (m) Object.keys(m).forEach(k => { if (k.startsWith(pre) && /^\d+$/.test(k.slice(pre.length)) && +k.slice(pre.length) >= base) delete m[k]; });
+      if (state.checks[c0.key]) Object.keys(state.checks[c0.key]).forEach(k => { if (/^\d+$/.test(k) && +k >= base) delete state.checks[c0.key][k]; });
+      (state.vari = state.vari || {})[c0.key] = ds.v; sv.cur = null; save(); renderApp(); break; }
     case 'sv-type': sv.type = ds.type; sv.cur = null; sv.fb = null; renderApp(); break;
     case 'pick-ex': sv.cur = ds.i; if (view !== 'seance') setView('seance'); else renderApp(); break;
     case 'serie': serieFaite(); break;
@@ -4185,6 +4190,10 @@ function viewSeance() {
   { const T = goalsAll(); o += `<button class="btn soft progbtn" data-action="goal-open" title="Mon objectif physique" style="left:1058px;top:99px;width:150px;height:47px;font-size:19px;font-weight:600;border-radius:24px">🎯 ${T.n ? T.pct + ' %' : 'Objectif'}</button>`; }
   o += CV.bar(1222, 113, 193, 18, c.nDone / tot * 100) + CV.tx(1472, 122, `${c.nDone}/${tot}`, 24, { al: 'c', w: 70, fw: 700 });
   o += CV.tx(214, 200, c.rest ? `Jour de repos · ${esc(SESSION_TYPES[c.type].short)}, ${c.when}` : `${esc(SESSION_TYPES[c.type].name)} · ${c.when}`, 44, { fw: 800, w: 900, ls: -.02 });
+  if (c.type === 'A' || c.type === 'B') { const v = sessVariant(c.type);
+    o += CV.box(920, 176, 330, 52, 'border-radius:26px;background:#ECEDF1');
+    [['A', 'Épaules'], ['B', 'Abdos']].forEach(([kk, l], n) => { const on = kk === v;
+      o += `<button class="a btn" data-action="sv-var" data-v="${kk}" style="left:${923 + n * 163}px;top:179px;width:161px;height:46px;border-radius:23px;font-size:19px;font-weight:600;gap:0;box-shadow:${on ? 'inset 0 1px 0 rgba(255,255,255,.35),0 10px 20px -12px rgba(238,75,62,.95)' : 'none'};color:${on ? '#fff' : '#6E6E73'};background:${on ? 'var(--grad)' : 'transparent'}">${kk} · ${l}</button>`; }); }
   o += CV.box(214, 248, 858, 62, 'border-radius:22px;background:#FBE8E7') + CV.chev(243, 279, '#1C1C1E');
   o += CV.tx(287, 279, 'Échauffement (5–10 min) : 1 série légère du premier exercice', 22, { fw: 500, w: 800 });
   o += CV.card(205, 330, 885, 520);
@@ -4302,6 +4311,8 @@ function phSeance() {
   let h = PH_HEAD('Séance');
   h += `<div class="pc" style="padding:6px;display:flex;gap:4px;border-radius:16px">${c.types.map(t => `<button data-action="sv-type" data-type="${t}" style="flex:1;border:0;border-radius:12px;padding:10px 4px;font-weight:700;font-size:14px;${t === c.type ? 'background:var(--grad);color:#fff' : 'background:transparent;color:#6E6E73'}">${SESSION_TYPES[t].short}</button>`).join('')}</div>`;
   h += `<h2 style="font-size:23px;font-weight:800;letter-spacing:-.02em;margin:8px 2px 4px">${c.rest ? `Jour de repos · ${esc(SESSION_TYPES[c.type].short)}, ${c.when}` : `${esc(SESSION_TYPES[c.type].name)} · ${c.when}`}</h2>`;
+  if (c.type === 'A' || c.type === 'B') { const v = sessVariant(c.type);
+    h += `<div class="pc" style="padding:6px;display:flex;gap:4px;border-radius:16px">${[['A', 'Épaules'], ['B', 'Abdos']].map(([k, l]) => `<button data-action="sv-var" data-v="${k}" style="flex:1;border:0;border-radius:12px;padding:9px 4px;font-weight:700;font-size:14px;${k === v ? 'background:var(--grad);color:#fff' : 'background:transparent;color:#6E6E73'}">${k} · ${l}</button>`).join('')}</div>`; }
   if (x) { const done = setsDone(c.key, x.i), nB = Math.min(4, x.sets);
     h += `<div class="pc"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1;min-width:0"><div style="font-size:24px;font-weight:800;line-height:1.1">${esc(x.name)}</div><div style="font-size:20px;font-weight:800;color:#E8483D;margin:4px 0">${x.cardio ? x.reps : `${x.sets} × ${esc(x.reps)}`}</div><div class="pm">${x.cardio ? esc(x.tip) : `repos ${x.rest} s`}</div></div><button class="notesbtn" data-action="exo-notes" data-name="${esc(x.name)}">${NOTE_IC}<span>Notes</span>${exoNotes(x.name).length ? `<span class="nb">${exoNotes(x.name).length}</span>` : ''}</button></div>${lastExoNote(x.name) ? `<div class="pm" style="margin-top:6px">💬 ${esc(lastExoNote(x.name).t)}</div>` : ''}`;
     if (!x.cardio) {
@@ -4737,6 +4748,12 @@ const USER_PROG = {
     ['Élévations latérales (après le développé)', 3, '15', 60, 'Contrôle la descente', 6],
     ['Élévations frontales haltères', 2, '12', 60, 'Bras tendus jusqu’à hauteur d’épaules', 8]
   ] },
+  ABD: { name: 'Abdos', ex: [
+    ['Planche avec rotation', 2, '60 s', 30, 'Circuit abdos : gainé, hanches stables', 0],
+    ['Jackknife (relevé en V)', 2, '30 s', 30, 'Mains et pieds se rejoignent au-dessus du ventre', 0],
+    ['Touche-talons alternés', 1, '30 s', 30, 'Épaules décollées, va chercher chaque talon', 0],
+    ['Russian twist', 1, '30 s', 30, 'Buste incliné, tourne avec les épaules', 0]
+  ] },
   B: { ex: [
     ['Tractions assistées', 3, '10', 90, 'Assistance 25 → 35 → 45 kg au fil des séries (moins de kg = plus dur)', 25, 'assist'],
     ['Rowing barre buste penché', 3, '10', 90, 'Dos plat, barre vers le nombril (20 kg puis 15 kg)', 20],
@@ -4744,11 +4761,7 @@ const USER_PROG = {
     ['Tirage horizontal assis à la corde', 3, '10', 75, 'Serre les omoplates 1 s (55 puis 50 kg)', 55],
     ['Curl incliné haltères', 3, '10', 60, 'Banc incliné, coudes fixes (14 → 12 → 10 kg)', 14],
     ['Curl marteau croisé', 3, '10', 60, 'Haltère vers l’épaule opposée (14 puis 10 kg)', 14],
-    ['Curl inversé barre', 2, '12', 60, 'Prise par-dessus, poignets droits (22 puis 20 kg)', 22],
-    ['Planche avec rotation', 2, '60 s', 30, 'Circuit abdos : gainé, hanches stables', 0],
-    ['Jackknife (relevé en V)', 2, '30 s', 30, 'Mains et pieds se rejoignent au-dessus du ventre', 0],
-    ['Touche-talons alternés', 1, '30 s', 30, 'Épaules décollées, va chercher chaque talon', 0],
-    ['Russian twist', 1, '30 s', 30, 'Buste incliné, tourne avec les épaules', 0]
+    ['Curl inversé barre', 2, '12', 60, 'Prise par-dessus, poignets droits (22 puis 20 kg)', 22]
   ], cardio: [20, 'vélo d’appartement, rythme régulier'] },
   L: { ex: [
     ['Squat goblet (puis barre)', 4, '8–10', 120, 'Talons au sol, genoux dans l’axe des pieds', 0],
@@ -4763,10 +4776,17 @@ const USER_PROG = {
 const clone = o => JSON.parse(JSON.stringify(o));
 if (!state.program) { state.program = clone(USER_PROG); save(); }
 const PROGP = () => state.program || USER_PROG;
-/* les abdos se font avec les pecs et les triceps : on les sort de la séance dos, y compris d'un programme enregistré avant */
-{ const P = state.program, abdo = /planche|gainage|jackknife|talons|russian|crunch|relevé/i;
-  if (P && P.A && P.B) { const m = P.B.ex.filter(e => abdo.test(e[0]));
-    if (m.length) { P.A.ex = [...P.A.ex, ...m.filter(e => !P.A.ex.some(a => a[0] === e[0]))]; P.B.ex = P.B.ex.filter(e => !abdo.test(e[0])); } } }
+/* Les abdos sont une option « B » des séances Pecs·Triceps et Dos·Bras : on les sort des deux listes, y compris d'un programme enregistré avant. */
+const ABDO_RE = /planche|gainage|jackknife|talons|russian|crunch|relevé/i;
+function fixProg(P) {
+  if (!P || !P.A || !P.B) return P;
+  const m = [...P.A.ex, ...P.B.ex].filter(e => ABDO_RE.test(e[0]));
+  if (!P.ABD) P.ABD = { name: 'Abdos', ex: [] };
+  m.forEach(e => { if (!P.ABD.ex.some(x => x[0] === e[0])) P.ABD.ex.push(e); });
+  P.A.ex = P.A.ex.filter(e => !ABDO_RE.test(e[0])); P.B.ex = P.B.ex.filter(e => !ABDO_RE.test(e[0]));
+  return P;
+}
+fixProg(state.program);
 /* épaules du lundi : « Oiseau haltères » est remplacé par Archer pull + Delt fly machine (une seule fois, tes réglages ensuite restent les tiens) */
 { const E = state.program && state.program.E1;
   if (E && !E.mig2) { E.mig2 = true; E.ex = E.ex || [];
@@ -4776,26 +4796,29 @@ const PROGP = () => state.program || USER_PROG;
     E.ex.sort((a, b) => (/lat/i.test(a[0]) ? 0 : /archer/i.test(a[0]) ? 1 : /delt/i.test(a[0]) ? 2 : 3) - (/lat/i.test(b[0]) ? 0 : /archer/i.test(b[0]) ? 1 : /delt/i.test(b[0]) ? 2 : 3)); } }
 /* chaque séance finit par du cardio, y compris sur un programme enregistré avant */
 ['A', 'B', 'L'].forEach(k => { const P = state.program && state.program[k]; if (P && !P.cardio) P.cardio = [k === 'L' ? 10 : 15, '']; });
-function epVariant(dateKey) {
-  const k = dateKey || ymd(new Date());
-  const n = Object.keys(state.status).filter(d => d < k && state.status[d] === 'done' && plannedType(parseYmd(d)) === 'A').length;
-  return (n + (PROGP().epShift || 0)) % 2;
+/* Variante de la séance : A = + épaules, B = + abdos. Par défaut : lundi pecs A, jeudi pecs B, mardi dos B, vendredi dos A ; tu peux changer dans l'onglet Séance. */
+function sessDate(type) { const t = new Date(); for (let i = 0; i < 8; i++) { const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i); if (plannedType(d) === type) return d; } return t; }
+function sessVariant(type) {
+  const s = state.vari && state.vari[`${ymd(new Date())}|${type}`]; if (s) return s;
+  const dw = sessDate(type).getDay(); return (type === 'A' && dw === 4) || (type === 'B' && dw === 2) ? 'B' : 'A';
 }
-const epPart = () => epVariant() ? PROGP().E2 : PROGP().E1;
-function effProg() { const P = PROGP(); return { A: { ex: [...P.A.ex, ...epPart().ex], cardio: P.A.cardio }, B: P.B, L: P.L }; }
+const extraOf = (P, type, v) => v === 'B' ? P.ABD : (type === 'A' ? P.E1 : P.E2);
+function effProg() { const P = fixProg(PROGP()); return { A: { ex: [...P.A.ex, ...extraOf(P, 'A', sessVariant('A')).ex], cardio: P.A.cardio }, B: { ex: [...P.B.ex, ...extraOf(P, 'B', sessVariant('B')).ex], cardio: P.B.cardio }, L: P.L }; }
 ['debutant', 'intermediaire'].forEach(k => Object.defineProperty(PROGRAMS, k, { get: effProg, configurable: true, enumerable: true }));
-Object.assign(SESSION_TYPES.B, { name: 'Dos · Bras', short: 'Dos · Bras', focus: 'Dos · Biceps' });
 Object.assign(SESSION_TYPES.L, { name: 'Jambes', short: 'Jambes', focus: 'Jambes · Fessiers · Mollets' });
-SESSION_TYPES.A.short = 'Pecs · Triceps · Abdos';
-Object.defineProperty(SESSION_TYPES.A, 'name', { get: () => `Pecs · Triceps · Abdos + ${epPart().name}`, configurable: true });
-Object.defineProperty(SESSION_TYPES.A, 'focus', { get: () => `Pecs · Triceps · Abdos · ${epPart().name}`, configurable: true });
-const progEx = name => { const P = PROGP(); for (const k of ['A', 'E1', 'E2', 'B', 'L']) { const e = (P[k].ex || []).find(x => x[0] === name); if (e) return e; } return null; };
+SESSION_TYPES.A.short = 'Pecs · Triceps'; SESSION_TYPES.B.short = 'Dos · Bras';
+[['A', 'Pecs · Triceps'], ['B', 'Dos · Bras']].forEach(([t, base]) => {
+  const ex = () => sessVariant(t) === 'B' ? 'Abdos' : 'Épaules';
+  Object.defineProperty(SESSION_TYPES[t], 'name', { get: () => `${base} + ${ex()}`, configurable: true });
+  Object.defineProperty(SESSION_TYPES[t], 'focus', { get: () => `${base} · ${ex()}`, configurable: true });
+});
+const progEx = name => { const P = PROGP(); for (const k of ['A', 'E1', 'E2', 'ABD', 'B', 'L']) { const e = ((P[k] || {}).ex || []).find(x => x[0] === name); if (e) return e; } return null; };
 { const ck0 = curKg; curKg = function (name) { const r = ck0(name); if (r !== '' && r != null) return r; const e = progEx(name); return e && e[5] ? e[5] : ''; }; }
 { const pa0 = progAdvice; progAdvice = function (name) { const e = progEx(name); return e && e[6] === 'assist' ? null : pa0(name); }; }
 
 /* ---- Éditeur du programme ---- */
 const PE = { tab: 'A', draft: null };
-const PE_TABS = [['A', 'Pecs · Triceps · Abdos'], ['E1', 'Épaules (Lundi)'], ['E2', 'Épaules (Vendredi)'], ['B', 'Dos · Bras'], ['L', 'Jambes']];
+const PE_TABS = [['A', 'Pecs · Triceps'], ['E1', 'Épaules (pecs)'], ['B', 'Dos · Bras'], ['E2', 'Épaules (dos)'], ['ABD', 'Abdos'], ['L', 'Jambes']];
 function peHtml() {
   const P = PE.draft, T = P[PE.tab];
   const tabs = PE_TABS.map(([k, l]) => `<button type="button" class="pe-tab${k === PE.tab ? ' on' : ''}" data-action="pe-tab" data-k="${k}">${l}</button>`).join('');
@@ -4808,9 +4831,8 @@ function peHtml() {
         <label><input class="pe-in" data-f="5" type="number" min="0" step="0.5" inputmode="decimal" value="${e[5] || ''}" placeholder="—"><small>kg</small></label>
         <label><input class="pe-in" data-f="3" type="number" min="0" step="5" inputmode="numeric" value="${e[3]}"><small>repos (s)</small></label></div>
       <input class="pe-in pe-tip" data-f="4" value="${esc(e[4] || '')}" placeholder="Conseil (facultatif)"></div>`).join('') || '<p class="muted">Aucun exercice.</p>';
-  const isE = PE.tab === 'E1' || PE.tab === 'E2';
-  const nextE = ((Object.keys(state.status).filter(d => d < ymd(new Date()) && state.status[d] === 'done' && plannedType(parseYmd(d)) === 'A').length + (P.epShift || 0)) % 2) ? P.E2.name : P.E1.name;
-  const extra = isE ? `<div class="pe-note">Les épaules s’ajoutent à la séance Pecs · Triceps, en alternant Lundi et Vendredi. Prochaine fois : <b>${esc(nextE)}</b> <button type="button" class="pe-link" data-action="pe-swap">Inverser</button></div>`
+  const isE = PE.tab === 'E1' || PE.tab === 'E2' || PE.tab === 'ABD';
+  const extra = isE ? `<div class="pe-note">${PE.tab === 'E1' ? 'Ces exos s’ajoutent à la séance Pecs · Triceps quand tu choisis <b>A · Épaules</b>.' : PE.tab === 'E2' ? 'Ces exos s’ajoutent à la séance Dos · Bras quand tu choisis <b>A · Épaules</b>.' : 'Ces exos s’ajoutent à Pecs · Triceps ou à Dos · Bras quand tu choisis <b>B · Abdos</b>.'}</div>`
     : `<div class="pe-note">Cardio à la fin : <input class="pe-c" data-c="0" type="number" min="0" max="90" inputmode="numeric" value="${T.cardio ? T.cardio[0] : 0}"> min <input class="pe-c pe-cdesc" data-c="1" value="${esc(T.cardio ? T.cardio[1] : '')}" placeholder="vélo, tapis…"> <small>(0 = pas de cardio)</small></div>`;
   return `<h2>Mon programme</h2><p class="msg" style="font-size:14px">Change les exercices, les séries, les reps, les kg de départ et le repos. Tes charges enregistrées restent liées au nom de l’exercice.</p>
     <div class="pe-tabs">${tabs}</div><div class="pe-list">${rows}</div>
@@ -4836,10 +4858,9 @@ document.addEventListener('click', e => {
   else if (a === 'pe-del') { if (!confirm(`Retirer « ${T.ex[i][0]} » ?`)) return; T.ex.splice(i, 1); }
   else if (a === 'pe-up' && i > 0) [T.ex[i - 1], T.ex[i]] = [T.ex[i], T.ex[i - 1]];
   else if (a === 'pe-down' && i < T.ex.length - 1) [T.ex[i + 1], T.ex[i]] = [T.ex[i], T.ex[i + 1]];
-  else if (a === 'pe-swap') PE.draft.epShift = ((PE.draft.epShift || 0) + 1) % 2;
   else if (a === 'pe-reset') { if (!confirm('Remettre le programme d’origine ? Tes modifications seront perdues.')) return; PE.draft = clone(USER_PROG); }
   else if (a === 'pe-save') {
-    PE.draft.A.ex = PE.draft.A.ex.filter(x => x[0].trim()); ['E1', 'E2', 'B', 'L'].forEach(k => { PE.draft[k].ex = PE.draft[k].ex.filter(x => x[0].trim()); });
+    PE.draft.A.ex = PE.draft.A.ex.filter(x => x[0].trim()); ['E1', 'E2', 'ABD', 'B', 'L'].forEach(k => { if (PE.draft[k]) PE.draft[k].ex = PE.draft[k].ex.filter(x => x[0].trim()); });
     state.program = clone(PE.draft); save(); closeModal(); renderApp(); toast('Programme enregistré ✅'); return;
   }
   peRefresh();
