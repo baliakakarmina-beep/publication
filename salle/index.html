@@ -3136,9 +3136,10 @@ function exoProbe() {
     tryExt('webp'); });
 }
 /* Exos avec deux images (départ + peak) affichées en diaporama ; la valeur = couleur du fond */
-const EXO_DUO = {"developpe-incline-halteres": "rgb(236,236,235)", "dips-assistes-a-genoux": "rgb(252,253,252)", "extension-triceps-au-dessus-de-la-tete": "rgb(253,253,253)", "elevations-frontales-halteres": "rgb(231,231,230)", "tractions-assistees": "rgb(230,230,230)", "rowing-barre-buste-penche": "rgb(217,217,217)", "tirage-vertical-barre": "rgb(234,234,234)", "tirage-horizontal-assis-a-la-corde": "rgb(245,246,245)", "curl-incline-halteres": "rgb(230,230,230)", "curl-marteau-croise": "rgb(232,233,232)", "planche-avec-rotation": "rgb(244,245,244)", "jackknife": "rgb(220,221,221)", "rowing-arriere-d-epaule-a-la-corde": "rgb(236,236,236)", "curl-inverse-barre": "rgb(231,231,231)", "russian-twist": "rgb(223,223,223)", "velo": "rgb(255,255,255)", "escalier": "rgb(242,242,242)", "delt-fly-machine": "rgb(242,242,242)"};
+const EXO_DUO = {"developpe-incline-halteres": "rgb(236,236,235)", "dips-assistes-a-genoux": "rgb(252,253,252)", "extension-triceps-au-dessus-de-la-tete": "rgb(253,253,253)", "elevations-frontales-halteres": "rgb(231,231,230)", "tractions-assistees": "rgb(230,230,230)", "rowing-barre-buste-penche": "rgb(217,217,217)", "tirage-vertical-barre": "rgb(234,234,234)", "tirage-horizontal-assis-a-la-corde": "rgb(245,246,245)", "curl-incline-halteres": "rgb(230,230,230)", "curl-marteau-croise": "rgb(232,233,232)", "planche-avec-rotation": "rgb(244,245,244)", "jackknife": "rgb(220,221,221)", "rowing-arriere-d-epaule-a-la-corde": "rgb(236,236,236)", "curl-inverse-barre": "rgb(231,231,231)", "russian-twist": "rgb(223,223,223)", "velo": "rgb(255,255,255)", "escalier": "rgb(242,242,242)", "delt-fly-machine": "rgb(242,242,242)", "finger-curls-halteres": "rgb(245,245,245)"};
 const EXO_ONE = ["delt-fly-machine", "velo", "escalier", "russian-twist"];   // une seule image : affichée fixe
-const duoBg = n => EXO_DUO[exoSlug(n)] ? `;background:${EXO_DUO[exoSlug(n)]}` : '';
+/* gris en hsl : le mode sombre ne touche pas aux hsl, le fond reste de la couleur de l'image */
+const duoBg = n => { const v = EXO_DUO[exoSlug(n)]; if (!v) return ''; const m = v.match(/\d+/g); return `;background:hsl(0 0% ${Math.round((+m[0] + +m[1] + +m[2]) / 3 / 2.55)}%)`; };
 const duoCls = n => EXO_DUO[exoSlug(n)] ? ' duo' : '';
 /* délai négatif : un nouvel affichage de l'écran ne fait pas repartir le diaporama à zéro */
 const duoMore = n => EXO_DUO[exoSlug(n)] && !EXO_ONE.includes(exoSlug(n)) ? `<img class="duo-b" style="--dd:-${Date.now() % 3200}ms" src="img/exos/${exoSlug(n)}-peak.jpg" alt=""><span class="duo-tag" style="--dd:-${Date.now() % 3200}ms"><b>Départ</b><b>Peak</b></span>` : '';
@@ -4755,14 +4756,15 @@ const USER_PROG = {
     ['Touche-talons alternés', 1, '30 s', 30, 'Épaules décollées, va chercher chaque talon', 0],
     ['Russian twist', 1, '30 s', 30, 'Buste incliné, tourne avec les épaules', 0]
   ] },
-  B: { ex: [
+  B: { mig4: true, ex: [
     ['Tractions assistées', 3, '10', 90, 'Assistance 25 → 35 → 45 kg au fil des séries (moins de kg = plus dur)', 25, 'assist'],
     ['Rowing barre buste penché', 3, '10', 90, 'Dos plat, barre vers le nombril (20 kg puis 15 kg)', 20],
     ['Tirage vertical barre (poulie)', 3, '12', 75, 'Tire avec les coudes, poitrine sortie (35 puis 30 kg)', 35],
     ['Tirage horizontal assis à la corde', 3, '10', 75, 'Serre les omoplates 1 s (55 puis 50 kg)', 55],
     ['Curl incliné haltères', 3, '10', 60, 'Banc incliné, coudes fixes (14 → 12 → 10 kg)', 14],
     ['Curl marteau croisé', 3, '10', 60, 'Haltère vers l’épaule opposée (14 puis 10 kg)', 14],
-    ['Curl inversé barre', 2, '12', 60, 'Prise par-dessus, poignets droits (22 puis 20 kg)', 22]
+    ['Curl inversé barre', 2, '12', 60, 'Prise par-dessus, poignets droits (22 puis 20 kg)', 22],
+    ['Finger curls haltères (avant-bras)', 3, '15', 45, 'Avant-bras posés sur les cuisses, laisse rouler l’haltère jusqu’au bout des doigts puis referme la main', 8]
   ], cardio: [20, 'vélo d’appartement, rythme régulier'] },
   L: { ex: [
     ['Squat goblet (puis barre)', 4, '8–10', 120, 'Talons au sol, genoux dans l’axe des pieds', 0],
@@ -4798,6 +4800,10 @@ fixProg(state.program);
     const nv = [['Archer pull', 3, '10 / côté', 75, 'Un bras tire, l’autre reste tendu ; garde les épaules basses', 10], ['Delt fly machine (deltoïdes arrière)', 3, '15', 60, 'Coudes à hauteur d’épaules, serre les omoplates 1 s en fin de mouvement', 20]].filter(n => !E.ex.some(e => e[0] === n[0]));
     if (o >= 0) E.ex.splice(o, 1, ...nv); else E.ex.push(...nv);
     E.ex.sort((a, b) => (/lat/i.test(a[0]) ? 0 : /archer/i.test(a[0]) ? 1 : /delt/i.test(a[0]) ? 2 : 3) - (/lat/i.test(b[0]) ? 0 : /archer/i.test(b[0]) ? 1 : /delt/i.test(b[0]) ? 2 : 3)); } }
+/* Dos · Bras : finger curls (biceps / avant-bras) ajouté une seule fois à un programme déjà enregistré */
+{ const B = state.program && state.program.B;
+  if (B && !B.mig4) { B.mig4 = true;
+    if (!B.ex.some(e => /finger/i.test(e[0]))) { const i = B.ex.findIndex(e => /curl invers/i.test(e[0])); B.ex.splice(i >= 0 ? i + 1 : B.ex.length, 0, ['Finger curls haltères (avant-bras)', 3, '15', 45, 'Avant-bras posés sur les cuisses, laisse rouler l’haltère jusqu’au bout des doigts puis referme la main', 8]); } } }
 /* chaque séance finit par du cardio, y compris sur un programme enregistré avant */
 ['A', 'B', 'L'].forEach(k => { const P = state.program && state.program[k]; if (P && !P.cardio) P.cardio = [k === 'L' ? 10 : 15, '']; });
 /* Variante de la séance : A = + épaules, B = + abdos. Par défaut : lundi pecs A, jeudi pecs B, mardi dos B, vendredi dos A ; tu peux changer dans l'onglet Séance. */
