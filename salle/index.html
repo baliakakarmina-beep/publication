@@ -396,6 +396,10 @@ body.dark .shi img.im[src*="ex_"],body.dark .shi img.im[src*="squat"],body.dark 
 #xoList .xo-grp:first-child{margin-top:0}
 .xo-pc .cb{position:relative;left:auto;top:auto;width:30px;height:30px;flex:none}
 .xo-pc button{flex:1;min-width:0;align-self:stretch;text-align:left;border:0;background:none;color:inherit;font:500 19px/1.2 inherit;font-family:inherit;padding:0;cursor:pointer}
+.soir-row{display:flex;align-items:center;gap:12px;padding:6px 4px;font-size:16px}
+.soir-row .cb{position:relative;left:auto;top:auto;width:22px;height:22px;flex:none}
+.soir-row span{flex:1;min-width:0}
+.soir-row small{color:#6E6E73;font-size:14px;flex:none}
 .duo-tag{position:absolute;left:10px;bottom:10px;width:78px;height:26px;pointer-events:none}
 .duo-tag b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:999px;font-size:13px;font-weight:700;color:#fff;background:rgba(28,28,30,.72)}
 .duo-tag b+b{background:var(--grad);opacity:0;animation:duoFade 3.2s ease-in-out infinite;animation-delay:var(--dd,0s)}
@@ -2893,7 +2897,7 @@ document.addEventListener('change', async e => {
   if (t.matches('[data-tl]')) return toggleTimeline(t.dataset.tl, t.dataset.key, t.dataset.date, t.checked);
   if (t.matches('[data-cdone],[data-cslot]')) { const b = document.querySelector('#cdoneBtn'); if (b) b.disabled = !document.querySelector('[data-cdone]:checked, [data-cslot]:checked'); return; }
   if (t.matches('[data-rest-custom]')) { restPick = (+document.querySelector('[data-rest-custom="m"]').value) * 60 + (+document.querySelector('[data-rest-custom="s"]').value); restPickPaint(); return; }
-  if (t.matches('[data-soir]')) { const k = ymd(new Date()); state.routineSoirDone = state.routineSoirDone || {}; state.routineSoirDone[k] = { ...(state.routineSoirDone[k] || {}), [t.dataset.soir]: t.checked }; save(); renderApp(); if (soirItems().every(i => soirDone()[i.id])) toast('Étirements du soir faits ✨'); return; }
+  if (t.matches('[data-soir]')) { const k = ymd(new Date()); state.routineSoirDone = state.routineSoirDone || {}; state.routineSoirDone[k] = { ...(state.routineSoirDone[k] || {}), [t.dataset.soir]: t.checked }; save(); renderApp(); if (soirItems().every(i => soirDone()[i.id])) toast('Routine du soir faite ✨'); return; }
   if (t.matches('[data-routine]')) { const k = ymd(new Date()); state.routineDone[k] = { ...(state.routineDone[k] || {}), [t.dataset.routine]: t.checked }; save(); renderApp(); if (routineStreak() && state.routine.every(i => routineDone()[i.id])) toast('Routine complète ✨'); return; }
   if (t.matches('[data-ptask]')) { if (t.checked) { state.taskDone[t.dataset.ptask] = 'done'; noteChore(t.dataset.ptask); } else delete state.taskDone[t.dataset.ptask]; save(); renderApp(); renderWidget(true); return; }
   if (t.matches('[data-check]')) {
@@ -3756,7 +3760,16 @@ function DEFAULT_SOIR() { return [
   { id: 's8', t: 'Posture de l’enfant · 3 min', min: 3 },
   { id: 's9', t: 'Respiration allongé, relâchement · 7 min', min: 7 },
   { id: 's10', t: 'Rotation de la colonne allongé · 2 × 1 min', min: 2 },
+  { id: 'k1', t: 'Genoux · relevé de jambe tendue, allongé · 2 × 12 par jambe', min: 3 },
+  { id: 'k2', t: 'Genoux · pont fessier · 2 × 12', min: 2 },
+  { id: 'k3', t: 'Genoux · coquille, hanches · 2 × 12 par côté', min: 3 },
+  { id: 'k4', t: 'Genoux · équilibre sur une jambe · 3 × 30 s', min: 3 },
+  { id: 'k5', t: 'Genoux · étirement du quadriceps · 2 × 30 s par jambe', min: 2 },
+  { id: 'k6', t: 'Genoux · étirement des ischio-jambiers · 2 × 30 s par jambe', min: 2 },
+  { id: 'k7', t: 'Genoux · étirement des mollets · 2 × 30 s par jambe', min: 2 },
 ]; }
+/* genoux : ajoutés une seule fois à une routine du soir déjà enregistrée */
+if (state.routineSoir && !state.kneeAdded) { state.kneeAdded = true; DEFAULT_SOIR().filter(i => /^k\d/.test(i.id) && !state.routineSoir.some(x => x.id === i.id)).forEach(i => state.routineSoir.push(i)); }
 function soirItems() { return state.routineSoir || DEFAULT_SOIR(); }
 function soirDone(k = ymd(new Date())) { return (state.routineSoirDone || {})[k] || {}; }
 function soirTotal() { return soirItems().reduce((a, i) => a + (i.min || 0), 0); }
@@ -4260,11 +4273,11 @@ function viewPerso() {
     o += CV.box(750, y, 472, h, 'border-radius:16px;background:#EFEFF3') + CV.im(764, y + 37, iw, ih, ico);
     o += `<div class="tx" style="left:822px;top:${y + 12}px;width:380px;white-space:normal;font-size:19px;line-height:26px;font-weight:400">${esc(r.txt)}</div>`;
     o += CV.btn(1009, by, 200, 40, `data-action="reco" data-i="${k}"`, 'Ajouter au planning', 'font-size:17px;font-weight:600;border-radius:12px;background:#F26A5B;box-shadow:none'); });
-  o += CV.card(728, 628, 520, 360) + CV.tx(749, 664, `Étirements du soir · ${soirTotal()} min`, 24, { fw: 700, w: 480 });
-  o += CV.tx(749, 700, 'Posture et mobilité, chaque soir', 15, { fw: 400, w: 480, c: '#6E6E73' });
+  o += CV.card(728, 628, 520, 360) + CV.tx(749, 664, `Routine du soir · ${soirTotal()} min`, 24, { fw: 700, w: 480 });
+  o += CV.tx(749, 700, 'Posture, mobilité et genoux, chaque soir. Sans douleur vive.', 15, { fw: 400, w: 480, c: '#6E6E73' });
   const sdD = soirDone();
-  soirItems().forEach((it, k) => { const cy = 732 + k * 25;
-    o += CV.cb(749, cy - 11, 22, `data-soir="${it.id}"`, !!sdD[it.id]) + CV.tx(784, cy, `${esc(it.t)} · ${it.min} min`, 16, { fw: 400, w: 440, clip: true }); });
+  o += `<div class="a" id="soirList" style="left:749px;top:722px;width:485px;height:252px;overflow-y:auto;overscroll-behavior:contain">${soirItems().map(it => `<div class="soir-row"><input type="checkbox" class="cb" data-soir="${it.id}" ${sdD[it.id] ? 'checked' : ''}><span>${esc(it.t)}</span><small>${it.min} min</small></div>`).join('')}</div>`;
+  setTimeout(() => { const l = document.getElementById('soirList'); if (l) { l.scrollTop = window.soirScroll || 0; l.onscroll = () => { window.soirScroll = l.scrollTop; }; } }, 0);
   return o;
 }
 /* ---------- Compléments sous les maquettes ---------- */
@@ -4331,7 +4344,7 @@ function phPerso() {
   let h = PH_HEAD('Perso');
   h += `<div class="pc"><div class="pr" style="justify-content:space-between"><div class="pt" style="margin:0">Routine du matin</div><span style="font-size:13px;font-weight:700;color:#D2412F;background:#FCE3DF;padding:5px 10px;border-radius:12px">🔥 ${rs} jour${rs > 1 ? 's' : ''}</span></div>` + items.map(it => `<div class="pr" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-routine="${it.id}" ${done[it.id] ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><span style="flex:1;font-size:16px">${esc(it.t)}</span></div>`).join('') + `<button data-action="add-routine" style="margin-top:8px;border:0;background:none;color:#E9473D;font-weight:700;font-size:15px;padding:0">+ Ajouter</button></div>`;
   const sd = soirDone();
-  h += `<div class="pc"><div class="pr" style="justify-content:space-between"><div class="pt" style="margin:0">Étirements du soir</div><span style="font-size:13px;font-weight:700;color:#1C1C1E;background:#ECECF0;padding:5px 10px;border-radius:12px">${soirTotal()} min</span></div><div class="pm" style="margin:4px 0 2px">Posture et mobilité, chaque soir</div>` + soirItems().map(it => `<div class="pr" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-soir="${it.id}" ${sd[it.id] ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><span style="flex:1;font-size:15px">${esc(it.t)}</span><span class="pm">${it.min} min</span></div>`).join('') + `</div>`;
+  h += `<div class="pc"><div class="pr" style="justify-content:space-between"><div class="pt" style="margin:0">Routine du soir</div><span style="font-size:13px;font-weight:700;color:#1C1C1E;background:#ECECF0;padding:5px 10px;border-radius:12px">${soirTotal()} min</span></div><div class="pm" style="margin:4px 0 2px">Posture, mobilité et genoux, chaque soir. Sans douleur vive.</div>` + soirItems().map(it => `<div class="pr" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-soir="${it.id}" ${sd[it.id] ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><span style="flex:1;font-size:15px">${esc(it.t)}</span><span class="pm">${it.min} min</span></div>`).join('') + `</div>`;
   h += `<div class="pc"><div class="pt">À faire</div>` + chores.map(c => { const d = choreDone(c), ago = choreAgeOf(c); return `<div class="pr" style="padding:10px 0;border-bottom:1px solid #EEEEF1"><input type="checkbox" class="cb" data-chore="${c.id}" ${d ? 'checked' : ''} style="position:relative;left:auto;top:auto;width:24px;height:24px"><span style="flex:1"><span style="font-size:16px">${esc(c.t)}</span><br><span class="pm">${ago == null ? 'jamais faite' : ago === 0 ? 'faite aujourd’hui' : 'il y a ' + ago + ' j'}</span></span><span class="pm">${FREQ[c.freq] || ''}</span></div>`; }).join('') + `</div>`;
   h += `<div class="pc"><div class="pt">Recommandations pour toi</div>` + recos().map((r, k) => `<div style="background:#EFEFF3;border-radius:14px;padding:12px;margin-bottom:8px"><div style="font-size:16px;line-height:1.4">${esc(r.txt)}</div><button class="pb" style="margin-top:10px;padding:9px 14px;font-size:14px" data-action="reco" data-i="${k}">Ajouter au planning</button></div>`).join('') + `</div>`;
   return h;
