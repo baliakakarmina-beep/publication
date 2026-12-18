@@ -3131,8 +3131,8 @@ function exoProbe() {
     tryExt('webp'); });
 }
 /* Exos avec deux images (départ + peak) affichées en diaporama ; la valeur = couleur du fond */
-const EXO_DUO = {"developpe-incline-halteres": "rgb(236,236,235)", "dips-assistes-a-genoux": "rgb(252,253,252)", "extension-triceps-au-dessus-de-la-tete": "rgb(253,253,253)", "elevations-frontales-halteres": "rgb(231,231,230)", "tractions-assistees": "rgb(230,230,230)", "rowing-barre-buste-penche": "rgb(217,217,217)", "tirage-vertical-barre": "rgb(234,234,234)", "tirage-horizontal-assis-a-la-corde": "rgb(245,246,245)", "curl-incline-halteres": "rgb(230,230,230)", "curl-marteau-croise": "rgb(232,233,232)", "planche-avec-rotation": "rgb(244,245,244)", "jackknife": "rgb(220,221,221)", "rowing-arriere-d-epaule-a-la-corde": "rgb(236,236,236)", "curl-inverse-barre": "rgb(231,231,231)", "russian-twist": "rgb(223,223,223)", "velo": "rgb(255,255,255)", "escalier": "rgb(242,242,242)"};
-const EXO_ONE = ["velo", "escalier", "russian-twist"];   // une seule image : affichée fixe
+const EXO_DUO = {"developpe-incline-halteres": "rgb(236,236,235)", "dips-assistes-a-genoux": "rgb(252,253,252)", "extension-triceps-au-dessus-de-la-tete": "rgb(253,253,253)", "elevations-frontales-halteres": "rgb(231,231,230)", "tractions-assistees": "rgb(230,230,230)", "rowing-barre-buste-penche": "rgb(217,217,217)", "tirage-vertical-barre": "rgb(234,234,234)", "tirage-horizontal-assis-a-la-corde": "rgb(245,246,245)", "curl-incline-halteres": "rgb(230,230,230)", "curl-marteau-croise": "rgb(232,233,232)", "planche-avec-rotation": "rgb(244,245,244)", "jackknife": "rgb(220,221,221)", "rowing-arriere-d-epaule-a-la-corde": "rgb(236,236,236)", "curl-inverse-barre": "rgb(231,231,231)", "russian-twist": "rgb(223,223,223)", "velo": "rgb(255,255,255)", "escalier": "rgb(242,242,242)", "delt-fly-machine": "rgb(242,242,242)"};
+const EXO_ONE = ["delt-fly-machine", "velo", "escalier", "russian-twist"];   // une seule image : affichée fixe
 const duoBg = n => EXO_DUO[exoSlug(n)] ? `;background:${EXO_DUO[exoSlug(n)]}` : '';
 const duoCls = n => EXO_DUO[exoSlug(n)] ? ' duo' : '';
 /* délai négatif : un nouvel affichage de l'écran ne fait pas repartir le diaporama à zéro */
@@ -3946,7 +3946,7 @@ function cardioMachine(tk) {
 }
 /* Sous-groupes de la liste d'exercices (l'ordre des tests compte : « curl incliné » avant « développé ») */
 const MUSCLES = [[/leg curl|soulev|hip thrust/, 'Ischios · Fessiers'], [/squat|presse|fente|leg ext/, 'Quadriceps'], [/mollet/, 'Mollets'],
-  [/elevation|oiseau|epaule|militaire/, 'Épaules'], [/triceps|dips/, 'Triceps'], [/planche|gainage|jackknife|talons|russian|crunch|releve/, 'Abdos'],
+  [/elevation|oiseau|epaule|militaire|delt|archer/, 'Épaules'], [/triceps|dips/, 'Triceps'], [/planche|gainage|jackknife|talons|russian|crunch|releve/, 'Abdos'],
   [/curl/, 'Biceps'], [/developpe|pec|ecarte|pompes/, 'Pecs'], [/traction|tirage|rowing/, 'Dos']];
 const muscle = x => { if (x.cardio) return 'Cardio'; const n = x.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); const m = MUSCLES.find(([re]) => re.test(n)); return m ? m[1] : 'Autres'; };
 /* les exos d'un même muscle se suivent ; les groupes gardent l'ordre de leur premier exo, le cardio finit */
@@ -4728,7 +4728,8 @@ const USER_PROG = {
   ], cardio: null },
   E1: { name: 'Épaules (Lundi)', ex: [
     ['Élévations latérales', 4, '15', 60, 'Monte jusqu’aux épaules, pas plus', 8],
-    ['Oiseau haltères (rear fly)', 3, '15', 60, 'Buste penché, coudes légèrement fléchis', 6],
+    ['Archer pull', 3, '10 / côté', 75, 'Un bras tire, l’autre reste tendu ; garde les épaules basses', 10],
+    ['Delt fly machine (deltoïdes arrière)', 3, '15', 60, 'Coudes à hauteur d’épaules, serre les omoplates 1 s en fin de mouvement', 20],
     ['Rowing arrière d’épaule à la corde (poulie)', 3, '15', 60, 'Tire la corde vers le visage, coudes hauts', 20]
   ] },
   E2: { name: 'Épaules (Vendredi)', ex: [
@@ -4766,6 +4767,13 @@ const PROGP = () => state.program || USER_PROG;
 { const P = state.program, abdo = /planche|gainage|jackknife|talons|russian|crunch|relevé/i;
   if (P && P.A && P.B) { const m = P.B.ex.filter(e => abdo.test(e[0]));
     if (m.length) { P.A.ex = [...P.A.ex, ...m.filter(e => !P.A.ex.some(a => a[0] === e[0]))]; P.B.ex = P.B.ex.filter(e => !abdo.test(e[0])); } } }
+/* épaules du lundi : « Oiseau haltères » est remplacé par Archer pull + Delt fly machine (une seule fois, tes réglages ensuite restent les tiens) */
+{ const E = state.program && state.program.E1;
+  if (E && !E.mig2) { E.mig2 = true; E.ex = E.ex || [];
+    const o = E.ex.findIndex(e => /oiseau/i.test(e[0]));
+    const nv = [['Archer pull', 3, '10 / côté', 75, 'Un bras tire, l’autre reste tendu ; garde les épaules basses', 10], ['Delt fly machine (deltoïdes arrière)', 3, '15', 60, 'Coudes à hauteur d’épaules, serre les omoplates 1 s en fin de mouvement', 20]].filter(n => !E.ex.some(e => e[0] === n[0]));
+    if (o >= 0) E.ex.splice(o, 1, ...nv); else E.ex.push(...nv);
+    E.ex.sort((a, b) => (/lat/i.test(a[0]) ? 0 : /archer/i.test(a[0]) ? 1 : /delt/i.test(a[0]) ? 2 : 3) - (/lat/i.test(b[0]) ? 0 : /archer/i.test(b[0]) ? 1 : /delt/i.test(b[0]) ? 2 : 3)); } }
 /* chaque séance finit par du cardio, y compris sur un programme enregistré avant */
 ['A', 'B', 'L'].forEach(k => { const P = state.program && state.program[k]; if (P && !P.cardio) P.cardio = [k === 'L' ? 10 : 15, '']; });
 function epVariant(dateKey) {
@@ -4787,7 +4795,7 @@ const progEx = name => { const P = PROGP(); for (const k of ['A', 'E1', 'E2', 'B
 
 /* ---- Éditeur du programme ---- */
 const PE = { tab: 'A', draft: null };
-const PE_TABS = [['A', 'Pecs · Triceps'], ['E1', 'Épaules (Lundi)'], ['E2', 'Épaules (Vendredi)'], ['B', 'Dos · Biceps · Abdos'], ['L', 'Jambes']];
+const PE_TABS = [['A', 'Pecs · Triceps · Abdos'], ['E1', 'Épaules (Lundi)'], ['E2', 'Épaules (Vendredi)'], ['B', 'Dos · Bras'], ['L', 'Jambes']];
 function peHtml() {
   const P = PE.draft, T = P[PE.tab];
   const tabs = PE_TABS.map(([k, l]) => `<button type="button" class="pe-tab${k === PE.tab ? ' on' : ''}" data-action="pe-tab" data-k="${k}">${l}</button>`).join('');
