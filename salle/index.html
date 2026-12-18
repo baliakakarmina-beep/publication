@@ -104,6 +104,9 @@ input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-ca
 .modal .cdone-row input{width:20px;height:20px;accent-color:#EC4A3D;flex:none}
 .modal .exo-notes-list{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto}
 .modal .en-row{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:var(--line);font-size:15px}
+.modal .en-row{position:relative}
+.modal .en-del{align-self:flex-end;margin-top:4px;padding:5px 12px;border:0;border-radius:14px;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.modal .en-del:hover{color:var(--red,#E8483D)}
 .modal .en-row b{font-size:12px;color:var(--mut)}
 /* Fiche note, bouton Notes, sélecteur de repos */
 .modal #restPickBox{display:flex;flex-direction:column;gap:14px}
@@ -2504,7 +2507,7 @@ function mergeStates(a, b) {
   for (const f of ['status', 'overrides', 'taskDone', 'badgesSeen', 'checks', 'sets', 'ecarts', 'feedback', 'skip', 'raised', 'last']) out[f] = { ...(o[f] || {}), ...(n[f] || {}) };
   out.routineDone = {}; for (const k of new Set([...Object.keys(o.routineDone || {}), ...Object.keys(n.routineDone || {})])) out.routineDone[k] = { ...(o.routineDone || {})[k], ...(n.routineDone || {})[k] };
   // notes par exercice : on garde celles des deux appareils (pas d'écrasement)
-  out.exoNotes = {}; for (const k of new Set([...Object.keys(o.exoNotes || {}), ...Object.keys(n.exoNotes || {})])) { const seen = new Map(); [...((o.exoNotes || {})[k] || []), ...((n.exoNotes || {})[k] || [])].forEach(x => seen.set(x.d + '|' + x.t, x)); out.exoNotes[k] = [...seen.values()].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)); }
+  out.exoNotesDel = [...new Set([...(o.exoNotesDel || []), ...(n.exoNotesDel || [])])]; out.exoNotes = {}; for (const k of new Set([...Object.keys(o.exoNotes || {}), ...Object.keys(n.exoNotes || {})])) { const seen = new Map(); [...((o.exoNotes || {})[k] || []), ...((n.exoNotes || {})[k] || [])].forEach(x => { if (!out.exoNotesDel.includes(k + '|' + x.d + '|' + x.t)) seen.set(x.d + '|' + x.t, x); }); out.exoNotes[k] = [...seen.values()].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)); }
   out.defis = [...new Set([...(o.defis || []), ...(n.defis || [])])];
   out.exoOrder = { ...(o.exoOrder || {}), ...(n.exoOrder || {}) };
   out.vari = { ...(o.vari || {}), ...(n.vari || {}) };
@@ -2734,7 +2737,7 @@ function tick(force = false) {
   const lc = $('#lvCount'); if (lc) { const nl = nextLive(); if (nl) lc.textContent = hrs(fmtCountdown(Math.max(0, nl.at - Date.now()))); }
   const e = widgetEvent;
   if (!e || !$('#wRing')) return;
-  if (e.end && Date.now() >= e.end) { renderWidget(true); return; }
+  if (e.end && Date.now() >= e.end) { if (tick.busy) return; tick.busy = true; try { renderWidget(true); } finally { tick.busy = false; } return; }   // garde : une séance du jour passée mais pas faite redonnait le même évènement et rebouclait sans fin
   const ring = $('#wRing'), st = stepState(e);
   setUrgency(ring, st.u);
   $('#wCount').textContent = st.count; $('#wCountSub').textContent = st.sub; if (document.body.classList.contains('widget-mode')) { const em = $('#wEmoji'); em.textContent = hrs(st.count); em.style.fontSize = (heroFs(hrs(st.count)) * .78) + 'px'; } $('#wMsg').textContent = st.msg; $('#wMsg').dataset.u = st.u;
@@ -2809,6 +2812,11 @@ document.addEventListener('click', e => {
       if (!t) { toast('Écris une note avant d’enregistrer'); break; }
       state.exoNotes = state.exoNotes || {}; (state.exoNotes[ds.name] = state.exoNotes[ds.name] || []).push({ d: ymd(new Date()), t: t.slice(0, 300) });
       save(); closeModal(); toast('Note enregistrée 📝'); renderApp(); break;
+    }
+    case 'exo-note-del': { // supprime une note (et garde une trace pour qu'elle ne revienne pas depuis un autre appareil)
+      const l = (state.exoNotes || {})[ds.name] || [], x = l[+ds.i]; if (!x) break;
+      l.splice(+ds.i, 1); state.exoNotesDel = state.exoNotesDel || []; state.exoNotesDel.push(ds.name + '|' + x.d + '|' + x.t);
+      save(); renderApp(); openModal(exoNotesHtml(ds.name)); toast('Note supprimée'); break;
     }
     case 'rest-pick': openRestPicker(); break;
     case 'rest-preset': restPick = +ds.s; restPickPaint(); break;
@@ -3839,7 +3847,7 @@ function lastExoNote(name) { const l = exoNotes(name); return l.length ? l[l.len
 function exoNotesHtml(name) {
   const list = exoNotes(name).slice().reverse();
   return `<h3 style="margin:0">Mes notes</h3><p class="muted" style="margin:0">${esc(name)}</p>
-    ${list.length ? `<div class="exo-notes-list">${list.map(n => `<div class="en-row"><b>${fmtDate(parseYmd(n.d))}</b><span>${esc(n.t)}</span></div>`).join('')}</div>` : ''}
+    ${list.length ? `<div class="exo-notes-list">${list.map(n => `<div class="en-row"><b>${fmtDate(parseYmd(n.d))}</b><span>${esc(n.t)}</span><button class="en-del" aria-label="Supprimer cette note" title="Supprimer" data-action="exo-note-del" data-name="${esc(name)}" data-i="${exoNotes(name).indexOf(n)}">Supprimer</button></div>`).join('')}</div>` : ''}
     <label class="note-field">Ce que tu en penses<textarea id="exoNoteIn" rows="3" maxlength="300" placeholder="Ex : trop lourd sur les dernières reps…"></textarea></label>
     <div class="note-chips">${['Trop lourd', 'Trop facile', 'Bonne charge', 'Bien senti', 'Monter la prochaine fois', 'Douleur'].map(t => `<button class="btn" data-action="note-chip" data-t="${t}">${t}</button>`).join('')}</div>
     <div class="note-actions"><button class="btn ghost" data-action="close-modal">Fermer</button><button class="btn primary" data-action="exo-note-save" data-name="${esc(name)}">Ajouter la note</button></div>`;
@@ -4837,7 +4845,7 @@ fixProg(state.program);
     ['Pec deck (écarté machine)', 'À faire en premier. 42,7 kg : réussir 15 reps parfaites à la prochaine séance. Quand je monte, je commence par 10, puis 12, et ainsi de suite.'],
     ['Développé couché haltères', 'Je galère avec les 20 kg : descendu à 15 kg. Essayer 10 reps sur la première série, puis 8 sur les autres.']];
   state.exoNotes = state.exoNotes || {};
-  NOTES.forEach(([names, t]) => [].concat(names).forEach(n => { const l = (state.exoNotes[n] = state.exoNotes[n] || []); if (!l.some(x => x.d === D && x.t === t)) l.push({ d: D, t }); })); }
+  NOTES.forEach(([names, t]) => [].concat(names).forEach(n => { const l = (state.exoNotes[n] = state.exoNotes[n] || []); if (!l.some(x => x.d === D && x.t === t) && !(state.exoNotesDel || []).includes(n + '|' + D + '|' + t)) l.push({ d: D, t }); })); }
 /* chaque séance finit par du cardio, y compris sur un programme enregistré avant */
 ['A', 'B', 'L'].forEach(k => { const P = state.program && state.program[k]; if (P && !P.cardio) P.cardio = [k === 'L' ? 10 : 15, '']; });
 /* Variante de la séance : A = + épaules, B = + abdos. Par défaut : lundi pecs A, jeudi pecs B, mardi dos B, vendredi dos A ; tu peux changer dans l'onglet Séance. */
