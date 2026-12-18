@@ -107,6 +107,15 @@ input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-ca
 .modal .en-row{position:relative}
 .modal .en-del{align-self:flex-end;margin-top:4px;padding:5px 12px;border:0;border-radius:14px;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .modal .en-del:hover{color:var(--red,#E8483D)}
+.swapname{cursor:pointer}
+.swapname .swapic{display:inline-block;font-size:.55em;font-weight:700;color:var(--mut);vertical-align:middle;padding:2px 7px;border-radius:10px;background:var(--line)}
+.swapname:hover .swapic{color:var(--red)}
+.modal .sw-list{display:grid;gap:8px;max-height:52vh;overflow-y:auto;margin:12px 0}
+.modal .sw-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;border:0;border-radius:14px;background:var(--line);color:var(--ink);font:inherit;cursor:pointer}
+.modal .sw-row b{font-size:16px}
+.modal .sw-row span{font-size:14px;color:var(--red);font-weight:700}
+.modal .sw-row small{font-size:13px;color:var(--mut)}
+.modal .sw-row:hover{box-shadow:0 0 0 2px var(--red)}
 .rk-pill{border:0;border-radius:24px;background:var(--line);color:var(--ink);font:inherit;font-weight:700;font-size:18px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center}
 .rk-pill.ph{display:inline-block;background:var(--line);color:var(--ink)}
 .modal .rk-hero{display:flex;align-items:center;gap:14px;margin:12px 0 10px}
@@ -1800,6 +1809,40 @@ function badgeContext() {
     sage: weeksSinceStart() >= 1 && ecartStats().count7 === 0 && daysBetween(parseYmd(state.settings.startDate), new Date()) >= 7,
     decDone: Object.entries(state.status).filter(([k, v]) => v === 'done' && k.startsWith('2026-12')).length };
 }
+/* ---------- Changer un exo : on clique sur son nom, on choisit parmi les exos du même muscle ---------- */
+const ALT_EX = [
+  ['Développé couché barre', 4, '8', 90, 'Barre à hauteur de poitrine, omoplates serrées', 30], ['Développé couché machine', 3, '10', 90, 'Dos plaqué, pousse sans verrouiller les coudes', 30], ['Développé incliné machine', 3, '10', 90, 'Siège réglé : poignées au niveau du haut de la poitrine', 25],
+  ['Écarté poulie vis-à-vis', 3, '12', 60, 'Bras légèrement fléchis, serre les pecs 1 s', 10], ['Écarté couché haltères', 3, '12', 60, 'Descends jusqu’à l’étirement, sans forcer sur l’épaule', 10], ['Pompes', 3, '12', 60, 'Corps gainé, poitrine près du sol', 0],
+  ['Pec fly machine (isolate lateral wide chest)', 3, '12', 60, 'Coudes à hauteur des épaules, contrôle le retour', 20],
+  ['Extension triceps corde (pushdown)', 3, '12', 60, 'Coudes collés, ouvre la corde en bas', 14], ['Extension triceps à un bras (poulie)', 3, '10', 60, 'Un bras à la fois, coude collé', 7.5], ['Barre au front (skull crusher)', 3, '10', 75, 'Coudes fixes, descente lente', 15], ['Dips banc', 3, '10', 60, 'Mains sur le banc, coudes vers l’arrière', 0], ['Kickback triceps haltère', 3, '12', 45, 'Coude haut, tends complètement', 5],
+  ['Développé militaire barre', 4, '8', 90, 'Gainé, barre au-dessus de la tête', 20], ['Développé épaules machine', 3, '10', 90, 'Dos plaqué, ne cambre pas', 20], ['Élévations latérales poulie', 3, '12', 45, 'Contrôle la descente', 5], ['Élévations latérales machine', 3, '12', 45, 'Coudes légèrement fléchis', 20], ['Oiseau haltères (deltoïdes arrière)', 3, '15', 45, 'Buste penché, lève jusqu’à l’horizontale', 5], ['Face pull à la corde', 3, '15', 45, 'Tire vers le visage, coudes hauts', 15], ['Arnold press', 3, '10', 75, 'Rotation douce, garde le dos droit', 10],
+  ['Tractions', 3, '6', 120, 'Prise large, menton au-dessus de la barre', 0], ['Tirage vertical prise serrée', 3, '10', 75, 'Tire vers le haut de la poitrine', 25], ['Tirage poitrine machine', 3, '10', 75, 'Coudes vers le bas et l’arrière', 25], ['Rowing haltère à un bras', 3, '10', 75, 'Dos droit, tire vers la hanche', 15], ['Rowing machine (poitrine appuyée)', 3, '12', 75, 'Serre les omoplates en fin de mouvement', 20], ['Pull-over à la poulie', 3, '12', 60, 'Bras tendus, descends jusqu’aux cuisses', 15], ['Tirage menton-poitrine à la poulie basse', 3, '12', 60, 'Dos droit, tire avec les coudes', 20],
+  ['Curl barre EZ', 3, '10', 60, 'Coudes fixes, pas d’élan', 15], ['Curl haltères alterné', 3, '10', 60, 'Supination complète en haut', 8], ['Curl marteau', 3, '10', 60, 'Poignets neutres, coudes collés', 10], ['Curl pupitre (Larry Scott)', 3, '10', 60, 'Descente lente, ne verrouille pas', 12], ['Curl poulie basse', 3, '12', 45, 'Tension constante, coudes fixes', 15], ['Curl concentré', 3, '12', 45, 'Coude calé contre la cuisse', 8],
+  ['Planche (gainage)', 3, '45 s', 45, 'Corps aligné, ventre serré', 0], ['Crunch à la poulie', 3, '15', 45, 'Enroule le dos, ne tire pas avec les bras', 20], ['Relevé de jambes suspendu', 3, '12', 45, 'Sans élan, bassin enroulé', 0], ['Gainage latéral', 3, '30 s', 45, 'Bassin haut, corps aligné', 0], ['Mountain climbers', 3, '30 s', 30, 'Rythme régulier, dos plat', 0], ['Dead bug', 3, '12', 30, 'Bas du dos plaqué au sol', 0],
+  ['Squat barre', 4, '8', 120, 'Dos droit, descends cuisses parallèles', 40], ['Presse à cuisses', 4, '10', 90, 'Pieds à largeur d’épaules, ne verrouille pas les genoux', 80], ['Fentes marchées haltères', 3, '10', 75, 'Pas long, genou avant au-dessus de la cheville', 10], ['Leg extension', 3, '12', 60, 'Contrôle la descente, pas de verrouillage brusque', 30], ['Goblet squat', 3, '12', 75, 'Haltère contre la poitrine, buste droit', 16],
+  ['Leg curl assis', 3, '12', 60, 'Serre 1 s en bas', 30], ['Soulevé de terre roumain', 3, '10', 90, 'Dos plat, hanches vers l’arrière', 30], ['Hip thrust', 3, '10', 90, 'Pause 1 s en haut', 40], ['Pont fessier', 3, '15', 45, 'Serre les fessiers en haut', 0],
+  ['Mollets debout (machine)', 4, '15', 45, 'Amplitude complète, pause en haut', 40], ['Mollets assis', 4, '15', 45, 'Descends lentement', 30]];
+function altsFor(x) {
+  const g = muscle(x), P = PROGP(), seen = new Set([x.name]), out = [];
+  const add = e => { if (e && !seen.has(e[0]) && muscle({ name: e[0] }) === g) { seen.add(e[0]); out.push(e); } };
+  ['A', 'E1', 'E2', 'ABD', 'B', 'L'].forEach(k => ((P[k] || {}).ex || []).forEach(add)); ALT_EX.forEach(add);
+  return out;
+}
+function swapHtml(name) {
+  const x = { name }, g = muscle(x), list = altsFor(x);
+  return `<h3 style="margin:0">Changer l’exercice</h3><p class="muted" style="margin:0">${esc(name)} · ${g}</p>
+    <div class="sw-list">${list.length ? list.map((e, i) => `<button type="button" class="sw-row" data-action="exo-swap-do" data-name="${esc(name)}" data-i="${i}"><b>${esc(e[0])}</b><span>${e[1]} × ${esc(e[2])} · repos ${e[3]} s</span><small>${esc(e[4])}</small></button>`).join('') : '<p class="muted">Pas d’exercice similaire en réserve.</p>'}</div>
+    <div class="note-actions"><button class="btn ghost" data-action="close-modal">Annuler</button></div>`;
+}
+function showSwap(name) { queueModal(() => openModal(swapHtml(name))); }
+function doSwap(name, i) {
+  const e = altsFor({ name })[+i]; if (!e) return;
+  const P = PROGP(); let done = false;
+  for (const k of ['A', 'E1', 'E2', 'ABD', 'B', 'L']) { const l = (P[k] || {}).ex || [], j = l.findIndex(z => z[0] === name); if (j >= 0) { l[j] = [...e]; done = true; if (state.exoOrder && state.exoOrder[k]) state.exoOrder[k] = state.exoOrder[k].map(n => n === name ? e[0] : n); break; } }
+  if (!done) return toast('Exercice introuvable dans le programme');
+  Object.keys(state.exoOrder || {}).forEach(t => { state.exoOrder[t] = state.exoOrder[t].map(n => n === name ? e[0] : n); });
+  state.program = P; save(); closeModal(); renderApp(); toast(`Remplacé par ${e[0]}`);
+}
 /* ---------- Rang : de la Recrue à la Légende (calculé, rien à stocker) ---------- */
 const RANKS = [
   { n: 'Recrue', e: '🌱', xp: 0 }, { n: 'Bronze', e: '🥉', xp: 300 }, { n: 'Argent', e: '🥈', xp: 800 }, { n: 'Or', e: '🥇', xp: 1600 },
@@ -2874,6 +2917,8 @@ document.addEventListener('click', e => {
     case 'motd-next': state.motdOffset++; save(); renderApp(); break;
     case 'show-bilan': showBilan(); break;
     case 'show-rank': showRank(); break;
+    case 'exo-swap': showSwap(ds.name); break;
+    case 'exo-swap-do': doSwap(ds.name, ds.i); break;
     case 'show-evo': closeModal(); setTimeout(showEvolution, 280); break;
     case 'upload-start': $('#fileStart').click(); break;
     case 'upload-photo': $('#filePhoto').click(); break;
@@ -4003,9 +4048,9 @@ function svCtx() {
   const list = prog.ex.map(([n, s, r, rst, tip], i) => ({ i, name: n, sets: s, reps: r, rest: rst, tip }));
   if (prog.cardio) { const m = cardioMachine(tk), mn = prog.cardio[0];
     list.push({ i: 'c', name: `${m === 'velo' ? 'Vélo' : 'Escalier'} ${mn} min`, sets: 1, reps: `${mn} min`, rest: 0, tip: m === 'velo' ? 'Rythme régulier' : 'Buste bien droit', cardio: true }); }
+  parMuscle(list);   // rangement par défaut ; ton ordre (glisser-déposer) passe ensuite par-dessus, même d'un muscle à l'autre
   const ord = (state.exoOrder || {})[type];
   if (ord) { const at = x => { const k = ord.indexOf(x.name); return k < 0 ? ord.length : k; }; list.sort((a, b) => (a.cardio ? 1 : 0) - (b.cardio ? 1 : 0) || at(a) - at(b)); }
-  parMuscle(list);
   const isDone = x => !!ck[x.i];
   const cur = list.find(x => String(x.i) === String(sv.cur) && !isDone(x)) || list.find(x => !isDone(x)) || null;
   const nDone = list.filter(isDone).length, isToday = type === tToday, pending = isToday && !state.status[tk];
@@ -4271,7 +4316,7 @@ function viewSeance() {
     { // titre, séries et repos dans un même bloc : le titre sur 2 lignes pousse le reste, rien ne se chevauche
       const main = x.name.replace(/\s*\(.*?\)\s*/g, ' ').trim(), note = (x.name.match(/\((.*?)\)/) || [])[1], fs = main.length > 22 ? 30 : main.length > 14 ? 34 : 40;
       o += `<div class="a exhead" style="left:234px;top:348px;width:290px;height:160px">
-        <div class="exname" style="font-size:${fs}px;line-height:${Math.round(fs * 1.08)}px">${esc(main)}</div>
+        <div class="exname${x.cardio ? '' : ' swapname'}" ${x.cardio ? '' : `data-action="exo-swap" data-name="${esc(x.name)}" title="Changer l’exercice" role="button"`} style="font-size:${fs}px;line-height:${Math.round(fs * 1.08)}px">${esc(main)}${x.cardio ? '' : ' <span class="swapic">⇄</span>'}</div>
         <div class="exreps" style="color:#E8483D">${x.cardio ? x.reps : `${x.sets} × ${esc(x.reps)}`}</div>
         <div class="exrest">${x.cardio ? esc(x.tip) : `repos ${x.rest} s${note ? ` · ${esc(note)}` : ''}`}</div>${lastExoNote(x.name) ? `<div class="exnote" title="${esc(lastExoNote(x.name).t)}">💬 ${esc(lastExoNote(x.name).t)}</div>` : ''}</div>`; }
     const done = setsDone(c.key, x.i), nB = Math.min(4, x.sets);
@@ -4384,7 +4429,7 @@ function phSeance() {
   if (c.type === 'A' || c.type === 'B') { const v = sessVariant(c.type);
     h += `<div class="pc" style="padding:6px;display:flex;gap:4px;border-radius:16px">${[['A', 'Épaules'], ['B', 'Abdos']].map(([k, l]) => `<button data-action="sv-var" data-v="${k}" style="flex:1;border:0;border-radius:12px;padding:9px 4px;font-weight:700;font-size:14px;${k === v ? 'background:var(--grad);color:#fff' : 'background:transparent;color:#6E6E73'}">${k} · ${l}</button>`).join('')}</div>`; }
   if (x) { const done = setsDone(c.key, x.i), nB = Math.min(4, x.sets);
-    h += `<div class="pc"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1;min-width:0"><div style="font-size:24px;font-weight:800;line-height:1.1">${esc(x.name)}</div><div style="font-size:20px;font-weight:800;color:#E8483D;margin:4px 0">${x.cardio ? x.reps : `${x.sets} × ${esc(x.reps)}`}</div><div class="pm">${x.cardio ? esc(x.tip) : `repos ${x.rest} s`}</div></div><button class="notesbtn" data-action="exo-notes" data-name="${esc(x.name)}">${NOTE_IC}<span>Notes</span>${exoNotes(x.name).length ? `<span class="nb">${exoNotes(x.name).length}</span>` : ''}</button></div>${lastExoNote(x.name) ? `<div class="pm" style="margin-top:6px">💬 ${esc(lastExoNote(x.name).t)}</div>` : ''}`;
+    h += `<div class="pc"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1;min-width:0"><div class="${x.cardio ? '' : 'swapname'}" ${x.cardio ? '' : `data-action="exo-swap" data-name="${esc(x.name)}" role="button"`} style="font-size:24px;font-weight:800;line-height:1.1">${esc(x.name)}${x.cardio ? '' : ' <span class="swapic">⇄</span>'}</div><div style="font-size:20px;font-weight:800;color:#E8483D;margin:4px 0">${x.cardio ? x.reps : `${x.sets} × ${esc(x.reps)}`}</div><div class="pm">${x.cardio ? esc(x.tip) : `repos ${x.rest} s`}</div></div><button class="notesbtn" data-action="exo-notes" data-name="${esc(x.name)}">${NOTE_IC}<span>Notes</span>${exoNotes(x.name).length ? `<span class="nb">${exoNotes(x.name).length}</span>` : ''}</button></div>${lastExoNote(x.name) ? `<div class="pm" style="margin-top:6px">💬 ${esc(lastExoNote(x.name).t)}</div>` : ''}`;
     if (!x.cardio) {
     h += `<div class="pr" style="gap:8px;margin:12px 0">${Array.from({ length: nB }, (_, j) => `<button ${c.rest ? 'disabled' : 'data-action="bub"'} data-n="${j + 1}" style="width:44px;height:44px;border-radius:50%;border:0;font-weight:700;${j < done ? 'background:#2B2F38;color:#fff' : j === done ? 'background:var(--grad);color:#fff' : 'background:#ECECF0;color:#1C1C1E'}">${j + 1}</button>`).join('')}</div>`;
     h += `<div class="pr" style="gap:8px"><input class="pi" id="kgIn" ${c.rest ? 'disabled' : ''} data-kg="${esc(x.name)}" inputmode="decimal" placeholder="kg" value="${curKg(x.name)}"><input class="pi" id="repsIn" ${c.rest ? 'disabled' : ''} inputmode="numeric" placeholder="reps"></div>`; }
