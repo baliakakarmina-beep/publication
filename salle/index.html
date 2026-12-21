@@ -633,6 +633,15 @@ body.widget-mode .art{--size:124px}
 body.widget-mode .w-count{margin-top:2px}
 body.widget-mode .w-actions .btn{padding:10px 10px}
 
+/* widget du PC : temps dans le cercle, carte plus basse pour ne plus couper les boutons */
+body.widget-mode .w-count{display:none}
+body.widget-mode .art-emoji{display:grid;justify-items:center;line-height:1.1;font-size:30px;color:#1C1C1E;text-shadow:none}
+body.widget-mode .art-emoji b{font-weight:800}
+body.widget-mode .art-emoji small{font-size:11.5px;font-weight:700;opacity:.95}
+body.widget-mode .w-info h2{font-size:21px;line-height:1.2;margin:2px 0 4px;text-wrap:balance}
+body.widget-mode .widget.live .when::before{content:"En cours · ";color:#1F9D4C;font-weight:800}
+body.widget-mode .urg-msg{margin:3px 0 2px}
+
 /* widget du PC : pas d'ombre autour de la carte (elle faisait un halo gris sur le bureau) */
 body.widget-mode .widget,body.widget-mode .widget:hover,body.widget-mode .widget.tilt:hover{box-shadow:none !important;filter:none}
 body.widget-mode .widget::before,body.widget-mode .widget::after{box-shadow:none !important}
@@ -2791,11 +2800,11 @@ function fillWidget(e) {
   const done = $('#btnDone'), delay = $('#btnDelay');
   if (!e) {
     $('#wTitle').textContent = 'Rien de prévu 😎'; $('#wWhen').textContent = 'Ajoute une tâche dans l’app'; $('#wMsg').textContent = '';
-    $('#wCount').textContent = '🎉'; $('#wCountSub').textContent = 'libre'; $('#wEmoji').textContent = '😎'; paintArt($('#wArt'), $('#wType'), null); wScene(null);
+    $('#wCount').textContent = '🎉'; $('#wCountSub').textContent = 'libre'; $('#wEmoji').textContent = '😎'; $('#widget').classList.remove('live'); paintArt($('#wArt'), $('#wType'), null); wScene(null);
     done.disabled = delay.disabled = true; setUrgency($('#wRing'), 'ok'); $('#wRing').style.setProperty('--p', 100);
     return;
   }
-  $('#wTitle').textContent = e.title; $('#wEmoji').textContent = e.icon; paintArt($('#wArt'), $('#wType'), e); wScene(e);
+  $('#wTitle').textContent = document.body.classList.contains('widget-mode') ? e.title.replace(/\s*\(\d+\s*(h|min)[^)]*\)\s*$/i, '') : e.title; $('#wEmoji').textContent = e.icon; paintArt($('#wArt'), $('#wType'), e); wScene(e);
   $('#wWhen').textContent = `${relDay(parseYmd(e.date))} à ${hhmm(e.at)}` + (e.end ? ` → ${hhmm(e.end)}` : '') + (e.kind === 'session' && levelProg()[e.type].cardio ? ` · + ${levelProg()[e.type].cardio[0]} min cardio` : '');
   done.textContent = e.kind === 'session' ? 'Séance faite ✅' : "C'est fait ✅";
   done.disabled = e.kind === 'session' && e.date !== todayK; delay.disabled = e.kind === 'ext';
@@ -2813,6 +2822,13 @@ function renderWidget(animate = false) {
   if (view === 'today' && !document.body.classList.contains('widget-mode') && changed && $('#heroRing')) renderApp();
 }
 let lastRingUpdate = 0;
+// widget du PC : le temps restant est dans le cercle (une seule fois), « En cours » passe sur la ligne de l'horaire
+function wRingText(e, st) {
+  const live = st.count === 'En cours', t = hrs(live ? fmtCountdown(e.end - Date.now()) : st.count);
+  const em = $('#wEmoji'), b = document.createElement('b'), l = document.createElement('small');
+  b.textContent = t; b.style.fontSize = (heroFs(t) * .78) + 'px'; l.textContent = live ? 'restant' : st.sub;
+  em.replaceChildren(b, l); $('#widget').classList.toggle('live', live);
+}
 function tick(force = false) {
   if (Date.now() - lastReminder > 30e3) { lastReminder = Date.now(); checkReminders(); }
   const today = ymd(new Date());
@@ -2829,7 +2845,7 @@ function tick(force = false) {
   if (e.end && Date.now() >= e.end) { if (tick.busy) return; tick.busy = true; try { renderWidget(true); } finally { tick.busy = false; } return; }   // garde : une séance du jour passée mais pas faite redonnait le même évènement et rebouclait sans fin
   const ring = $('#wRing'), st = stepState(e);
   setUrgency(ring, st.u);
-  $('#wCount').textContent = st.count; $('#wCountSub').textContent = st.sub; if (document.body.classList.contains('widget-mode')) { const em = $('#wEmoji'); em.textContent = hrs(st.count); em.style.fontSize = (heroFs(hrs(st.count)) * .78) + 'px'; } $('#wMsg').textContent = st.msg; $('#wMsg').dataset.u = st.u;
+  $('#wCount').textContent = st.count; $('#wCountSub').textContent = st.sub; if (document.body.classList.contains('widget-mode')) wRingText(e, st); $('#wMsg').textContent = st.msg; $('#wMsg').dataset.u = st.u;
   if (force || Date.now() - lastRingUpdate > 15000) { lastRingUpdate = Date.now(); ring.style.setProperty('--p', ringProgress(e).toFixed(1)); }
 }
 function openApp() {
