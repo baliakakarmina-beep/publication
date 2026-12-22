@@ -4982,6 +4982,8 @@ const USER_PROG = {
     ['Soulevé de terre roumain', 3, '10', 90, 'Hanches en arrière, dos plat, barre près des jambes', 0],
     ['Hip thrust', 3, '10', 90, 'Pause 1 s en haut, fessiers serrés', 0],
     ['Fentes bulgares', 3, '10 / jambe', 75, 'Buste droit, pied arrière sur le banc', 0],
+    ['Drop squat', 3, '10', 75, 'Descends en contrôle, puis laisse-toi « tomber » sous toi en gardant le dos droit ; limite la profondeur si le genou tire', 0],
+    ['Fentes arrière avec haltère (suitcase)', 3, '10 / jambe', 75, 'Un seul haltère dans une main, recule d’un grand pas ; garde le bassin stable, le genou ne rentre pas vers l’intérieur', 0],
     ['Leg curl assis', 3, '12', 60, 'Descente lente (2 s)', 0],
     ['Mollets debout', 4, '15', 45, 'Amplitude complète, pause 1 s en haut', 0]
   ], cardio: [10, 'vélo tranquille pour récupérer'] }
@@ -5014,6 +5016,12 @@ fixProg(state.program);
 { const B = state.program && state.program.B;
   if (B && !B.mig4) { B.mig4 = true;
     if (!B.ex.some(e => /finger/i.test(e[0]))) { const i = B.ex.findIndex(e => /curl invers/i.test(e[0])); B.ex.splice(i >= 0 ? i + 1 : B.ex.length, 0, ['Finger curls haltères (avant-bras)', 3, '15', 45, 'Avant-bras posés sur les cuisses, laisse rouler l’haltère jusqu’au bout des doigts puis referme la main', 8]); } } }
+/* Jambes : drop squat + fentes arrière suitcase (vidéo ATHLEAN-X sur les genoux), ajoutés une seule fois à un programme déjà enregistré */
+{ const L = state.program && state.program.L;
+  if (L && !L.mig5) { L.mig5 = true;
+    const add = [['Drop squat', 3, '10', 75, 'Descends en contrôle, puis laisse-toi « tomber » sous toi en gardant le dos droit ; limite la profondeur si le genou tire', 0], ['Fentes arrière avec haltère (suitcase)', 3, '10 / jambe', 75, 'Un seul haltère dans une main, recule d’un grand pas ; garde le bassin stable, le genou ne rentre pas vers l’intérieur', 0]];
+    const i = L.ex.findIndex(e => /fentes/i.test(e[0]));
+    add.forEach((x, k) => { if (!L.ex.some(e => e[0] === x[0])) L.ex.splice((i >= 0 ? i + 1 : L.ex.length) + k, 0, x); }); save(); } }
 /* Notes de Marco du 18/12 : collées dans « Mes notes » de chaque exo (même date et même texte sur tous les appareils : jamais de doublon) */
 { const D = '2026-12-18', LAT = ['Élévations latérales', 'Élévations latérales (après le développé)'];
   const NOTES = [
