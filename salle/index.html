@@ -458,7 +458,9 @@ body.figpaused .duo img.duo-b,body.figpaused .duo-tag b+b{animation-play-state:p
 .theme-anim::view-transition-old(root),.theme-anim::view-transition-new(root){animation:none;mix-blend-mode:normal}
 .theme-anim::view-transition-new(root){z-index:2}
 
-.exhead{display:flex;flex-direction:column;justify-content:flex-start;gap:6px}
+.exhead{display:flex;flex-direction:column;justify-content:flex-start;gap:4px}
+.exhead>*{flex:none}
+.exhead .swapic{line-height:1.2}
 .exname{font-weight:700;letter-spacing:-.02em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .exreps{font-size:34px;line-height:38px;font-weight:700;letter-spacing:-.01em}
 .exrest{font-size:20px;line-height:24px;font-weight:500;color:#6E6E73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1938,7 +1940,7 @@ function stretchView() {
   o += CV.box(214, 248, 858, 62, 'border-radius:22px;background:#FBE8E7') + CV.chev(243, 279, '#1C1C1E');
   o += CV.tx(287, 279, 'Chaque soir : respire calmement, sans douleur vive.', 22, { fw: 500, w: 800 });
   o += CV.card(205, 330, 885, 520);
-  if (x) { const s = stSplit(x), d = stDur(x), run = stRun(x.id), left = run ? (stT.end - Date.now()) / 1000 : d.total, fs = s.main.length > 22 ? 30 : s.main.length > 14 ? 34 : 40;
+  if (x) { const s = stSplit(x), d = stDur(x), run = stRun(x.id), left = run ? (stT.end - Date.now()) / 1000 : d.total, fs = s.main.length > 22 ? 26 : s.main.length > 14 ? 30 : 40;
     o += `<div class="a exhead" style="left:234px;top:348px;width:290px;height:160px"><div class="exname" style="font-size:${fs}px;line-height:${Math.round(fs * 1.08)}px">${esc(s.main)}</div><div class="exreps" style="color:#E8483D">${esc(s.amt)}</div><div class="exrest">${esc(s.note || stGrp(x.id))}</div></div>`;
     if (d.sets) o += `<div class="a" style="left:224px;top:520px;width:290px;display:flex;gap:6px;align-items:center">${stBubbles(x, 40, 6, left)}</div>`;
     o += CV.box(224, 612, 274, 82, 'border-radius:22px;background:#fff;box-shadow:inset 0 0 0 2px #E8E8EC') + CV.tx(361, 645, 'Durée totale', 17, { al: 'c', w: 250, c: '#6E6E73' }) + CV.tx(361, 674, stFmt(d.total), 30, { al: 'c', w: 250, fw: 600 });
@@ -4490,7 +4492,7 @@ function viewSeance() {
   o += CV.card(205, 330, 885, 520);
   if (x) {
     { // titre, séries et repos dans un même bloc : le titre sur 2 lignes pousse le reste, rien ne se chevauche
-      const main = x.name.replace(/\s*\(.*?\)\s*/g, ' ').trim(), note = (x.name.match(/\((.*?)\)/) || [])[1], fs = main.length > 22 ? 30 : main.length > 14 ? 34 : 40;
+      const main = x.name.replace(/\s*\(.*?\)\s*/g, ' ').trim(), note = (x.name.match(/\((.*?)\)/) || [])[1], fs = main.length > 22 ? 26 : main.length > 14 ? 30 : 40;
       o += `<div class="a exhead" style="left:234px;top:348px;width:290px;height:160px">
         <div class="exname${x.cardio ? '' : ' swapname'}" ${x.cardio ? '' : `data-action="exo-swap" data-name="${esc(x.name)}" title="Changer l’exercice" role="button"`} style="font-size:${fs}px;line-height:${Math.round(fs * 1.08)}px">${esc(main)}${x.cardio ? '' : ' <span class="swapic">⇄</span>'}</div>
         <div class="exreps" style="color:#E8483D">${x.cardio ? x.reps : `${x.sets} × ${esc(x.reps)}`}</div>
