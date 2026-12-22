@@ -107,6 +107,13 @@ input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-ca
 .modal .en-row{position:relative}
 .modal .en-del{align-self:flex-end;margin-top:4px;padding:5px 12px;border:0;border-radius:14px;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .modal .en-del:hover{color:var(--red,#E8483D)}
+.st-grp{margin:12px 2px 4px;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.st-row{display:flex;align-items:center;gap:12px;padding:9px 4px;font-size:18px;cursor:pointer;border-bottom:1px solid var(--line)}
+.st-row .cb{position:relative;left:auto;top:auto;width:26px;height:26px;flex:none}
+.st-row span{flex:1;min-width:0}
+.st-row small{color:var(--mut);font-size:15px;flex:none}
+.st-row.ok span{opacity:.55;text-decoration:line-through}
+body.phone .st-row{font-size:15px}
 .swapname{cursor:pointer}
 .swapname .swapic{display:inline-block;font-size:.55em;font-weight:700;color:var(--mut);vertical-align:middle;padding:2px 7px;border-radius:10px;background:var(--line)}
 .swapname:hover .swapic{color:var(--red)}
@@ -1852,6 +1859,44 @@ function doSwap(name, i) {
   Object.keys(state.exoOrder || {}).forEach(t => { state.exoOrder[t] = state.exoOrder[t].map(n => n === name ? e[0] : n); });
   state.program = P; save(); closeModal(); renderApp(); toast(`Remplacé par ${e[0]}`);
 }
+/* ---------- Onglet « Étirements » de la Séance : la routine du soir (étirements + genoux), à cocher ici comme dans Perso ---------- */
+const SV_STRETCH = 'S';
+const svLabel = t => t === SV_STRETCH ? 'Étirements' : SESSION_TYPES[t].short;
+function stretchGroups() {
+  const it = soirItems(), done = soirDone();
+  return { done, all: it, groups: [['Étirements du soir', it.filter(i => !/^k\d/.test(i.id))], ['Genoux', it.filter(i => /^k\d/.test(i.id))]].filter(g => g[1].length) };
+}
+function stretchRows() {
+  const { done, groups } = stretchGroups();
+  return groups.map(([g, l]) => `<div class="st-grp">${g}</div>` + l.map(i => `<label class="st-row${done[i.id] ? ' ok' : ''}"><input type="checkbox" class="cb" data-soir="${i.id}" ${done[i.id] ? 'checked' : ''}><span>${esc(i.t.replace(/^Genoux · /, ''))}</span><small>${i.min} min</small></label>`).join('')).join('');
+}
+function stretchView() {
+  const c = svCtx(), { done, all } = stretchGroups(), n = all.filter(i => done[i.id]).length;
+  let o = topSeance() + sideSeanceV('seance');
+  o += CV.box(222, 97, 664, 51, 'border-radius:26px;background:#ECEDF1');
+  [...c.types, SV_STRETCH].forEach((t, k) => { const bx = 222 + k * 166, on = t === SV_STRETCH;
+    if (on) o += CV.box(bx + 2, 99, 162, 47, 'border-radius:24px;background:var(--grad);box-shadow:0 10px 20px -12px rgba(238,75,62,.95)');
+    const l = svLabel(t); o += CV.tx(bx + 83, 122, l, l.length > 12 ? 17 : 20, { al: 'c', w: 160, fw: on ? 600 : 500, c: on ? '#fff' : '#6E6E73' });
+    o += `<button class="a" data-action="sv-type" data-type="${t}" style="left:${bx}px;top:97px;width:166px;height:51px;background:none;border:0;cursor:pointer"></button>`; });
+  o += CV.bar(1222, 113, 193, 18, all.length ? n / all.length * 100 : 0) + CV.tx(1472, 122, `${n}/${all.length}`, 24, { al: 'c', w: 70, fw: 700 });
+  o += CV.tx(214, 200, `Étirements quotidiens · ${soirTotal()} min`, 44, { fw: 800, w: 1000, ls: -.02 });
+  o += CV.card(205, 248, 885, 600);
+  o += CV.tx(234, 290, 'Chaque soir : posture, mobilité et genoux. Sans douleur vive.', 20, { fw: 400, c: '#6E6E73', w: 820 });
+  o += `<div class="a" id="soirList" style="left:234px;top:320px;width:830px;height:510px;overflow-y:auto;overscroll-behavior:contain">${stretchRows()}</div>`;
+  setTimeout(() => { const l = document.getElementById('soirList'); if (l) { l.scrollTop = window.soirScroll || 0; l.onscroll = () => { window.soirScroll = l.scrollTop; }; } }, 0);
+  return o;
+}
+function phStretch() {
+  const c = svCtx(), { done, all } = stretchGroups(), n = all.filter(i => done[i.id]).length;
+  let h = PH_HEAD('Séance');
+  h += `<div class="pc" style="padding:6px;display:flex;gap:4px;border-radius:16px">${[...c.types, SV_STRETCH].map(t => `<button data-action="sv-type" data-type="${t}" style="flex:1;border:0;border-radius:12px;padding:10px 2px;font-weight:700;font-size:12px;${t === SV_STRETCH ? 'background:var(--grad);color:#fff' : 'background:transparent;color:#6E6E73'}">${svLabel(t)}</button>`).join('')}</div>`;
+  h += `<h2 style="font-size:23px;font-weight:800;letter-spacing:-.02em;margin:8px 2px 4px">Étirements quotidiens · ${soirTotal()} min</h2>`;
+  h += `<div class="pc"><div class="pm" style="margin:0 0 6px">Chaque soir : posture, mobilité et genoux. Sans douleur vive. ${n}/${all.length} faits.</div>${stretchRows()}</div>`;
+  return h;
+}
+{ const v0 = viewSeance, p0 = phSeance;
+  viewSeance = function () { return sv.type === SV_STRETCH ? stretchView() : v0.apply(this, arguments); };
+  phSeance = function () { return sv.type === SV_STRETCH ? phStretch() : p0.apply(this, arguments); }; }
 /* ---------- Rang : de la Recrue à la Légende (calculé, rien à stocker) ---------- */
 const RANKS = [
   { n: 'Recrue', e: '🌱', xp: 0 }, { n: 'Bronze', e: '🥉', xp: 300 }, { n: 'Argent', e: '🥈', xp: 800 }, { n: 'Or', e: '🥇', xp: 1600 },
@@ -4311,11 +4356,11 @@ function figToggle() { window.figPaused = !window.figPaused; document.body.class
 function viewSeance() {
   const c = svCtx(), x = c.cur, tot = c.list.length;
   let o = topSeance() + sideSeanceV('seance');
-  o += CV.box(222, 97, 666, 51, 'border-radius:26px;background:#ECEDF1');
-  c.types.forEach((t, n) => { const bx = 222 + n * 222, on = t === c.type;
-    if (on) o += CV.box(bx + 2, 99, 218, 47, 'border-radius:24px;background:var(--grad);box-shadow:0 10px 20px -12px rgba(238,75,62,.95)');
-    o += CV.tx(bx + 111, 122, SESSION_TYPES[t].short, SESSION_TYPES[t].short.length > 14 ? 18 : 22, { al: 'c', w: 214, fw: on ? 600 : 500, c: on ? '#fff' : '#6E6E73' });
-    o += `<button class="a" data-action="sv-type" data-type="${t}" style="left:${bx}px;top:97px;width:222px;height:51px;background:none;border:0;cursor:pointer"></button>`; });
+  o += CV.box(222, 97, 664, 51, 'border-radius:26px;background:#ECEDF1');
+  [...c.types, SV_STRETCH].forEach((t, n) => { const bx = 222 + n * 166, on = t === c.type;
+    if (on) o += CV.box(bx + 2, 99, 162, 47, 'border-radius:24px;background:var(--grad);box-shadow:0 10px 20px -12px rgba(238,75,62,.95)');
+    const l = svLabel(t); o += CV.tx(bx + 83, 122, l, l.length > 12 ? 17 : 20, { al: 'c', w: 160, fw: on ? 600 : 500, c: on ? '#fff' : '#6E6E73' });
+    o += `<button class="a" data-action="sv-type" data-type="${t}" style="left:${bx}px;top:97px;width:166px;height:51px;background:none;border:0;cursor:pointer"></button>`; });
   if (!c.rest) o += `<button class="btn soft progbtn" data-action="reset-seance" style="left:1308px;top:176px;width:200px;height:48px;font-size:19px;font-weight:600;border-radius:24px">↺ Réinitialiser</button>`;
   o += `<button class="btn soft progbtn" data-action="edit-prog" style="left:904px;top:99px;width:142px;height:47px;font-size:19px;font-weight:600;border-radius:24px">✎ Programme</button>`;
   { const T = goalsAll(); o += `<button class="btn soft progbtn" data-action="goal-open" title="Mon objectif physique" style="left:1058px;top:99px;width:150px;height:47px;font-size:19px;font-weight:600;border-radius:24px">🎯 ${T.n ? T.pct + ' %' : 'Objectif'}</button>`; }
@@ -4440,7 +4485,7 @@ EXTRAS.nutrition = () => nutExtras();
 function phSeance() {
   const c = svCtx(), x = c.cur;
   let h = PH_HEAD('Séance');
-  h += `<div class="pc" style="padding:6px;display:flex;gap:4px;border-radius:16px">${c.types.map(t => `<button data-action="sv-type" data-type="${t}" style="flex:1;border:0;border-radius:12px;padding:10px 4px;font-weight:700;font-size:14px;${t === c.type ? 'background:var(--grad);color:#fff' : 'background:transparent;color:#6E6E73'}">${SESSION_TYPES[t].short}</button>`).join('')}</div>`;
+  h += `<div class="pc" style="padding:6px;display:flex;gap:4px;border-radius:16px">${[...c.types, SV_STRETCH].map(t => `<button data-action="sv-type" data-type="${t}" style="flex:1;border:0;border-radius:12px;padding:10px 2px;font-weight:700;font-size:12px;${t === c.type ? 'background:var(--grad);color:#fff' : 'background:transparent;color:#6E6E73'}">${svLabel(t)}</button>`).join('')}</div>`;
   h += `<h2 style="font-size:23px;font-weight:800;letter-spacing:-.02em;margin:8px 2px 4px">${c.rest ? `Jour de repos · ${esc(SESSION_TYPES[c.type].short)}, ${c.when}` : `${esc(SESSION_TYPES[c.type].name)} · ${c.when}`}</h2>`;
   if (c.type === 'A' || c.type === 'B') { const v = sessVariant(c.type);
     h += `<div class="pc" style="padding:6px;display:flex;gap:4px;border-radius:16px">${[['A', 'Épaules'], ['B', 'Abdos']].map(([k, l]) => `<button data-action="sv-var" data-v="${k}" style="flex:1;border:0;border-radius:12px;padding:9px 4px;font-weight:700;font-size:14px;${k === v ? 'background:var(--grad);color:#fff' : 'background:transparent;color:#6E6E73'}">${k} · ${l}</button>`).join('')}</div>`; }
