@@ -1897,13 +1897,41 @@ function phStretch() {
 { const v0 = viewSeance, p0 = phSeance;
   viewSeance = function () { return sv.type === SV_STRETCH ? stretchView() : v0.apply(this, arguments); };
   phSeance = function () { return sv.type === SV_STRETCH ? phStretch() : p0.apply(this, arguments); }; }
+/* ---------- Les étirements du soir comptent : agenda (21:30), assiduité, points de rang ---------- */
+const STRETCH_DEBUT = '2026-12-22', STRETCH_HEURE = '21:30';
+function soirComplete(k) { const d = (state.routineSoirDone || {})[k] || {}, it = soirItems(); return it.length > 0 && it.every(i => d[i.id]); }
+function stretchEvent(d) {
+  const k = ymd(d), at = atTime(d, STRETCH_HEURE), key = 'stretch@' + k;
+  return { kind: 'task', key, date: k, at, end: new Date(at.getTime() + soirTotal() * 60000), title: 'Étirements + genoux', fullTitle: `Étirements + genoux · ${soirTotal()} min`, icon: '🧘', cls: 'perso', done: soirComplete(k) || !!state.taskDone[key] };
+}
+function syncStretchDone() {   // « C'est fait » sur l'évènement de l'agenda = tout coché dans la routine du soir
+  const k = ymd(new Date()), key = 'stretch@' + k;
+  if (state.taskDone[key] === 'done' && !soirComplete(k)) { state.routineSoirDone = state.routineSoirDone || {}; state.routineSoirDone[k] = Object.fromEntries(soirItems().map(i => [i.id, true])); save(); }
+}
+window.addEventListener('load', () => {   // après agenda-ia-ui.js, qui remplace ces fonctions
+  const ev0 = eventsOn, up0 = upcomingEvents, ad0 = adherence;
+  eventsOn = function (d) { const r = ev0.apply(this, arguments); return ymd(d) >= STRETCH_DEBUT ? [...r, stretchEvent(d)].sort((a, b) => a.at - b.at) : r; };
+  upcomingEvents = function (n = 14) {
+    syncStretchDone();
+    const r = up0.apply(this, arguments), now = new Date(), out = [...r];
+    for (let i = 0; i < n; i++) { const d = addDays(startOfDay(now), i); if (ymd(d) < STRETCH_DEBUT) continue; const e = stretchEvent(d); if (!e.done && e.end > now) out.push(e); }
+    return out.sort((a, b) => a.at - b.at);
+  };
+  adherence = function () {   // chaque soir complet = une réussite, chaque soir passé non fait = un raté (à partir du 22 déc.)
+    const a = ad0.apply(this, arguments), tk = ymd(new Date()); let done = a.done, missed = a.missed;
+    for (let d = parseYmd(STRETCH_DEBUT); ymd(d) < tk; d = addDays(d, 1)) { if (soirComplete(ymd(d))) done++; else missed++; }
+    if (tk >= STRETCH_DEBUT && soirComplete(tk)) done++;
+    const total = done + missed; return { done, missed, total, rate: total ? done / total : 1 };
+  };
+  renderApp();
+});
 /* ---------- Rang : de la Recrue à la Légende (calculé, rien à stocker) ---------- */
 const RANKS = [
   { n: 'Recrue', e: '🌱', xp: 0 }, { n: 'Bronze', e: '🥉', xp: 300 }, { n: 'Argent', e: '🥈', xp: 800 }, { n: 'Or', e: '🥇', xp: 1600 },
   { n: 'Platine', e: '💠', xp: 2800 }, { n: 'Diamant', e: '💎', xp: 4500 }, { n: 'Titan', e: '⚡', xp: 7000 }, { n: 'Légende', e: '👑', xp: 10000 }];
 function rankInfo() {
   const c = badgeContext(), bd = BADGES.filter(b => state.badgesSeen[b.id]).length;
-  const parts = [['Séances faites', c.done, 100], ['Records de charge', c.records, 50], ['Semaines validées', c.bestWeek, 150], ['Badges débloqués', bd, 30]];
+  const parts = [['Séances faites', c.done, 100], ['Records de charge', c.records, 50], ['Semaines validées', c.bestWeek, 150], ['Badges débloqués', bd, 30], ['Soirs d’étirements complets', Object.keys(state.routineSoirDone || {}).filter(soirComplete).length, 20]];
   const xp = parts.reduce((a, [, n, v]) => a + n * v, 0);
   let i = 0; RANKS.forEach((r, k) => { if (xp >= r.xp) i = k; });
   const cur = RANKS[i], nxt = RANKS[i + 1] || null;
