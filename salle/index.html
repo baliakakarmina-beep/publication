@@ -1940,19 +1940,19 @@ function stretchView() {
   o += CV.box(214, 248, 858, 62, 'border-radius:22px;background:#FBE8E7') + CV.chev(243, 279, '#1C1C1E');
   o += CV.tx(287, 279, 'Chaque soir : respire calmement, sans douleur vive.', 22, { fw: 500, w: 800 });
   o += CV.card(205, 330, 885, 520);
-  if (x) { const s = stSplit(x), d = stDur(x), run = stRun(x.id), left = run ? (stT.end - Date.now()) / 1000 : d.total, fs = s.main.length > 22 ? 26 : s.main.length > 14 ? 30 : 40;
-    o += `<div class="a exhead" style="left:234px;top:348px;width:290px;height:160px"><div class="exname" style="font-size:${fs}px;line-height:${Math.round(fs * 1.08)}px">${esc(s.main)}</div><div class="exreps" style="color:#E8483D">${esc(s.amt)}</div><div class="exrest">${esc(s.note || stGrp(x.id))}</div></div>`;
-    if (d.sets) o += `<div class="a" style="left:224px;top:520px;width:290px;display:flex;gap:6px;align-items:center">${stBubbles(x, 40, 6, left)}</div>`;
-    o += CV.box(224, 612, 274, 82, 'border-radius:22px;background:#fff;box-shadow:inset 0 0 0 2px #E8E8EC') + CV.tx(361, 645, 'Durée totale', 17, { al: 'c', w: 250, c: '#6E6E73' }) + CV.tx(361, 674, stFmt(d.total), 30, { al: 'c', w: 250, fw: 600 });
-    o += CV.btn(224, 724, 274, 92, `data-action="st-timer" data-id="${x.id}"`, `<span style="font-size:30px">${run ? '■' : '▶'}</span><span>${run ? 'Stop' : 'Lancer'}</span>`, 'font-size:34px;font-weight:600;border-radius:22px;gap:16px');
-    o += stPic(x.id, 'position:absolute;left:520px;top:392px;width:300px;height:360px;border-radius:22px', false).replace('class="exo-pic', 'class="a exo-pic');
+  if (x) { const s = stSplit(x), d = stDur(x), run = stRun(x.id), left = run ? (stT.end - Date.now()) / 1000 : d.total, fs = s.main.length > 26 ? 30 : 36;
+    o += `<div class="a exhead" style="left:234px;top:346px;width:610px"><div class="exname" style="font-size:${fs}px;line-height:${Math.round(fs * 1.1)}px;-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis">${esc(s.main)}</div><div style="display:flex;align-items:baseline;gap:16px"><div class="exreps" style="color:#E8483D">${esc(s.amt)}</div><div class="exrest">${esc(s.note || stGrp(x.id))}</div></div></div>`;
+    if (d.sets) o += `<div class="a" style="left:224px;top:470px;width:290px;display:flex;gap:6px;align-items:center">${stBubbles(x, 44, 6, left)}</div>`;
+    o += CV.box(224, 548, 274, 82, 'border-radius:22px;background:#fff;box-shadow:inset 0 0 0 2px #E8E8EC') + CV.tx(361, 581, 'Durée totale', 17, { al: 'c', w: 250, c: '#6E6E73' }) + CV.tx(361, 610, stFmt(d.total), 30, { al: 'c', w: 250, fw: 600 });
+    o += CV.btn(224, 656, 274, 92, `data-action="st-timer" data-id="${x.id}"`, `<span style="font-size:30px">${run ? '■' : '▶'}</span><span>${run ? 'Stop' : 'Lancer'}</span>`, 'font-size:34px;font-weight:600;border-radius:22px;gap:16px');
+    o += stPic(x.id, 'position:absolute;left:520px;top:456px;width:300px;height:330px;border-radius:22px', false).replace('class="exo-pic', 'class="a exo-pic');
     o += CV.tx(234, 836, 'Garde la position sans forcer. Le minuteur te prévient entre chaque série.', 16, { fw: 400, c: '#6E6E73', w: 640 });
-    o += CV.dv(835, 368, 2, 434, '#E6E6EA');
-    o += CV.ring(868, 410, 190, run ? (left / stT.total * 100).toFixed(1) : 0, '', 14, 'stRing');
-    o += CV.tx(963, 512, stFmt(left), 54, { al: 'c', w: 170, fw: 700, id: 'stTxt' });
-    o += CV.tx(963, 642, run ? 'En cours' : 'Durée', 24, { al: 'c', w: 200, c: '#6E6E73' });
+    o += CV.dv(835, 450, 2, 360, '#E6E6EA');
+    o += CV.ring(868, 462, 190, run ? (left / stT.total * 100).toFixed(1) : 0, '', 14, 'stRing');
+    o += CV.tx(963, 557, stFmt(left), 54, { al: 'c', w: 170, fw: 700, id: 'stTxt' });
+    o += CV.tx(963, 680, run ? 'En cours' : 'Durée', 24, { al: 'c', w: 200, c: '#6E6E73' });
     o += `<button class="a btn notesbtn" data-action="exo-notes" data-name="${esc(s.main)}" style="left:863px;top:346px;width:200px;height:50px;font-size:20px;border-radius:25px">${NOTE_IC}<span>Mes notes</span></button>`;
-    o += `<button class="a btn soft" data-action="st-done" data-id="${x.id}" style="left:863px;top:684px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">${done[x.id] ? '↺ Pas fait' : '✓ Marquer fait'}</button>`;
+    o += `<button class="a btn soft" data-action="st-done" data-id="${x.id}" style="left:863px;top:722px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">${done[x.id] ? '↺ Pas fait' : '✓ Marquer fait'}</button>`;
   } else o += CV.tx(234, 440, 'Routine du soir faite 🌙', 40, { fw: 700, w: 600 });
   o += CV.card(1113, 245, 395, 605) + CV.tx(1138, 288, 'Exercices suivants', 33, { fw: 700, w: 340 });
   o += `<div class="a" id="xoList" style="left:1122px;top:318px;width:377px;height:522px;overflow-y:auto;overscroll-behavior:contain">${stList(false)}</div>`;
@@ -4492,32 +4492,32 @@ function viewSeance() {
   o += CV.card(205, 330, 885, 520);
   if (x) {
     { // titre, séries et repos dans un même bloc : le titre sur 2 lignes pousse le reste, rien ne se chevauche
-      const main = x.name.replace(/\s*\(.*?\)\s*/g, ' ').trim(), note = (x.name.match(/\((.*?)\)/) || [])[1], fs = main.length > 22 ? 26 : main.length > 14 ? 30 : 40;
-      o += `<div class="a exhead" style="left:234px;top:348px;width:290px;height:160px">
-        <div class="exname${x.cardio ? '' : ' swapname'}" ${x.cardio ? '' : `data-action="exo-swap" data-name="${esc(x.name)}" title="Changer l’exercice" role="button"`} style="font-size:${fs}px;line-height:${Math.round(fs * 1.08)}px">${esc(main)}${x.cardio ? '' : ' <span class="swapic">⇄</span>'}</div>
-        <div class="exreps" style="color:#E8483D">${x.cardio ? x.reps : `${x.sets} × ${esc(x.reps)}`}</div>
-        <div class="exrest">${x.cardio ? esc(x.tip) : `repos ${x.rest} s${note ? ` · ${esc(note)}` : ''}`}</div>${lastExoNote(x.name) ? `<div class="exnote" title="${esc(lastExoNote(x.name).t)}">💬 ${esc(lastExoNote(x.name).t)}</div>` : ''}</div>`; }
+      const main = x.name.replace(/\s*\(.*?\)\s*/g, ' ').trim(), note = (x.name.match(/\((.*?)\)/) || [])[1], fs = main.length > 26 ? 30 : 36;
+      o += `<div class="a exhead" style="left:234px;top:346px;width:610px">
+        <div class="exname${x.cardio ? '' : ' swapname'}" ${x.cardio ? '' : `data-action="exo-swap" data-name="${esc(x.name)}" title="Changer l’exercice" role="button"`} style="font-size:${fs}px;line-height:${Math.round(fs * 1.1)}px;-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis">${esc(main)}${x.cardio ? '' : ' <span class="swapic">⇄</span>'}</div>
+        <div style="display:flex;align-items:baseline;gap:16px"><div class="exreps" style="color:#E8483D">${x.cardio ? x.reps : `${x.sets} × ${esc(x.reps)}`}</div><div class="exrest">${x.cardio ? esc(x.tip) : `repos ${x.rest} s${note ? ` · ${esc(note)}` : ''}`}</div></div></div>`;
+      if (lastExoNote(x.name)) o += `<div class="a exnote" title="${esc(lastExoNote(x.name).t)}" style="left:234px;top:762px;width:600px;max-width:600px">💬 ${esc(lastExoNote(x.name).t)}</div>`; }
     const done = setsDone(c.key, x.i), nB = Math.min(4, x.sets);
     if (!x.cardio) {
     for (let j = 0; j < nB; j++) { const cx = 263 + j * 78;
-      o += `<button class="btn" ${c.rest ? 'disabled' : 'data-action="bub"'} data-n="${j + 1}" style="left:${cx - 29}px;top:520px;width:58px;height:58px;border-radius:50%;font-size:26px;font-weight:600;color:${j <= done ? '#fff' : '#1C1C1E'};background:${j < done ? '#2B2F38' : j === done ? 'var(--grad)' : '#ECECF0'};box-shadow:none">${j + 1}</button>`; }
-    o += CV.box(224, 612, 132, 82, 'border-radius:22px;background:#fff;box-shadow:inset 0 0 0 2px #E8E8EC');
-    o += `<input id="kgIn" ${c.rest ? 'disabled' : ''} data-kg="${esc(x.name)}" inputmode="decimal" placeholder="kg" value="${curKg(x.name)}" style="position:absolute;left:240px;top:632px;width:100px;height:44px;border:0;background:transparent;font-size:28px;font-weight:600;color:#1C1C1E;outline:0">`;
-    o += CV.box(366, 612, 132, 82, 'border-radius:22px;background:#fff;box-shadow:inset 0 0 0 2px #E8E8EC');
-    o += `<input id="repsIn" ${c.rest ? 'disabled' : ''} inputmode="numeric" placeholder="reps" style="position:absolute;left:382px;top:632px;width:100px;height:44px;border:0;background:transparent;font-size:28px;font-weight:600;color:#1C1C1E;outline:0">`;
+      o += `<button class="btn" ${c.rest ? 'disabled' : 'data-action="bub"'} data-n="${j + 1}" style="left:${cx - 29}px;top:466px;width:58px;height:58px;border-radius:50%;font-size:26px;font-weight:600;color:${j <= done ? '#fff' : '#1C1C1E'};background:${j < done ? '#2B2F38' : j === done ? 'var(--grad)' : '#ECECF0'};box-shadow:none">${j + 1}</button>`; }
+    o += CV.box(224, 548, 132, 82, 'border-radius:22px;background:#fff;box-shadow:inset 0 0 0 2px #E8E8EC');
+    o += `<input id="kgIn" ${c.rest ? 'disabled' : ''} data-kg="${esc(x.name)}" inputmode="decimal" placeholder="kg" value="${curKg(x.name)}" style="position:absolute;left:240px;top:568px;width:100px;height:44px;border:0;background:transparent;font-size:28px;font-weight:600;color:#1C1C1E;outline:0">`;
+    o += CV.box(366, 548, 132, 82, 'border-radius:22px;background:#fff;box-shadow:inset 0 0 0 2px #E8E8EC');
+    o += `<input id="repsIn" ${c.rest ? 'disabled' : ''} inputmode="numeric" placeholder="reps" style="position:absolute;left:382px;top:568px;width:100px;height:44px;border:0;background:transparent;font-size:28px;font-weight:600;color:#1C1C1E;outline:0">`;
     }
-    o += CV.btn(224, 724, 274, 92, c.rest ? 'disabled' : 'data-action="serie"', CHK(30) + `<span>${x.cardio ? 'Cardio fait' : 'Série faite'}</span>`, 'font-size:34px;font-weight:600;border-radius:22px;gap:16px');
-    o += restFace('position:absolute;left:520px;top:368px;width:300px;height:410px');
-    o += exoSrc(x.name) ? exoPic(x.name, 520, 392, 300, 360, 22).replace('class="a ', 'class="a exoface ') : `<svg class="a exoface" data-fig="${motionFor(x.name)}" style="left:560px;top:372px" width="220" height="400" viewBox="25 5 190 180"></svg>`;
-    o += `<button class="roundbtn exoface" data-action="fig-pause" aria-label="Animation pause ou lecture" style="left:650px;top:768px;width:40px;height:40px;font-size:15px">${window.figPaused ? '▶' : '❚❚'}</button>`;
+    o += CV.btn(224, 656, 274, 92, c.rest ? 'disabled' : 'data-action="serie"', CHK(30) + `<span>${x.cardio ? 'Cardio fait' : 'Série faite'}</span>`, 'font-size:34px;font-weight:600;border-radius:22px;gap:16px');
+    o += restFace('position:absolute;left:520px;top:446px;width:300px;height:340px');
+    o += exoSrc(x.name) ? exoPic(x.name, 520, 456, 300, 330, 22).replace('class="a ', 'class="a exoface ') : `<svg class="a exoface" data-fig="${motionFor(x.name)}" style="left:560px;top:450px" width="200" height="340" viewBox="25 5 190 180"></svg>`;
+    o += `<button class="roundbtn exoface" data-action="fig-pause" aria-label="Animation pause ou lecture" style="left:650px;top:792px;width:40px;height:40px;font-size:15px">${window.figPaused ? '▶' : '❚❚'}</button>`;
     o += CV.tx(234, 836, 'Monte la charge quand toutes les séries atteignent le haut de la fourchette, 2 séances de suite.', 16, { fw: 400, c: '#6E6E73', w: 640 });
   } else o += CV.tx(234, 440, 'Tout est fait 🔥', 40, { fw: 700, w: 500 });
-  o += CV.dv(835, 368, 2, 434, '#E6E6EA');
+  o += CV.dv(835, 450, 2, 360, '#E6E6EA');
   if (!(x && x.cardio)) {
-  o += CV.ring(868, 410, 190, 0, '', 14, 'restRing');
-  o += `<button class="a btn soft" data-action="rest-pick" style="left:863px;top:684px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">Modifier le repos</button><button class="a btn notesbtn" data-action="exo-notes" data-name="${esc(x.name)}" style="left:863px;top:346px;width:200px;height:50px;font-size:20px;border-radius:25px">${NOTE_IC}<span>Mes notes</span>${exoNotes(x.name).length ? `<span class="nb">${exoNotes(x.name).length}</span>` : ''}</button>`;
-  o += CV.tx(963, 512, x ? `${x.rest}s` : '—', 54, { al: 'c', w: 170, fw: 700, id: 'restTxt' });
-  o += CV.tx(963, 642, 'Repos', 24, { al: 'c', w: 200, c: '#6E6E73', id: 'restWord' });
+  o += CV.ring(868, 462, 190, 0, '', 14, 'restRing');
+  o += `<button class="a btn soft" data-action="rest-pick" style="left:863px;top:722px;width:200px;height:42px;font-size:17px;font-weight:600;border-radius:14px">Modifier le repos</button><button class="a btn notesbtn" data-action="exo-notes" data-name="${esc(x.name)}" style="left:863px;top:346px;width:200px;height:50px;font-size:20px;border-radius:25px">${NOTE_IC}<span>Mes notes</span>${exoNotes(x.name).length ? `<span class="nb">${exoNotes(x.name).length}</span>` : ''}</button>`;
+  o += CV.tx(963, 557, x ? `${x.rest}s` : '—', 54, { al: 'c', w: 170, fw: 700, id: 'restTxt' });
+  o += CV.tx(963, 680, 'Repos', 24, { al: 'c', w: 200, c: '#6E6E73', id: 'restWord' });
   } else o += `<button class="a btn notesbtn" data-action="exo-notes" data-name="${esc(x.name)}" style="left:863px;top:346px;width:200px;height:50px;font-size:20px;border-radius:25px">${NOTE_IC}<span>Mes notes</span></button>`;
   o += CV.card(1113, 245, 395, 605) + CV.tx(1138, 288, 'Exercices suivants', 33, { fw: 700, w: 340 });
   o += `<div class="a" id="xoList" style="left:1122px;top:318px;width:377px;height:522px;overflow-y:auto;overscroll-behavior:contain">${c.list.filter(y => y !== x).map((y, n, L) => { const d = c.isDone(y), g = muscle(y);
