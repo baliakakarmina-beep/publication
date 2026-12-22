@@ -1864,11 +1864,11 @@ const SV_STRETCH = 'S';
 const svLabel = t => t === SV_STRETCH ? 'Étirements' : SESSION_TYPES[t].short;
 function stretchGroups() {
   const it = soirItems(), done = soirDone();
-  return { done, all: it, groups: [['Étirements du soir', it.filter(i => !/^k\d/.test(i.id))], ['Genoux', it.filter(i => /^k\d/.test(i.id))]].filter(g => g[1].length) };
+  return { done, all: it, groups: [['Étirements du soir', it.filter(i => !/^[kp]\d/.test(i.id))], ['Genoux', it.filter(i => /^k\d/.test(i.id))], ['Pieds', it.filter(i => /^p\d/.test(i.id))]].filter(g => g[1].length) };
 }
 function stretchRows() {
   const { done, groups } = stretchGroups();
-  return groups.map(([g, l]) => `<div class="st-grp">${g}</div>` + l.map(i => `<label class="st-row${done[i.id] ? ' ok' : ''}"><input type="checkbox" class="cb" data-soir="${i.id}" ${done[i.id] ? 'checked' : ''}><span>${esc(i.t.replace(/^Genoux · /, ''))}</span><small>${i.min} min</small></label>`).join('')).join('');
+  return groups.map(([g, l]) => `<div class="st-grp">${g}</div>` + l.map(i => `<label class="st-row${done[i.id] ? ' ok' : ''}"><input type="checkbox" class="cb" data-soir="${i.id}" ${done[i.id] ? 'checked' : ''}><span>${esc(i.t.replace(/^(Genoux|Pieds) · /, ''))}</span><small>${i.min} min</small></label>`).join('')).join('');
 }
 function stretchView() {
   const c = svCtx(), { done, all } = stretchGroups(), n = all.filter(i => done[i.id]).length;
@@ -3957,9 +3957,12 @@ function DEFAULT_SOIR() { return [
   { id: 'k5', t: 'Genoux · étirement du quadriceps · 2 × 30 s par jambe', min: 2 },
   { id: 'k6', t: 'Genoux · étirement des ischio-jambiers · 2 × 30 s par jambe', min: 2 },
   { id: 'k7', t: 'Genoux · étirement des mollets · 2 × 30 s par jambe', min: 2 },
+  { id: 'p1', t: 'Pieds · rouler la plante sur une balle de tennis · 1 min par pied', min: 2 },
+  { id: 'p2', t: 'Pieds · orteils tirés vers soi (étirement de la plante) · 3 × 20 s par pied', min: 2 },
 ]; }
 /* genoux : ajoutés une seule fois à une routine du soir déjà enregistrée */
 if (state.routineSoir && !state.kneeAdded) { state.kneeAdded = true; DEFAULT_SOIR().filter(i => /^k\d/.test(i.id) && !state.routineSoir.some(x => x.id === i.id)).forEach(i => state.routineSoir.push(i)); }
+if (state.routineSoir && !state.footAdded) { state.footAdded = true; DEFAULT_SOIR().filter(i => /^p\d/.test(i.id) && !state.routineSoir.some(x => x.id === i.id)).forEach(i => state.routineSoir.push(i)); }
 function soirItems() { return state.routineSoir || DEFAULT_SOIR(); }
 function soirDone(k = ymd(new Date())) { return (state.routineSoirDone || {})[k] || {}; }
 function soirTotal() { return soirItems().reduce((a, i) => a + (i.min || 0), 0); }
