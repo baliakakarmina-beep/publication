@@ -4496,7 +4496,7 @@ function viewSeance() {
       o += `<div class="a exhead" style="left:234px;top:346px;width:610px">
         <div class="exname${x.cardio ? '' : ' swapname'}" ${x.cardio ? '' : `data-action="exo-swap" data-name="${esc(x.name)}" title="Changer l’exercice" role="button"`} style="font-size:${fs}px;line-height:${Math.round(fs * 1.1)}px;-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis">${esc(main)}${x.cardio ? '' : ' <span class="swapic">⇄</span>'}</div>
         <div style="display:flex;align-items:baseline;gap:16px"><div class="exreps" style="color:#E8483D">${x.cardio ? x.reps : `${x.sets} × ${esc(x.reps)}`}</div><div class="exrest">${x.cardio ? esc(x.tip) : `repos ${x.rest} s${note ? ` · ${esc(note)}` : ''}`}</div></div></div>`;
-      if (lastExoNote(x.name)) o += `<div class="a exnote" title="${esc(lastExoNote(x.name).t)}" style="left:234px;top:762px;width:600px;max-width:600px">💬 ${esc(lastExoNote(x.name).t)}</div>`; }
+      if (lastExoNote(x.name)) o += `<div class="a exnote" title="${esc(lastExoNote(x.name).t)}" style="left:224px;top:762px;width:280px;max-width:280px">💬 ${esc(lastExoNote(x.name).t)}</div>`; }
     const done = setsDone(c.key, x.i), nB = Math.min(4, x.sets);
     if (!x.cardio) {
     for (let j = 0; j < nB; j++) { const cx = 263 + j * 78;
