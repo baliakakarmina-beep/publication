@@ -114,7 +114,19 @@ input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-ca
 .st-row span{flex:1;min-width:0}
 .st-row small{color:var(--mut);font-size:15px;flex:none}
 .st-row.ok span{opacity:.55;text-decoration:line-through}
+.st-pic{position:relative;flex:none;width:64px;height:64px;border-radius:14px;overflow:hidden;background:hsl(0 0% 99.5%)}
+.st-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.st-pic img.b{opacity:0;animation:duoFade 3.2s ease-in-out infinite}
+.st-row.ok .st-pic{opacity:.6}
+.st-row .st-t span{flex:none;opacity:1;text-decoration:none}
+.st-row .st-t{flex:none;position:relative;overflow:hidden;min-width:86px;border:1.5px solid var(--red);background:transparent;color:var(--red);border-radius:14px;padding:8px 10px 10px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;font-variant-numeric:tabular-nums}
+.st-row .st-t i{position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:var(--red)}
+.st-row .st-t.on{background:var(--grad);border-color:transparent;color:#fff}
+.st-row .st-t.on i{background:rgba(255,255,255,.7)}
 body.phone .st-row{font-size:15px}
+body.phone .st-row{gap:8px}
+body.phone .st-pic{width:46px;height:46px;border-radius:11px}
+body.phone .st-row .st-t{min-width:66px;padding:6px 6px 8px;font-size:13px;border-radius:12px}
 .swapname{cursor:pointer}
 .swapname .swapic{display:inline-block;font-size:.55em;font-weight:700;color:var(--mut);vertical-align:middle;padding:2px 7px;border-radius:10px;background:var(--line)}
 .swapname:hover .swapic{color:var(--red)}
@@ -1867,9 +1879,39 @@ function stretchGroups() {
   const it = soirItems(), done = soirDone();
   return { done, all: it, groups: [['Étirements du soir', it.filter(i => !/^[kp]\d/.test(i.id))], ['Genoux', it.filter(i => /^k\d/.test(i.id))], ['Pieds · confort', it.filter(i => /^p\d/.test(i.id))]].filter(g => g[1].length) };
 }
+/* Durée d'un étirement, lue dans son texte : « 3 × 30 s par jambe » = 3 × 30 s × 2 côtés ; sans durée (séries de répétitions), on prend la durée prévue */
+function stDur(i) {
+  const t = i.t.split(' · ').pop(), side = /par (jambe|pied|côté)/.test(t) ? 2 : 1;
+  let m = t.match(/(\d+) × (\d+) (s|min)/), n = 1, h = 0;
+  if (m) { n = +m[1]; h = +m[2] * (m[3] === 'min' ? 60 : 1); }
+  else if ((m = t.match(/(\d+) (s|min)/))) h = +m[1] * (m[2] === 'min' ? 60 : 1);
+  if (!h) return { total: i.min * 60, seg: 0 };
+  return { total: n * h * side, seg: n * side > 1 ? h : 0 };
+}
+const stImg = id => `<div class="st-pic"><img src="img/exos/etir-${id}-a.jpg" alt="" loading="lazy">${['s2', 's10', 'k1', 'k2', 'k3', 'k4', 'k8'].includes(id) ? `<img class="b" style="--dd:-${Date.now() % 3200}ms;animation-delay:var(--dd)" src="img/exos/etir-${id}-b.jpg" alt="" loading="lazy">` : ''}</div>`;
+let stT = { id: '', end: 0, total: 0, seg: 0, next: 0 }, stInt = 0;
+const stFmt = sec => { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+function stPill(i) {
+  const d = stDur(i), run = stT.id === i.id && stT.end > Date.now(), left = run ? (stT.end - Date.now()) / 1000 : d.total;
+  return `<button type="button" class="st-t${run ? ' on' : ''}" data-action="st-timer" data-id="${i.id}" data-stt="${i.id}">${run ? '■ ' : '▶ '}<span>${stFmt(left)}</span><i style="--p:${run ? ((1 - left / d.total) * 100).toFixed(1) : 0}%"></i></button>`;
+}
+function stPaint() {
+  const b = document.querySelector(`[data-stt="${stT.id}"]`), left = (stT.end - Date.now()) / 1000;
+  if (stT.seg && stT.next && Date.now() >= stT.next && left > 1) { stT.next += stT.seg * 1000; beep(); navigator.vibrate?.(80); toast('Série suivante'); }
+  if (left <= 0) { clearInterval(stInt); const id = stT.id; stT.end = 0; beep(); navigator.vibrate?.([120, 80, 120]);
+    const k = ymd(new Date()); state.routineSoirDone = state.routineSoirDone || {}; state.routineSoirDone[k] = { ...(state.routineSoirDone[k] || {}), [id]: true }; save(); renderApp(); toast('Étirement fini ✔'); if (soirItems().every(x => soirDone()[x.id])) toast('Routine du soir faite ✨'); return; }
+  if (b) { const d = stDur(soirItems().find(x => x.id === stT.id) || { t: '', min: 1 }); b.querySelector('span').textContent = stFmt(left); b.querySelector('i').style.setProperty('--p', ((1 - left / d.total) * 100).toFixed(1) + '%'); }
+}
+function stToggle(id) {
+  const it = soirItems().find(x => x.id === id); if (!it) return;
+  const was = stT.id === id && stT.end > Date.now(); clearInterval(stInt);
+  if (was) { stT.end = 0; renderApp(); return; }
+  const d = stDur(it); stT = { id, end: Date.now() + d.total * 1000, total: d.total, seg: d.seg, next: d.seg ? Date.now() + d.seg * 1000 : 0 };
+  stInt = setInterval(stPaint, 250); renderApp();
+}
 function stretchRows() {
   const { done, groups } = stretchGroups();
-  return groups.map(([g, l]) => `<div class="st-grp">${g}</div>` + (/^Pieds/.test(g) ? '<div class="st-note">Exos de confort, preuves limitées. Sans mieux après 2 à 3 semaines, vois un podologue.</div>' : '') + l.map(i => `<label class="st-row${done[i.id] ? ' ok' : ''}"><input type="checkbox" class="cb" data-soir="${i.id}" ${done[i.id] ? 'checked' : ''}><span>${esc(i.t.replace(/^(Genoux|Pieds) · /, ''))}</span><small>${i.min} min</small></label>`).join('')).join('');
+  return groups.map(([g, l]) => `<div class="st-grp">${g}</div>` + (/^Pieds/.test(g) ? '<div class="st-note">Exos de confort, preuves limitées. Sans mieux après 2 à 3 semaines, vois un podologue.</div>' : '') + l.map(i => `<div class="st-row${done[i.id] ? ' ok' : ''}"><input type="checkbox" class="cb" data-soir="${i.id}" ${done[i.id] ? 'checked' : ''}>${stImg(i.id)}<span>${esc(i.t.replace(/^(Genoux|Pieds) · /, ''))}</span>${stPill(i)}</div>`).join('')).join('');
 }
 function stretchView() {
   const c = svCtx(), { done, all } = stretchGroups(), n = all.filter(i => done[i.id]).length;
@@ -2983,6 +3025,7 @@ document.addEventListener('click', e => {
     case 'lower': saveCharge(ds.name, +ds.kg); state.raised[ds.name] = { dn: ymd(new Date()) }; save(); renderApp(); break;
     case 'fb': giveFeedback(ds.name, ds.f); break;
     case 'rest': startRest(+ds.sec); break;
+    case 'st-timer': stToggle(ds.id); break;
     case 'rest-stop': clearInterval(restInt); rest = { end: 0, total: 0 }; paintRest(); break;
     case 'exo-notes': openExoNotes(ds.name); break;
     case 'note-chip': { const i = document.querySelector('#exoNoteIn'); if (i) i.value = (i.value.trim() ? i.value.trim().replace(/[.,]?$/, ', ') + ds.t.toLowerCase() : ds.t).slice(0, 300); break; }
@@ -3331,8 +3374,8 @@ function exoProbe() {
     tryExt('webp'); });
 }
 /* Exos avec deux images (départ + peak) affichées en diaporama ; la valeur = couleur du fond */
-const EXO_DUO = {"developpe-incline-halteres": "rgb(236,236,235)", "dips-assistes-a-genoux": "rgb(252,253,252)", "extension-triceps-au-dessus-de-la-tete": "rgb(253,253,253)", "elevations-frontales-halteres": "rgb(231,231,230)", "tractions-assistees": "rgb(230,230,230)", "rowing-barre-buste-penche": "rgb(217,217,217)", "tirage-vertical-barre": "rgb(234,234,234)", "tirage-horizontal-assis-a-la-corde": "rgb(245,246,245)", "curl-incline-halteres": "rgb(230,230,230)", "curl-marteau-croise": "rgb(232,233,232)", "planche-avec-rotation": "rgb(244,245,244)", "jackknife": "rgb(220,221,221)", "rowing-arriere-d-epaule-a-la-corde": "rgb(236,236,236)", "curl-inverse-barre": "rgb(231,231,231)", "russian-twist": "rgb(223,223,223)", "velo": "rgb(255,255,255)", "escalier": "rgb(242,242,242)", "delt-fly-machine": "rgb(242,242,242)", "finger-curls-halteres": "rgb(245,245,245)", "archer-pull": "rgb(254,254,254)"};
-const EXO_ONE = ["delt-fly-machine", "velo", "escalier", "russian-twist"];   // une seule image : affichée fixe
+const EXO_DUO = {"developpe-incline-halteres": "rgb(236,236,235)", "dips-assistes-a-genoux": "rgb(252,253,252)", "extension-triceps-au-dessus-de-la-tete": "rgb(253,253,253)", "elevations-frontales-halteres": "rgb(231,231,230)", "tractions-assistees": "rgb(230,230,230)", "rowing-barre-buste-penche": "rgb(217,217,217)", "tirage-vertical-barre": "rgb(234,234,234)", "tirage-horizontal-assis-a-la-corde": "rgb(245,246,245)", "curl-incline-halteres": "rgb(230,230,230)", "curl-marteau-croise": "rgb(232,233,232)", "planche-avec-rotation": "rgb(244,245,244)", "jackknife": "rgb(220,221,221)", "rowing-arriere-d-epaule-a-la-corde": "rgb(236,236,236)", "curl-inverse-barre": "rgb(231,231,231)", "russian-twist": "rgb(223,223,223)", "velo": "rgb(255,255,255)", "escalier": "rgb(242,242,242)", "delt-fly-machine": "rgb(242,242,242)", "finger-curls-halteres": "rgb(245,245,245)", "archer-pull": "rgb(254,254,254)", "presse-a-cuisses": "rgb(254,254,254)", "squat-goblet": "rgb(254,254,254)", "goblet-squat": "rgb(254,254,254)", "fentes-arriere-avec-haltere": "rgb(254,254,254)", "mollets-debout": "rgb(255,255,255)"};
+const EXO_ONE = ["delt-fly-machine", "velo", "escalier", "russian-twist", "presse-a-cuisses", "squat-goblet", "goblet-squat", "fentes-arriere-avec-haltere", "mollets-debout"];   // une seule image : affichée fixe
 /* gris en hsl : le mode sombre ne touche pas aux hsl, le fond reste de la couleur de l'image */
 const duoBg = n => { const v = EXO_DUO[exoSlug(n)]; if (!v) return ''; const m = v.match(/\d+/g); return `;background:hsl(0 0% ${Math.round((+m[0] + +m[1] + +m[2]) / 3 / 2.55)}%)`; };
 const duoCls = n => EXO_DUO[exoSlug(n)] ? ' duo' : '';
