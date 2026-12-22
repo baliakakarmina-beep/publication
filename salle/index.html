@@ -108,6 +108,7 @@ input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-ca
 .modal .en-del{align-self:flex-end;margin-top:4px;padding:5px 12px;border:0;border-radius:14px;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .modal .en-del:hover{color:var(--red,#E8483D)}
 .st-grp{margin:12px 2px 4px;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.st-note{margin:0 2px 4px;font-size:13px;color:var(--mut)}
 .st-row{display:flex;align-items:center;gap:12px;padding:9px 4px;font-size:18px;cursor:pointer;border-bottom:1px solid var(--line)}
 .st-row .cb{position:relative;left:auto;top:auto;width:26px;height:26px;flex:none}
 .st-row span{flex:1;min-width:0}
@@ -1864,11 +1865,11 @@ const SV_STRETCH = 'S';
 const svLabel = t => t === SV_STRETCH ? 'Étirements' : SESSION_TYPES[t].short;
 function stretchGroups() {
   const it = soirItems(), done = soirDone();
-  return { done, all: it, groups: [['Étirements du soir', it.filter(i => !/^[kp]\d/.test(i.id))], ['Genoux', it.filter(i => /^k\d/.test(i.id))], ['Pieds', it.filter(i => /^p\d/.test(i.id))]].filter(g => g[1].length) };
+  return { done, all: it, groups: [['Étirements du soir', it.filter(i => !/^[kp]\d/.test(i.id))], ['Genoux', it.filter(i => /^k\d/.test(i.id))], ['Pieds · confort', it.filter(i => /^p\d/.test(i.id))]].filter(g => g[1].length) };
 }
 function stretchRows() {
   const { done, groups } = stretchGroups();
-  return groups.map(([g, l]) => `<div class="st-grp">${g}</div>` + l.map(i => `<label class="st-row${done[i.id] ? ' ok' : ''}"><input type="checkbox" class="cb" data-soir="${i.id}" ${done[i.id] ? 'checked' : ''}><span>${esc(i.t.replace(/^(Genoux|Pieds) · /, ''))}</span><small>${i.min} min</small></label>`).join('')).join('');
+  return groups.map(([g, l]) => `<div class="st-grp">${g}</div>` + (/^Pieds/.test(g) ? '<div class="st-note">Exos de confort, preuves limitées. Sans mieux après 2 à 3 semaines, vois un podologue.</div>' : '') + l.map(i => `<label class="st-row${done[i.id] ? ' ok' : ''}"><input type="checkbox" class="cb" data-soir="${i.id}" ${done[i.id] ? 'checked' : ''}><span>${esc(i.t.replace(/^(Genoux|Pieds) · /, ''))}</span><small>${i.min} min</small></label>`).join('')).join('');
 }
 function stretchView() {
   const c = svCtx(), { done, all } = stretchGroups(), n = all.filter(i => done[i.id]).length;
@@ -3950,18 +3951,21 @@ function DEFAULT_SOIR() { return [
   { id: 's8', t: 'Posture de l’enfant · 3 min', min: 3 },
   { id: 's9', t: 'Respiration allongé, relâchement · 7 min', min: 7 },
   { id: 's10', t: 'Rotation de la colonne allongé · 2 × 1 min', min: 2 },
-  { id: 'k1', t: 'Genoux · relevé de jambe tendue, allongé · 2 × 12 par jambe', min: 3 },
-  { id: 'k2', t: 'Genoux · pont fessier · 2 × 12', min: 2 },
-  { id: 'k3', t: 'Genoux · coquille, hanches · 2 × 12 par côté', min: 3 },
+  { id: 'k1', t: 'Genoux · relevé de jambe tendue, allongé · 3 × 12 par jambe', min: 4 },
+  { id: 'k2', t: 'Genoux · pont fessier · 3 × 12', min: 3 },
+  { id: 'k3', t: 'Genoux · coquille, hanches · 3 × 12 par côté', min: 4 },
   { id: 'k4', t: 'Genoux · équilibre sur une jambe · 3 × 30 s', min: 3 },
   { id: 'k5', t: 'Genoux · étirement du quadriceps · 2 × 30 s par jambe', min: 2 },
   { id: 'k6', t: 'Genoux · étirement des ischio-jambiers · 2 × 30 s par jambe', min: 2 },
   { id: 'k7', t: 'Genoux · étirement des mollets · 2 × 30 s par jambe', min: 2 },
+  { id: 'k8', t: 'Genoux · extension du genou en fin de course, serviette sous le genou · 3 × 12 par jambe', min: 4 },
   { id: 'p1', t: 'Pieds · rouler la plante sur une balle de tennis · 1 min par pied', min: 2 },
   { id: 'p2', t: 'Pieds · orteils tirés vers soi (étirement de la plante) · 3 × 20 s par pied', min: 2 },
 ]; }
 /* genoux : ajoutés une seule fois à une routine du soir déjà enregistrée */
 if (state.routineSoir && !state.kneeAdded) { state.kneeAdded = true; DEFAULT_SOIR().filter(i => /^k\d/.test(i.id) && !state.routineSoir.some(x => x.id === i.id)).forEach(i => state.routineSoir.push(i)); }
+/* genoux, 2e version (3 séries + extension en fin de course) : mise à jour une seule fois d'une routine déjà enregistrée */
+if (state.routineSoir && !state.kneeV2) { state.kneeV2 = true; DEFAULT_SOIR().filter(i => /^k[1-3]$|^k8$/.test(i.id)).forEach(d => { const o = state.routineSoir.find(x => x.id === d.id); if (o) { o.t = d.t; o.min = d.min; } else state.routineSoir.splice(Math.max(0, state.routineSoir.findIndex(x => /^p\d/.test(x.id))), 0, d); }); }
 if (state.routineSoir && !state.footAdded) { state.footAdded = true; DEFAULT_SOIR().filter(i => /^p\d/.test(i.id) && !state.routineSoir.some(x => x.id === i.id)).forEach(i => state.routineSoir.push(i)); }
 function soirItems() { return state.routineSoir || DEFAULT_SOIR(); }
 function soirDone(k = ymd(new Date())) { return (state.routineSoirDone || {})[k] || {}; }
